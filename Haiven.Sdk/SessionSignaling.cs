@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using Haiven.Sdk.Contracts;
+using Haiven.Sdk.Contracts.V0;
 using Haiven.Sdk.Json;
 
 namespace Haiven.Sdk
@@ -257,7 +257,7 @@ namespace Haiven.Sdk
 
         private void Write(Unacknowledged message)
         {
-            channel.Send(WsTypes.P2pSignal, new P2pSignalV0
+            channel.Send(WsTypes.P2pSignal, new P2pSignal
             {
                 SessionId = sessionId,
                 ToUserId = message.ToUserId,
@@ -316,9 +316,9 @@ namespace Haiven.Sdk
             try
             {
                 if (frame.Type == WsTypes.P2pSignalAck)
-                    OnAck(ContractsJson.ReadP2pSignalAckEventV0(frame.Payload, "payload"));
+                    OnAck(Haiven.Sdk.Json.V0.ContractsJson.ReadP2pSignalAckEvent(frame.Payload, "payload"));
                 else if (frame.Type == WsTypes.P2pSignalReceived)
-                    OnSignal(ContractsJson.ReadP2pSignalReceivedV0(frame.Payload, "payload"));
+                    OnSignal(Haiven.Sdk.Json.V0.ContractsJson.ReadP2pSignalReceived(frame.Payload, "payload"));
             }
             catch (HaivenJsonException)
             {
@@ -326,14 +326,14 @@ namespace Haiven.Sdk
             }
         }
 
-        private void OnAck(P2pSignalAckEventV0 ack)
+        private void OnAck(P2pSignalAckEvent ack)
         {
             if (ack.SessionId != sessionId) return;
             unacknowledged.RemoveAll(message =>
                 message.ToUserId == ack.FromUserId && message.AttemptId == ack.AttemptId && message.Seq == ack.Seq);
         }
 
-        private void OnSignal(P2pSignalReceivedV0 received)
+        private void OnSignal(P2pSignalReceived received)
         {
             if (received.SessionId != sessionId) return;
             var from = received.FromUserId;
@@ -342,7 +342,7 @@ namespace Haiven.Sdk
             if (string.IsNullOrEmpty(from) || string.IsNullOrEmpty(attemptId) || seq < 1) return;
 
             // Every copy is acknowledged, since the first acknowledgement may be the one lost.
-            channel.Send(WsTypes.P2pSignalAck, new P2pSignalAckV0
+            channel.Send(WsTypes.P2pSignalAck, new P2pSignalAck
             {
                 SessionId = sessionId,
                 ToUserId = from,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
 using System.Threading.Tasks;
 using Haiven.Sdk.Json;
 
@@ -33,9 +34,20 @@ namespace Haiven.Sdk
         private HaivenSessionCloseKind? closeKind;
         private string? closeReason;
         private volatile bool released;
+        private volatile bool disposed;
+        private volatile string? authenticationFailure;
+
+        // Completed, and replaced, whenever the socket authenticates, is refused,
+        // closes, or this channel is disposed, so a waiting admission looks again.
+        private TaskCompletionSource<bool> changed = NewSignal();
 
         /// <param name="session">The game socket's session, opened with the game credential (SDK-P2P-1).</param>
-        /// <param name="connectionId">The id from <c>auth.success</c>, when the socket authenticated before this channel existed.</param>
+        /// <param name="connectionId">
+        /// The id from <c>auth.success</c>. Optional: the channel reads
+        /// <see cref="HaivenSessionCore.ConnectionId"/>, and uses that instead once the
+        /// session has one, so a socket that authenticated before this channel
+        /// existed is open at once.
+        /// </param>
         public HaivenSessionChannel(HaivenSessionCore session, string? connectionId = null)
         {
             this.session = session ?? throw new ArgumentNullException(nameof(session));
@@ -45,6 +57,13 @@ namespace Haiven.Sdk
             session.EventReceived += OnEvent;
             session.Closed += OnClosed;
             session.Disposed += OnDisposed;
+            session.Authenticated += OnAuthenticated;
+            session.AuthenticationFailed += OnAuthenticationFailed;
+            // Read after subscribing, so an auth.success arriving in between is not missed.
+            // The session's own id wins over a passed one, which may be left over from an earlier socket.
+            if (!IsClosed && session.ConnectionId != null) this.connectionId = session.ConnectionId;
+            // A refusal before this channel subscribed still means the socket will not authenticate.
+            if (session.AuthenticationFailure is { } refused) authenticationFailure = refused;
         }
 
         /// <summary>The game socket's session this channel runs on.</summary>
@@ -54,7 +73,28 @@ namespace Haiven.Sdk
         public string? ConnectionId => connectionId;
 
         /// <summary>Authenticated, with a known <see cref="ConnectionId"/>, and not disposed by the game.</summary>
-        public bool IsOpen => !released && session.State == HaivenSessionState.Authenticated && connectionId != null;
+        public bool IsOpen => !IsClosed && session.State == HaivenSessionState.Authenticated && connectionId != null;
+
+        /// <summary>The socket closed, or the game disposed its session: it will never authenticate again.</summary>
+        internal bool IsClosed => released || disposed || session.IsDisposed || session.State == HaivenSessionState.Closed;
+
+        /// <summary>The server's code when it refused a re-authentication on this socket (<c>auth.failure</c>); null otherwise.</summary>
+        /// <remarks>
+        /// Falls back to the session's own record: the session raises
+        /// <see cref="HaivenSessionCore.CredentialActionRequired"/> before
+        /// <see cref="HaivenSessionCore.AuthenticationFailed"/>, so a game that attaches a
+        /// fresh socket from that callback replaces this channel before it hears the refusal.
+        /// </remarks>
+        internal string? AuthenticationFailure => authenticationFailure ?? session.AuthenticationFailure;
+
+        /// <summary>The socket closed, its session was disposed, or its re-authentication was refused: it will not authenticate.</summary>
+        internal bool Ended => IsClosed || AuthenticationFailure != null;
+
+        /// <summary>
+        /// Completes the next time the socket authenticates, is refused, closes, or
+        /// this channel is disposed. Take it before reading the state it waits on.
+        /// </summary>
+        internal Task Changed => Volatile.Read(ref changed).Task;
 
         /// <summary>A server event, from <see cref="Pump"/>: its frame.</summary>
         public event Action<ServerFrame>? Event;
@@ -81,7 +121,12 @@ namespace Haiven.Sdk
             var reply = Wait(sent.RequestId);
             var finished = await Task.WhenAny(reply.Task, Task.Delay(timeout)).ConfigureAwait(true);
             waiting.TryRemove(sent.RequestId, out _);
-            if (finished != reply.Task) throw new TimeoutException("haiven: no reply to " + type);
+            if (finished != reply.Task && !reply.Task.IsCompleted)
+            {
+                // The caller is told it did not complete, so no recovery may send it again.
+                session.Abandon(sent.RequestId);
+                throw new TimeoutException("haiven: no reply to " + type);
+            }
             return await reply.Task.ConfigureAwait(true);
         }
 
@@ -109,6 +154,9 @@ namespace Haiven.Sdk
 
         public void Dispose()
         {
+            disposed = true;
+            session.Authenticated -= OnAuthenticated;
+            session.AuthenticationFailed -= OnAuthenticationFailed;
             session.FrameReceived -= OnFrame;
             session.ReplyReceived -= OnReply;
             session.EventReceived -= OnEvent;
@@ -117,6 +165,7 @@ namespace Haiven.Sdk
             foreach (var pending in waiting.Values) pending.TrySetCanceled();
             waiting.Clear();
             handlers.Clear();
+            Signal();
         }
 
         private TaskCompletionSource<ServerFrame> Wait(string requestId)
@@ -155,12 +204,31 @@ namespace Haiven.Sdk
             inbox.Enqueue(() => Event?.Invoke(frame));
         }
 
+        private static TaskCompletionSource<bool> NewSignal() =>
+            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // State is updated before this runs, so a waiter that took the old task sees the new state.
+        private void Signal() => Interlocked.Exchange(ref changed, NewSignal()).TrySetResult(true);
+
+        private void OnAuthenticated()
+        {
+            authenticationFailure = null;
+            Signal();
+        }
+
+        private void OnAuthenticationFailed(string? code)
+        {
+            authenticationFailure = code ?? "auth.failure";
+            Signal();
+        }
+
         private void OnClosed(int code, string reason)
         {
             connectionId = null;
             closeReason = reason;
             closeKind = HaivenSessionClose.Classify(code, reason);
             inbox.Enqueue(() => Lost?.Invoke());
+            Signal();
         }
 
         // The session can no longer send or receive, so the socket is gone as
@@ -170,6 +238,7 @@ namespace Haiven.Sdk
             released = true;
             connectionId = null;
             inbox.Enqueue(() => Lost?.Invoke());
+            Signal();
         }
     }
 }

@@ -23,6 +23,7 @@ namespace Haiven.Wire
 		public static readonly ErrorCode ResourceNotFound = new("resource_not_found");
 		public static readonly ErrorCode ResourceAlreadyExists = new("resource_already_exists");
 		public static readonly ErrorCode MediaRejected = new("media_rejected");
+		public static readonly ErrorCode MediaTooLarge = new("media_too_large");
 		public static readonly ErrorCode InvalidFormRequest = new("invalid_form_request");
 		public static readonly ErrorCode MessageNotFound = new("message_not_found");
 		public static readonly ErrorCode RateLimited = new("rate_limited");
@@ -105,6 +106,9 @@ namespace Haiven.Wire
 		public static readonly ErrorCode UnknownAvailability = new("unknown_availability");
 		public static readonly ErrorCode InvalidStatusEmoji = new("invalid_status_emoji");
 		public static readonly ErrorCode StatusTextTooLong = new("status_text_too_long");
+		public static readonly ErrorCode InvalidEmoji = new("invalid_emoji");
+		public static readonly ErrorCode EmojiNotOwned = new("emoji_not_owned");
+		public static readonly ErrorCode ReactionLimitReached = new("reaction_limit_reached");
 		public static readonly ErrorCode BioTooLong = new("bio_too_long");
 		public static readonly ErrorCode HeadlineTooLong = new("headline_too_long");
 		public static readonly ErrorCode InvalidVisibility = new("invalid_visibility");
@@ -156,7 +160,6 @@ namespace Haiven.Wire
 		public static readonly ErrorCode RewardNotEligible = new("reward_not_eligible");
 		public static readonly ErrorCode RewardAlreadyClaimed = new("reward_already_claimed");
 		public static readonly ErrorCode RewardClaimConflict = new("reward_claim_conflict");
-		public static readonly ErrorCode RefundInProgress = new("refund_in_progress");
 		public static readonly ErrorCode AppInReview = new("app_in_review");
 		public static readonly ErrorCode EmailRegisteredWithSso = new("email_registered_with_sso");
 		public static readonly ErrorCode EmailRegisteredWithPassword = new("email_registered_with_password");
@@ -166,6 +169,7 @@ namespace Haiven.Wire
 		public static readonly ErrorCode LastSignInMethod = new("last_sign_in_method");
 		public static readonly ErrorCode JurisdictionRequired = new("jurisdiction_required");
 		public static readonly ErrorCode JurisdictionInvalid = new("jurisdiction_invalid");
+		public static readonly ErrorCode JurisdictionMismatch = new("jurisdiction_mismatch");
 		public static readonly ErrorCode AgeAssuranceUnavailable = new("age_assurance_unavailable");
 		public static readonly ErrorCode AgeVerificationRequired = new("age_verification_required");
 		public static readonly ErrorCode ParentalConsentRequired = new("parental_consent_required");
@@ -186,6 +190,7 @@ namespace Haiven.Wire
 		public static readonly ErrorCode EmailSendFailed = new("email_send_failed");
 		public static readonly ErrorCode SteamAppNotFound = new("steam_app_not_found");
 		public static readonly ErrorCode InvalidAppName = new("invalid_app_name");
+		public static readonly ErrorCode ReleaseDayRequired = new("release_day_required");
 		public static readonly ErrorCode ClientClosedRequest = new("client_closed_request");
 		public static readonly ErrorCode SessionNotFound = new("session_not_found");
 		public static readonly ErrorCode SessionFull = new("session_full");
@@ -196,6 +201,26 @@ namespace Haiven.Wire
 		public static readonly ErrorCode SessionUpdateRefused = new("session_update_refused");
 		public static readonly ErrorCode GameAccessRequired = new("game_access_required");
 		public static readonly ErrorCode RelayUnavailable = new("relay_unavailable");
+		public static readonly ErrorCode InvalidJoinPolicy = new("invalid_join_policy");
+		public static readonly ErrorCode CommunityInviteOnly = new("community_invite_only");
+		public static readonly ErrorCode OfficialCommunityMustStayPublic = new("official_community_must_stay_public");
+		public static readonly ErrorCode CommunityOpen = new("community_open");
+		public static readonly ErrorCode AlreadyCommunityMember = new("already_community_member");
+		public static readonly ErrorCode JoinRequestPending = new("join_request_pending");
+		public static readonly ErrorCode AppNotPublished = new("app_not_published");
+		public static readonly ErrorCode AppNotApproved = new("app_not_approved");
+		public static readonly ErrorCode OfficialNameReserved = new("official_name_reserved");
+		public static readonly ErrorCode InvalidChannelAudience = new("invalid_channel_audience");
+		public static readonly ErrorCode StudioOwnerChanged = new("studio_owner_changed");
+		public static readonly ErrorCode OwnerNotEligible = new("owner_not_eligible");
+		public static readonly ErrorCode InvalidReason = new("invalid_reason");
+		public static readonly ErrorCode LastSuperAdmin = new("last_super_admin");
+		public static readonly ErrorCode AdminStudioInvitesDisabled = new("admin_studio_invites_disabled");
+		public static readonly ErrorCode UploadMissing = new("upload_missing");
+		public static readonly ErrorCode UploadContentTypeMismatch = new("upload_content_type_mismatch");
+		public static readonly ErrorCode InsufficientGameItems = new("insufficient_game_items");
+		public static readonly ErrorCode IdempotencyConflict = new("idempotency_conflict");
+		public static readonly ErrorCode ItemNotConsumable = new("item_not_consumable");
 
 		private static readonly HashSet<string> Registered = new()
 		{
@@ -209,6 +234,7 @@ namespace Haiven.Wire
 			"resource_not_found",
 			"resource_already_exists",
 			"media_rejected",
+			"media_too_large",
 			"invalid_form_request",
 			"message_not_found",
 			"rate_limited",
@@ -289,6 +315,9 @@ namespace Haiven.Wire
 			"unknown_availability",
 			"invalid_status_emoji",
 			"status_text_too_long",
+			"invalid_emoji",
+			"emoji_not_owned",
+			"reaction_limit_reached",
 			"bio_too_long",
 			"headline_too_long",
 			"invalid_visibility",
@@ -340,7 +369,6 @@ namespace Haiven.Wire
 			"reward_not_eligible",
 			"reward_already_claimed",
 			"reward_claim_conflict",
-			"refund_in_progress",
 			"app_in_review",
 			"email_registered_with_sso",
 			"email_registered_with_password",
@@ -350,6 +378,7 @@ namespace Haiven.Wire
 			"last_sign_in_method",
 			"jurisdiction_required",
 			"jurisdiction_invalid",
+			"jurisdiction_mismatch",
 			"age_assurance_unavailable",
 			"age_verification_required",
 			"parental_consent_required",
@@ -370,6 +399,7 @@ namespace Haiven.Wire
 			"email_send_failed",
 			"steam_app_not_found",
 			"invalid_app_name",
+			"release_day_required",
 			"client_closed_request",
 			"session_not_found",
 			"session_full",
@@ -380,6 +410,26 @@ namespace Haiven.Wire
 			"session_update_refused",
 			"game_access_required",
 			"relay_unavailable",
+			"invalid_join_policy",
+			"community_invite_only",
+			"official_community_must_stay_public",
+			"community_open",
+			"already_community_member",
+			"join_request_pending",
+			"app_not_published",
+			"app_not_approved",
+			"official_name_reserved",
+			"invalid_channel_audience",
+			"studio_owner_changed",
+			"owner_not_eligible",
+			"invalid_reason",
+			"last_super_admin",
+			"admin_studio_invites_disabled",
+			"upload_missing",
+			"upload_content_type_mismatch",
+			"insufficient_game_items",
+			"idempotency_conflict",
+			"item_not_consumable",
 		};
 
 		public ErrorCode(string value) => Value = value;

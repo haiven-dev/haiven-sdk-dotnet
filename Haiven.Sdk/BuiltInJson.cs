@@ -53,7 +53,7 @@ namespace Haiven.Sdk.Json
     }
 
     /// <summary>A parsed value from <see cref="BuiltInJsonCodec"/>.</summary>
-    public sealed class HaivenJsonValue : IHaivenJsonNode
+    public sealed class HaivenJsonValue : IHaivenJsonNode, IHaivenPreviewValue
     {
         public static readonly HaivenJsonValue Null = new HaivenJsonValue(HaivenJsonKind.Null, null, null, null);
         public static readonly HaivenJsonValue True = new HaivenJsonValue(HaivenJsonKind.True, null, null, null);
@@ -80,6 +80,12 @@ namespace Haiven.Sdk.Json
         }
 
         public HaivenJsonKind Kind { get; }
+
+        bool IHaivenPreviewValue.IsString => Kind == HaivenJsonKind.String;
+
+        bool IHaivenPreviewValue.IsNull => Kind == HaivenJsonKind.Null;
+
+        string IHaivenPreviewValue.Text => GetString();
 
         public static HaivenJsonValue String(string value) =>
             new HaivenJsonValue(HaivenJsonKind.String, value ?? throw new ArgumentNullException(nameof(value)), null, null);

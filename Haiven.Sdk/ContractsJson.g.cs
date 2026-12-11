@@ -2,34 +2,59 @@
 //
 // Read and Write for every generated contract type over the SDK's JSON seam
 // (Json.cs). No reflection: a trimmed, NativeAOT, or IL2CPP build keeps
-// exactly what these methods name.
+// exactly what these methods name. Each contract major has its own
+// ContractsJson in Haiven.Sdk.Json.<major>, matching the contract namespace.
 
 #nullable enable
 
 using System;
-using Haiven.Sdk.Contracts;
+using System.Globalization;
 
 namespace Haiven.Sdk.Json
 {
 	internal static class ContractsJson
 	{
-		internal static AccountIdentityLinkFailedV0 ReadAccountIdentityLinkFailedV0(IHaivenJsonNode node, string path)
+		/// <summary>Writes any generated contract record; false for anything else.</summary>
+		internal static bool TryWrite(IHaivenJsonWriter writer, object value, IHaivenJsonCodec codec)
+		{
+			if (V0.ContractsJson.TryWrite(writer, value, codec)) return true;
+			return false;
+		}
+
+		/// <summary>Reads a generated contract type named at run time; false for anything else.</summary>
+		internal static bool TryRead(Type type, IHaivenJsonNode node, out object? value)
+		{
+			if (V0.ContractsJson.TryRead(type, node, out value)) return true;
+			value = null;
+			return false;
+		}
+	}
+}
+
+namespace Haiven.Sdk.Json.V0
+{
+	using Haiven.Sdk.Json;
+	using Haiven.Sdk.Contracts.V0;
+
+	internal static class ContractsJson
+	{
+		internal static AccountIdentityLinkFailed ReadAccountIdentityLinkFailed(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new AccountIdentityLinkFailedV0();
+			var value = new AccountIdentityLinkFailed();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("provider", out member))
-				value.Provider = HaivenJsonRead.String(member, "AccountIdentityLinkFailedV0.provider");
+				value.Provider = HaivenJsonRead.String(member, "AccountIdentityLinkFailed.provider");
 			else
-				throw HaivenJsonRead.Missing("AccountIdentityLinkFailedV0.provider");
+				throw HaivenJsonRead.Missing("AccountIdentityLinkFailed.provider");
 			if (node.TryGetProperty("code", out member))
-				value.Code = HaivenJsonRead.String(member, "AccountIdentityLinkFailedV0.code");
+				value.Code = HaivenJsonRead.String(member, "AccountIdentityLinkFailed.code");
 			else
-				throw HaivenJsonRead.Missing("AccountIdentityLinkFailedV0.code");
+				throw HaivenJsonRead.Missing("AccountIdentityLinkFailed.code");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, AccountIdentityLinkFailedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, AccountIdentityLinkFailed value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Provider != null)
@@ -45,23 +70,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static AccountIdentityLinkedV0 ReadAccountIdentityLinkedV0(IHaivenJsonNode node, string path)
+		internal static AccountIdentityLinked ReadAccountIdentityLinked(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new AccountIdentityLinkedV0();
+			var value = new AccountIdentityLinked();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("provider", out member))
-				value.Provider = HaivenJsonRead.String(member, "AccountIdentityLinkedV0.provider");
+				value.Provider = HaivenJsonRead.String(member, "AccountIdentityLinked.provider");
 			else
-				throw HaivenJsonRead.Missing("AccountIdentityLinkedV0.provider");
+				throw HaivenJsonRead.Missing("AccountIdentityLinked.provider");
 			if (node.TryGetProperty("email", out member))
-				value.Email = HaivenJsonRead.String(member, "AccountIdentityLinkedV0.email");
+				value.Email = HaivenJsonRead.String(member, "AccountIdentityLinked.email");
 			else
-				throw HaivenJsonRead.Missing("AccountIdentityLinkedV0.email");
+				throw HaivenJsonRead.Missing("AccountIdentityLinked.email");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, AccountIdentityLinkedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, AccountIdentityLinked value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Provider != null)
@@ -77,29 +102,29 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static AgegateUpdatedV0 ReadAgegateUpdatedV0(IHaivenJsonNode node, string path)
+		internal static AgegateUpdated ReadAgegateUpdated(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new AgegateUpdatedV0();
+			var value = new AgegateUpdated();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("band", out member))
-				value.Band = HaivenJsonRead.NullableString(member, "AgegateUpdatedV0.band");
+				value.Band = HaivenJsonRead.NullableString(member, "AgegateUpdated.band");
 			if (node.TryGetProperty("assuranceState", out member))
-				value.AssuranceState = HaivenJsonRead.String(member, "AgegateUpdatedV0.assuranceState");
+				value.AssuranceState = HaivenJsonRead.String(member, "AgegateUpdated.assuranceState");
 			else
-				throw HaivenJsonRead.Missing("AgegateUpdatedV0.assuranceState");
+				throw HaivenJsonRead.Missing("AgegateUpdated.assuranceState");
 			if (node.TryGetProperty("verifiedAt", out member))
-				value.VerifiedAt = HaivenJsonRead.NullableString(member, "AgegateUpdatedV0.verifiedAt");
+				value.VerifiedAt = HaivenJsonRead.NullableString(member, "AgegateUpdated.verifiedAt");
 			if (node.TryGetProperty("consentRetryAt", out member))
-				value.ConsentRetryAt = HaivenJsonRead.NullableString(member, "AgegateUpdatedV0.consentRetryAt");
+				value.ConsentRetryAt = HaivenJsonRead.NullableString(member, "AgegateUpdated.consentRetryAt");
 			if (node.TryGetProperty("reason", out member))
-				value.Reason = HaivenJsonRead.String(member, "AgegateUpdatedV0.reason");
+				value.Reason = HaivenJsonRead.String(member, "AgegateUpdated.reason");
 			else
-				throw HaivenJsonRead.Missing("AgegateUpdatedV0.reason");
+				throw HaivenJsonRead.Missing("AgegateUpdated.reason");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, AgegateUpdatedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, AgegateUpdated value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Band != null)
@@ -130,39 +155,73 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatChannelV0 ReadChatChannelV0(IHaivenJsonNode node, string path)
+		internal static ChatChannelRemoved ReadChatChannelRemoved(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatChannelV0();
+			var value = new ChatChannelRemoved();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "ChatChannelV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "ChatChannelRemoved.communityId");
 			else
-				throw HaivenJsonRead.Missing("ChatChannelV0.communityId");
+				throw HaivenJsonRead.Missing("ChatChannelRemoved.communityId");
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatChannelV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatChannelRemoved.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatChannelV0.channelId");
-			if (node.TryGetProperty("createdByUserId", out member))
-				value.CreatedByUserId = HaivenJsonRead.String(member, "ChatChannelV0.createdByUserId");
-			else
-				throw HaivenJsonRead.Missing("ChatChannelV0.createdByUserId");
-			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.String(member, "ChatChannelV0.name");
-			else
-				throw HaivenJsonRead.Missing("ChatChannelV0.name");
-			if (node.TryGetProperty("category", out member))
-				value.Category = HaivenJsonRead.String(member, "ChatChannelV0.category");
-			else
-				throw HaivenJsonRead.Missing("ChatChannelV0.category");
-			if (node.TryGetProperty("position", out member))
-				value.Position = HaivenJsonRead.Int32(member, "ChatChannelV0.position");
-			else
-				throw HaivenJsonRead.Missing("ChatChannelV0.position");
+				throw HaivenJsonRead.Missing("ChatChannelRemoved.channelId");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatChannelV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatChannelRemoved value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.CommunityId != null)
+			{
+				writer.WritePropertyName("communityId");
+				writer.WriteString(value.CommunityId);
+			}
+			if (value.ChannelId != null)
+			{
+				writer.WritePropertyName("channelId");
+				writer.WriteString(value.ChannelId);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChatChannel ReadChatChannel(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChatChannel();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("communityId", out member))
+				value.CommunityId = HaivenJsonRead.String(member, "ChatChannel.communityId");
+			else
+				throw HaivenJsonRead.Missing("ChatChannel.communityId");
+			if (node.TryGetProperty("channelId", out member))
+				value.ChannelId = HaivenJsonRead.String(member, "ChatChannel.channelId");
+			else
+				throw HaivenJsonRead.Missing("ChatChannel.channelId");
+			if (node.TryGetProperty("createdByUserId", out member))
+				value.CreatedByUserId = HaivenJsonRead.String(member, "ChatChannel.createdByUserId");
+			else
+				throw HaivenJsonRead.Missing("ChatChannel.createdByUserId");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "ChatChannel.name");
+			else
+				throw HaivenJsonRead.Missing("ChatChannel.name");
+			if (node.TryGetProperty("category", out member))
+				value.Category = HaivenJsonRead.String(member, "ChatChannel.category");
+			else
+				throw HaivenJsonRead.Missing("ChatChannel.category");
+			if (node.TryGetProperty("position", out member))
+				value.Position = HaivenJsonRead.Int32(member, "ChatChannel.position");
+			else
+				throw HaivenJsonRead.Missing("ChatChannel.position");
+			if (node.TryGetProperty("canSend", out member))
+				value.CanSend = HaivenJsonRead.NullableBoolean(member, "ChatChannel.canSend");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChatChannel value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -192,22 +251,27 @@ namespace Haiven.Sdk.Json
 			}
 			writer.WritePropertyName("position");
 			writer.WriteNumber(value.Position);
+			if (value.CanSend != null)
+			{
+				writer.WritePropertyName("canSend");
+				writer.WriteBoolean(value.CanSend.Value);
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static ChatCommunityDeletedV0 ReadChatCommunityDeletedV0(IHaivenJsonNode node, string path)
+		internal static ChatCommunityDeleted ReadChatCommunityDeleted(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatCommunityDeletedV0();
+			var value = new ChatCommunityDeleted();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "ChatCommunityDeletedV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "ChatCommunityDeleted.communityId");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityDeletedV0.communityId");
+				throw HaivenJsonRead.Missing("ChatCommunityDeleted.communityId");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatCommunityDeletedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatCommunityDeleted value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -218,31 +282,33 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatCommunityMemberV0User ReadChatCommunityMemberV0User(IHaivenJsonNode node, string path)
+		internal static ChatCommunityMemberUser ReadChatCommunityMemberUser(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatCommunityMemberV0User();
+			var value = new ChatCommunityMemberUser();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatCommunityMemberV0User.id");
+				value.Id = HaivenJsonRead.String(member, "ChatCommunityMemberUser.id");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityMemberV0User.id");
+				throw HaivenJsonRead.Missing("ChatCommunityMemberUser.id");
 			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.String(member, "ChatCommunityMemberV0User.username");
+				value.Username = HaivenJsonRead.String(member, "ChatCommunityMemberUser.username");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityMemberV0User.username");
+				throw HaivenJsonRead.Missing("ChatCommunityMemberUser.username");
 			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "ChatCommunityMemberV0User.displayName");
+				value.DisplayName = HaivenJsonRead.String(member, "ChatCommunityMemberUser.displayName");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityMemberV0User.displayName");
+				throw HaivenJsonRead.Missing("ChatCommunityMemberUser.displayName");
 			if (node.TryGetProperty("profileImageUrl", out member))
-				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatCommunityMemberV0User.profileImageUrl");
+				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatCommunityMemberUser.profileImageUrl");
+			else
+				throw HaivenJsonRead.Missing("ChatCommunityMemberUser.profileImageUrl");
 			if (node.TryGetProperty("avatarFrame", out member))
-				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatCommunityMemberV0User.avatarFrame");
+				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatCommunityMemberUser.avatarFrame");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatCommunityMemberV0User value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatCommunityMemberUser value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -265,6 +331,11 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("profileImageUrl");
 				writer.WriteString(value.ProfileImageUrl);
 			}
+			else
+			{
+				writer.WritePropertyName("profileImageUrl");
+				writer.WriteNull();
+			}
 			if (value.AvatarFrame != null)
 			{
 				writer.WritePropertyName("avatarFrame");
@@ -273,29 +344,29 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatCommunityMemberV0 ReadChatCommunityMemberV0(IHaivenJsonNode node, string path)
+		internal static ChatCommunityMember ReadChatCommunityMember(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatCommunityMemberV0();
+			var value = new ChatCommunityMember();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "ChatCommunityMemberV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "ChatCommunityMember.communityId");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityMemberV0.communityId");
+				throw HaivenJsonRead.Missing("ChatCommunityMember.communityId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "ChatCommunityMemberV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "ChatCommunityMember.userId");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityMemberV0.userId");
+				throw HaivenJsonRead.Missing("ChatCommunityMember.userId");
 			if (node.TryGetProperty("user", out member))
-				value.User = HaivenJsonRead.OrNull<ChatCommunityMemberV0User>(member, "ChatCommunityMemberV0.user", ReadChatCommunityMemberV0User);
+				value.User = HaivenJsonRead.OrNull<ChatCommunityMemberUser>(member, "ChatCommunityMember.user", ReadChatCommunityMemberUser);
 			if (node.TryGetProperty("memberCount", out member))
-				value.MemberCount = HaivenJsonRead.Int32(member, "ChatCommunityMemberV0.memberCount");
+				value.MemberCount = HaivenJsonRead.Int32(member, "ChatCommunityMember.memberCount");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityMemberV0.memberCount");
+				throw HaivenJsonRead.Missing("ChatCommunityMember.memberCount");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatCommunityMemberV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatCommunityMember value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -318,31 +389,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatCommunityUpdateV0 ReadChatCommunityUpdateV0(IHaivenJsonNode node, string path)
+		internal static ChatCommunityUpdate ReadChatCommunityUpdate(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatCommunityUpdateV0();
+			var value = new ChatCommunityUpdate();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "ChatCommunityUpdateV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "ChatCommunityUpdate.communityId");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityUpdateV0.communityId");
+				throw HaivenJsonRead.Missing("ChatCommunityUpdate.communityId");
 			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.String(member, "ChatCommunityUpdateV0.name");
+				value.Name = HaivenJsonRead.String(member, "ChatCommunityUpdate.name");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityUpdateV0.name");
+				throw HaivenJsonRead.Missing("ChatCommunityUpdate.name");
 			if (node.TryGetProperty("iconUrl", out member))
-				value.IconUrl = HaivenJsonRead.String(member, "ChatCommunityUpdateV0.iconUrl");
+				value.IconUrl = HaivenJsonRead.String(member, "ChatCommunityUpdate.iconUrl");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityUpdateV0.iconUrl");
+				throw HaivenJsonRead.Missing("ChatCommunityUpdate.iconUrl");
 			if (node.TryGetProperty("coverUrl", out member))
-				value.CoverUrl = HaivenJsonRead.String(member, "ChatCommunityUpdateV0.coverUrl");
+				value.CoverUrl = HaivenJsonRead.String(member, "ChatCommunityUpdate.coverUrl");
 			else
-				throw HaivenJsonRead.Missing("ChatCommunityUpdateV0.coverUrl");
+				throw HaivenJsonRead.Missing("ChatCommunityUpdate.coverUrl");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatCommunityUpdateV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatCommunityUpdate value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -368,31 +439,33 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatDmV0FriendUser ReadChatDmV0FriendUser(IHaivenJsonNode node, string path)
+		internal static ChatDmFriendUser ReadChatDmFriendUser(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatDmV0FriendUser();
+			var value = new ChatDmFriendUser();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatDmV0FriendUser.id");
+				value.Id = HaivenJsonRead.String(member, "ChatDmFriendUser.id");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0FriendUser.id");
+				throw HaivenJsonRead.Missing("ChatDmFriendUser.id");
 			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.String(member, "ChatDmV0FriendUser.username");
+				value.Username = HaivenJsonRead.String(member, "ChatDmFriendUser.username");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0FriendUser.username");
+				throw HaivenJsonRead.Missing("ChatDmFriendUser.username");
 			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "ChatDmV0FriendUser.displayName");
+				value.DisplayName = HaivenJsonRead.String(member, "ChatDmFriendUser.displayName");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0FriendUser.displayName");
+				throw HaivenJsonRead.Missing("ChatDmFriendUser.displayName");
 			if (node.TryGetProperty("profileImageUrl", out member))
-				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatDmV0FriendUser.profileImageUrl");
+				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatDmFriendUser.profileImageUrl");
+			else
+				throw HaivenJsonRead.Missing("ChatDmFriendUser.profileImageUrl");
 			if (node.TryGetProperty("avatarFrame", out member))
-				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatDmV0FriendUser.avatarFrame");
+				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatDmFriendUser.avatarFrame");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatDmV0FriendUser value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatDmFriendUser value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -415,6 +488,11 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("profileImageUrl");
 				writer.WriteString(value.ProfileImageUrl);
 			}
+			else
+			{
+				writer.WritePropertyName("profileImageUrl");
+				writer.WriteNull();
+			}
 			if (value.AvatarFrame != null)
 			{
 				writer.WritePropertyName("avatarFrame");
@@ -423,25 +501,25 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatDmV0Friend ReadChatDmV0Friend(IHaivenJsonNode node, string path)
+		internal static ChatDmFriend ReadChatDmFriend(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatDmV0Friend();
+			var value = new ChatDmFriend();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatDmV0Friend.id");
+				value.Id = HaivenJsonRead.String(member, "ChatDmFriend.id");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0Friend.id");
+				throw HaivenJsonRead.Missing("ChatDmFriend.id");
 			if (node.TryGetProperty("user", out member))
-				value.User = HaivenJsonRead.OrNull<ChatDmV0FriendUser>(member, "ChatDmV0Friend.user", ReadChatDmV0FriendUser);
+				value.User = HaivenJsonRead.OrNull<ChatDmFriendUser>(member, "ChatDmFriend.user", ReadChatDmFriendUser);
 			if (node.TryGetProperty("leftAt", out member))
-				value.LeftAt = HaivenJsonRead.String(member, "ChatDmV0Friend.leftAt");
+				value.LeftAt = HaivenJsonRead.String(member, "ChatDmFriend.leftAt");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0Friend.leftAt");
+				throw HaivenJsonRead.Missing("ChatDmFriend.leftAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatDmV0Friend value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatDmFriend value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -462,27 +540,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatDmV0 ReadChatDmV0(IHaivenJsonNode node, string path)
+		internal static ChatDm ReadChatDm(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatDmV0();
+			var value = new ChatDm();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatDmV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatDm.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0.channelId");
+				throw HaivenJsonRead.Missing("ChatDm.channelId");
 			if (node.TryGetProperty("friend", out member))
-				value.Friend = HaivenJsonRead.OrNull<ChatDmV0Friend>(member, "ChatDmV0.friend", ReadChatDmV0Friend);
+				value.Friend = HaivenJsonRead.OrNull<ChatDmFriend>(member, "ChatDm.friend", ReadChatDmFriend);
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0.friend");
+				throw HaivenJsonRead.Missing("ChatDm.friend");
 			if (node.TryGetProperty("readOnly", out member))
-				value.ReadOnly = HaivenJsonRead.Boolean(member, "ChatDmV0.readOnly");
+				value.ReadOnly = HaivenJsonRead.Boolean(member, "ChatDm.readOnly");
 			else
-				throw HaivenJsonRead.Missing("ChatDmV0.readOnly");
+				throw HaivenJsonRead.Missing("ChatDm.readOnly");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatDmV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatDm value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -500,23 +578,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatEditRequestV0 ReadChatEditRequestV0(IHaivenJsonNode node, string path)
+		internal static ChatEditRequest ReadChatEditRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatEditRequestV0();
+			var value = new ChatEditRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("messageId", out member))
-				value.MessageId = HaivenJsonRead.String(member, "ChatEditRequestV0.messageId");
+				value.MessageId = HaivenJsonRead.String(member, "ChatEditRequest.messageId");
 			else
-				throw HaivenJsonRead.Missing("ChatEditRequestV0.messageId");
+				throw HaivenJsonRead.Missing("ChatEditRequest.messageId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.String(member, "ChatEditRequestV0.content");
+				value.Content = HaivenJsonRead.String(member, "ChatEditRequest.content");
 			else
-				throw HaivenJsonRead.Missing("ChatEditRequestV0.content");
+				throw HaivenJsonRead.Missing("ChatEditRequest.content");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatEditRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatEditRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.MessageId != null)
@@ -532,31 +610,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatMessageModeratedV0 ReadChatMessageModeratedV0(IHaivenJsonNode node, string path)
+		internal static ChatMessageModerated ReadChatMessageModerated(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatMessageModeratedV0();
+			var value = new ChatMessageModerated();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("messageId", out member))
-				value.MessageId = HaivenJsonRead.String(member, "ChatMessageModeratedV0.messageId");
+				value.MessageId = HaivenJsonRead.String(member, "ChatMessageModerated.messageId");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageModeratedV0.messageId");
+				throw HaivenJsonRead.Missing("ChatMessageModerated.messageId");
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatMessageModeratedV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatMessageModerated.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageModeratedV0.channelId");
+				throw HaivenJsonRead.Missing("ChatMessageModerated.channelId");
 			if (node.TryGetProperty("parentMessageId", out member))
-				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatMessageModeratedV0.parentMessageId");
+				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatMessageModerated.parentMessageId");
 			if (node.TryGetProperty("clientMessageId", out member))
-				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatMessageModeratedV0.clientMessageId");
+				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatMessageModerated.clientMessageId");
 			if (node.TryGetProperty("moderationState", out member))
-				value.ModerationState = HaivenJsonRead.String(member, "ChatMessageModeratedV0.moderationState");
+				value.ModerationState = HaivenJsonRead.String(member, "ChatMessageModerated.moderationState");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageModeratedV0.moderationState");
+				throw HaivenJsonRead.Missing("ChatMessageModerated.moderationState");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatMessageModeratedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageModerated value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.MessageId != null)
@@ -587,31 +665,213 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatMessageSubmissionV0MessageAuthor ReadChatMessageSubmissionV0MessageAuthor(IHaivenJsonNode node, string path)
+		internal static ChatMessageReactionUser ReadChatMessageReactionUser(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatMessageSubmissionV0MessageAuthor();
+			var value = new ChatMessageReactionUser();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatMessageSubmissionV0MessageAuthor.id");
+				value.Id = HaivenJsonRead.String(member, "ChatMessageReactionUser.id");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0MessageAuthor.id");
-			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.String(member, "ChatMessageSubmissionV0MessageAuthor.username");
-			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0MessageAuthor.username");
+				throw HaivenJsonRead.Missing("ChatMessageReactionUser.id");
 			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "ChatMessageSubmissionV0MessageAuthor.displayName");
+				value.DisplayName = HaivenJsonRead.String(member, "ChatMessageReactionUser.displayName");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0MessageAuthor.displayName");
-			if (node.TryGetProperty("profileImageUrl", out member))
-				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0MessageAuthor.profileImageUrl");
-			if (node.TryGetProperty("avatarFrame", out member))
-				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0MessageAuthor.avatarFrame");
+				throw HaivenJsonRead.Missing("ChatMessageReactionUser.displayName");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmissionV0MessageAuthor value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageReactionUser value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChatMessageReactionEmoji ReadChatMessageReactionEmoji(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChatMessageReactionEmoji();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.NullableString(member, "ChatMessageReactionEmoji.id");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReactionEmoji.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "ChatMessageReactionEmoji.name");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReactionEmoji.name");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.NullableString(member, "ChatMessageReactionEmoji.imageUrl");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReactionEmoji.imageUrl");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageReactionEmoji value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			else
+			{
+				writer.WritePropertyName("id");
+				writer.WriteNull();
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			else
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteNull();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChatMessageReaction ReadChatMessageReaction(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChatMessageReaction();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("channelId", out member))
+				value.ChannelId = HaivenJsonRead.String(member, "ChatMessageReaction.channelId");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReaction.channelId");
+			if (node.TryGetProperty("messageId", out member))
+				value.MessageId = HaivenJsonRead.String(member, "ChatMessageReaction.messageId");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReaction.messageId");
+			if (node.TryGetProperty("emoji", out member))
+				value.Emoji = HaivenJsonRead.OrNull<ChatMessageReactionEmoji>(member, "ChatMessageReaction.emoji", ReadChatMessageReactionEmoji);
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReaction.emoji");
+			if (node.TryGetProperty("user", out member))
+				value.User = HaivenJsonRead.OrNull<ChatMessageReactionUser>(member, "ChatMessageReaction.user", ReadChatMessageReactionUser);
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReaction.user");
+			if (node.TryGetProperty("added", out member))
+				value.Added = HaivenJsonRead.Boolean(member, "ChatMessageReaction.added");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageReaction.added");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageReaction value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.ChannelId != null)
+			{
+				writer.WritePropertyName("channelId");
+				writer.WriteString(value.ChannelId);
+			}
+			if (value.MessageId != null)
+			{
+				writer.WritePropertyName("messageId");
+				writer.WriteString(value.MessageId);
+			}
+			if (value.Emoji != null)
+			{
+				writer.WritePropertyName("emoji");
+				Write(writer, value.Emoji, codec);
+			}
+			if (value.User != null)
+			{
+				writer.WritePropertyName("user");
+				Write(writer, value.User, codec);
+			}
+			writer.WritePropertyName("added");
+			writer.WriteBoolean(value.Added);
+			writer.WriteEndObject();
+		}
+
+		internal static ChatMessageSubmissionMessageCustomEmojiItem ReadChatMessageSubmissionMessageCustomEmojiItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChatMessageSubmissionMessageCustomEmojiItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "ChatMessageSubmissionMessageCustomEmojiItem.id");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageCustomEmojiItem.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "ChatMessageSubmissionMessageCustomEmojiItem.name");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageCustomEmojiItem.name");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.String(member, "ChatMessageSubmissionMessageCustomEmojiItem.imageUrl");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageCustomEmojiItem.imageUrl");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmissionMessageCustomEmojiItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChatMessageSubmissionMessageAuthor ReadChatMessageSubmissionMessageAuthor(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChatMessageSubmissionMessageAuthor();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "ChatMessageSubmissionMessageAuthor.id");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageAuthor.id");
+			if (node.TryGetProperty("username", out member))
+				value.Username = HaivenJsonRead.String(member, "ChatMessageSubmissionMessageAuthor.username");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageAuthor.username");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.String(member, "ChatMessageSubmissionMessageAuthor.displayName");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageAuthor.displayName");
+			if (node.TryGetProperty("profileImageUrl", out member))
+				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessageAuthor.profileImageUrl");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessageAuthor.profileImageUrl");
+			if (node.TryGetProperty("avatarFrame", out member))
+				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessageAuthor.avatarFrame");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmissionMessageAuthor value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -634,6 +894,11 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("profileImageUrl");
 				writer.WriteString(value.ProfileImageUrl);
 			}
+			else
+			{
+				writer.WritePropertyName("profileImageUrl");
+				writer.WriteNull();
+			}
 			if (value.AvatarFrame != null)
 			{
 				writer.WritePropertyName("avatarFrame");
@@ -642,37 +907,39 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatMessageSubmissionV0Message ReadChatMessageSubmissionV0Message(IHaivenJsonNode node, string path)
+		internal static ChatMessageSubmissionMessage ReadChatMessageSubmissionMessage(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatMessageSubmissionV0Message();
+			var value = new ChatMessageSubmissionMessage();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("authorId", out member))
-				value.AuthorId = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0Message.authorId");
+				value.AuthorId = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessage.authorId");
 			if (node.TryGetProperty("author", out member))
-				value.Author = HaivenJsonRead.OrNull<ChatMessageSubmissionV0MessageAuthor>(member, "ChatMessageSubmissionV0Message.author", ReadChatMessageSubmissionV0MessageAuthor);
+				value.Author = HaivenJsonRead.OrNull<ChatMessageSubmissionMessageAuthor>(member, "ChatMessageSubmissionMessage.author", ReadChatMessageSubmissionMessageAuthor);
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatMessageSubmissionV0Message.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatMessageSubmissionMessage.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0Message.channelId");
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessage.channelId");
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatMessageSubmissionV0Message.id");
+				value.Id = HaivenJsonRead.String(member, "ChatMessageSubmissionMessage.id");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0Message.id");
+				throw HaivenJsonRead.Missing("ChatMessageSubmissionMessage.id");
 			if (node.TryGetProperty("clientMessageId", out member))
-				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0Message.clientMessageId");
+				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessage.clientMessageId");
 			if (node.TryGetProperty("parentMessageId", out member))
-				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0Message.parentMessageId");
+				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessage.parentMessageId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0Message.content");
+				value.Content = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessage.content");
+			if (node.TryGetProperty("customEmoji", out member))
+				value.CustomEmoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.Array<ChatMessageSubmissionMessageCustomEmojiItem>(member, "ChatMessageSubmissionMessage.customEmoji", ReadChatMessageSubmissionMessageCustomEmojiItem);
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0Message.createdAt");
+				value.CreatedAt = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessage.createdAt");
 			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionV0Message.updatedAt");
+				value.UpdatedAt = HaivenJsonRead.NullableString(member, "ChatMessageSubmissionMessage.updatedAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmissionV0Message value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmissionMessage value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.AuthorId != null)
@@ -710,6 +977,16 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("content");
 				writer.WriteString(value.Content);
 			}
+			if (value.CustomEmoji != null)
+			{
+				writer.WritePropertyName("customEmoji");
+				writer.WriteStartArray();
+				foreach (var item in value.CustomEmoji)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
 			if (value.CreatedAt != null)
 			{
 				writer.WritePropertyName("createdAt");
@@ -723,23 +1000,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatMessageSubmissionV0 ReadChatMessageSubmissionV0(IHaivenJsonNode node, string path)
+		internal static ChatMessageSubmission ReadChatMessageSubmission(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatMessageSubmissionV0();
+			var value = new ChatMessageSubmission();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("message", out member))
-				value.Message = HaivenJsonRead.OrNull<ChatMessageSubmissionV0Message>(member, "ChatMessageSubmissionV0.message", ReadChatMessageSubmissionV0Message);
+				value.Message = HaivenJsonRead.OrNull<ChatMessageSubmissionMessage>(member, "ChatMessageSubmission.message", ReadChatMessageSubmissionMessage);
 			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0.message");
+				throw HaivenJsonRead.Missing("ChatMessageSubmission.message");
 			if (node.TryGetProperty("moderationState", out member))
-				value.ModerationState = HaivenJsonRead.String(member, "ChatMessageSubmissionV0.moderationState");
+				value.ModerationState = HaivenJsonRead.String(member, "ChatMessageSubmission.moderationState");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageSubmissionV0.moderationState");
+				throw HaivenJsonRead.Missing("ChatMessageSubmission.moderationState");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmissionV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageSubmission value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Message != null)
@@ -755,31 +1032,74 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatMessageV0Author ReadChatMessageV0Author(IHaivenJsonNode node, string path)
+		internal static ChatMessageCustomEmojiItem ReadChatMessageCustomEmojiItem(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatMessageV0Author();
+			var value = new ChatMessageCustomEmojiItem();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatMessageV0Author.id");
+				value.Id = HaivenJsonRead.String(member, "ChatMessageCustomEmojiItem.id");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageV0Author.id");
-			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.String(member, "ChatMessageV0Author.username");
+				throw HaivenJsonRead.Missing("ChatMessageCustomEmojiItem.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "ChatMessageCustomEmojiItem.name");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageV0Author.username");
-			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "ChatMessageV0Author.displayName");
+				throw HaivenJsonRead.Missing("ChatMessageCustomEmojiItem.name");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.String(member, "ChatMessageCustomEmojiItem.imageUrl");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageV0Author.displayName");
-			if (node.TryGetProperty("profileImageUrl", out member))
-				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatMessageV0Author.profileImageUrl");
-			if (node.TryGetProperty("avatarFrame", out member))
-				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatMessageV0Author.avatarFrame");
+				throw HaivenJsonRead.Missing("ChatMessageCustomEmojiItem.imageUrl");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatMessageV0Author value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageCustomEmojiItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChatMessageAuthor ReadChatMessageAuthor(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChatMessageAuthor();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "ChatMessageAuthor.id");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageAuthor.id");
+			if (node.TryGetProperty("username", out member))
+				value.Username = HaivenJsonRead.String(member, "ChatMessageAuthor.username");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageAuthor.username");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.String(member, "ChatMessageAuthor.displayName");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageAuthor.displayName");
+			if (node.TryGetProperty("profileImageUrl", out member))
+				value.ProfileImageUrl = HaivenJsonRead.NullableString(member, "ChatMessageAuthor.profileImageUrl");
+			else
+				throw HaivenJsonRead.Missing("ChatMessageAuthor.profileImageUrl");
+			if (node.TryGetProperty("avatarFrame", out member))
+				value.AvatarFrame = HaivenJsonRead.NullableString(member, "ChatMessageAuthor.avatarFrame");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChatMessageAuthor value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -802,6 +1122,11 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("profileImageUrl");
 				writer.WriteString(value.ProfileImageUrl);
 			}
+			else
+			{
+				writer.WritePropertyName("profileImageUrl");
+				writer.WriteNull();
+			}
 			if (value.AvatarFrame != null)
 			{
 				writer.WritePropertyName("avatarFrame");
@@ -810,37 +1135,39 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatMessageV0 ReadChatMessageV0(IHaivenJsonNode node, string path)
+		internal static ChatMessage ReadChatMessage(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatMessageV0();
+			var value = new ChatMessage();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("authorId", out member))
-				value.AuthorId = HaivenJsonRead.NullableString(member, "ChatMessageV0.authorId");
+				value.AuthorId = HaivenJsonRead.NullableString(member, "ChatMessage.authorId");
 			if (node.TryGetProperty("author", out member))
-				value.Author = HaivenJsonRead.OrNull<ChatMessageV0Author>(member, "ChatMessageV0.author", ReadChatMessageV0Author);
+				value.Author = HaivenJsonRead.OrNull<ChatMessageAuthor>(member, "ChatMessage.author", ReadChatMessageAuthor);
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatMessageV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatMessage.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageV0.channelId");
+				throw HaivenJsonRead.Missing("ChatMessage.channelId");
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "ChatMessageV0.id");
+				value.Id = HaivenJsonRead.String(member, "ChatMessage.id");
 			else
-				throw HaivenJsonRead.Missing("ChatMessageV0.id");
+				throw HaivenJsonRead.Missing("ChatMessage.id");
 			if (node.TryGetProperty("clientMessageId", out member))
-				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatMessageV0.clientMessageId");
+				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatMessage.clientMessageId");
 			if (node.TryGetProperty("parentMessageId", out member))
-				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatMessageV0.parentMessageId");
+				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatMessage.parentMessageId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.NullableString(member, "ChatMessageV0.content");
+				value.Content = HaivenJsonRead.NullableString(member, "ChatMessage.content");
+			if (node.TryGetProperty("customEmoji", out member))
+				value.CustomEmoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.Array<ChatMessageCustomEmojiItem>(member, "ChatMessage.customEmoji", ReadChatMessageCustomEmojiItem);
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.NullableString(member, "ChatMessageV0.createdAt");
+				value.CreatedAt = HaivenJsonRead.NullableString(member, "ChatMessage.createdAt");
 			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.NullableString(member, "ChatMessageV0.updatedAt");
+				value.UpdatedAt = HaivenJsonRead.NullableString(member, "ChatMessage.updatedAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatMessageV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatMessage value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.AuthorId != null)
@@ -878,6 +1205,16 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("content");
 				writer.WriteString(value.Content);
 			}
+			if (value.CustomEmoji != null)
+			{
+				writer.WritePropertyName("customEmoji");
+				writer.WriteStartArray();
+				foreach (var item in value.CustomEmoji)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
 			if (value.CreatedAt != null)
 			{
 				writer.WritePropertyName("createdAt");
@@ -891,27 +1228,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatSendRequestV0 ReadChatSendRequestV0(IHaivenJsonNode node, string path)
+		internal static ChatSendRequest ReadChatSendRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatSendRequestV0();
+			var value = new ChatSendRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatSendRequestV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatSendRequest.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatSendRequestV0.channelId");
+				throw HaivenJsonRead.Missing("ChatSendRequest.channelId");
 			if (node.TryGetProperty("parentMessageId", out member))
-				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatSendRequestV0.parentMessageId");
+				value.ParentMessageId = HaivenJsonRead.NullableString(member, "ChatSendRequest.parentMessageId");
 			if (node.TryGetProperty("clientMessageId", out member))
-				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatSendRequestV0.clientMessageId");
+				value.ClientMessageId = HaivenJsonRead.NullableString(member, "ChatSendRequest.clientMessageId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.String(member, "ChatSendRequestV0.content");
+				value.Content = HaivenJsonRead.String(member, "ChatSendRequest.content");
 			else
-				throw HaivenJsonRead.Missing("ChatSendRequestV0.content");
+				throw HaivenJsonRead.Missing("ChatSendRequest.content");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatSendRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatSendRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -937,25 +1274,25 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ChatTypingV0 ReadChatTypingV0(IHaivenJsonNode node, string path)
+		internal static ChatTyping ReadChatTyping(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ChatTypingV0();
+			var value = new ChatTyping();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "ChatTypingV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "ChatTyping.channelId");
 			else
-				throw HaivenJsonRead.Missing("ChatTypingV0.channelId");
+				throw HaivenJsonRead.Missing("ChatTyping.channelId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.NullableString(member, "ChatTypingV0.userId");
+				value.UserId = HaivenJsonRead.NullableString(member, "ChatTyping.userId");
 			if (node.TryGetProperty("isTyping", out member))
-				value.IsTyping = HaivenJsonRead.Boolean(member, "ChatTypingV0.isTyping");
+				value.IsTyping = HaivenJsonRead.Boolean(member, "ChatTyping.isTyping");
 			else
-				throw HaivenJsonRead.Missing("ChatTypingV0.isTyping");
+				throw HaivenJsonRead.Missing("ChatTyping.isTyping");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ChatTypingV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ChatTyping value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -973,31 +1310,35 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static ContentSafetyInputV1 ReadContentSafetyInputV1(IHaivenJsonNode node, string path)
+		internal static ContentSafetyInput ReadContentSafetyInput(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ContentSafetyInputV1();
+			var value = new ContentSafetyInput();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("signal_type", out member))
-				value.SignalType = HaivenJsonRead.String(member, "ContentSafetyInputV1.signal_type");
+				value.SignalType = HaivenJsonRead.String(member, "ContentSafetyInput.signal_type");
 			else
-				throw HaivenJsonRead.Missing("ContentSafetyInputV1.signal_type");
+				throw HaivenJsonRead.Missing("ContentSafetyInput.signal_type");
 			if (node.TryGetProperty("subject_ref", out member))
-				value.SubjectRef = HaivenJsonRead.String(member, "ContentSafetyInputV1.subject_ref");
+				value.SubjectRef = HaivenJsonRead.String(member, "ContentSafetyInput.subject_ref");
 			else
-				throw HaivenJsonRead.Missing("ContentSafetyInputV1.subject_ref");
+				throw HaivenJsonRead.Missing("ContentSafetyInput.subject_ref");
 			if (node.TryGetProperty("fused_severity", out member))
 				value.FusedSeverity = HaivenJsonRead.Any(member);
-			if (node.TryGetProperty("fused_confidence", out member))
-				value.FusedConfidence = HaivenJsonRead.Double(member, "ContentSafetyInputV1.fused_confidence");
 			else
-				throw HaivenJsonRead.Missing("ContentSafetyInputV1.fused_confidence");
+				throw HaivenJsonRead.Missing("ContentSafetyInput.fused_severity");
+			if (node.TryGetProperty("fused_confidence", out member))
+				value.FusedConfidence = HaivenJsonRead.Double(member, "ContentSafetyInput.fused_confidence");
+			else
+				throw HaivenJsonRead.Missing("ContentSafetyInput.fused_confidence");
 			if (node.TryGetProperty("policy_runtime_summary", out member))
-				value.PolicyRuntimeSummary = HaivenJsonRead.Any(member)!;
+				value.PolicyRuntimeSummary = member.Kind == HaivenJsonKind.Object ? member : throw HaivenJsonRead.Expected("an object", member, "ContentSafetyInput.policy_runtime_summary");
+			else
+				throw HaivenJsonRead.Missing("ContentSafetyInput.policy_runtime_summary");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ContentSafetyInputV1 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ContentSafetyInput value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SignalType != null)
@@ -1010,34 +1351,34 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("subject_ref");
 				writer.WriteString(value.SubjectRef);
 			}
-			if (value.FusedSeverity != null)
-			{
-				writer.WritePropertyName("fused_severity");
-				HaivenJsonWrite.Value(writer, value.FusedSeverity, codec);
-			}
+			writer.WritePropertyName("fused_severity");
+			HaivenJsonWrite.Value(writer, value.FusedSeverity, codec);
 			writer.WritePropertyName("fused_confidence");
 			writer.WriteNumber(value.FusedConfidence);
-			if (value.PolicyRuntimeSummary != null)
 			{
+				var objectJson = codec.Write(probe => HaivenJsonWrite.Value(probe, value.PolicyRuntimeSummary, codec));
+				var objectNode = codec.Parse(objectJson);
+				if (objectNode.Kind != HaivenJsonKind.Object)
+					throw new HaivenJsonException("haiven: ContentSafetyInput.policy_runtime_summary: expected an object");
 				writer.WritePropertyName("policy_runtime_summary");
-				HaivenJsonWrite.Value(writer, value.PolicyRuntimeSummary, codec);
+				writer.WriteNode(objectNode);
 			}
 			writer.WriteEndObject();
 		}
 
-		internal static EntitlementsUpdatedV0 ReadEntitlementsUpdatedV0(IHaivenJsonNode node, string path)
+		internal static EntitlementsUpdated ReadEntitlementsUpdated(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new EntitlementsUpdatedV0();
+			var value = new EntitlementsUpdated();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("projectionVersion", out member))
-				value.ProjectionVersion = HaivenJsonRead.Int32(member, "EntitlementsUpdatedV0.projectionVersion");
+				value.ProjectionVersion = HaivenJsonRead.Int32(member, "EntitlementsUpdated.projectionVersion");
 			else
-				throw HaivenJsonRead.Missing("EntitlementsUpdatedV0.projectionVersion");
+				throw HaivenJsonRead.Missing("EntitlementsUpdated.projectionVersion");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, EntitlementsUpdatedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, EntitlementsUpdated value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			writer.WritePropertyName("projectionVersion");
@@ -1045,33 +1386,370 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static FriendRelationshipV0PresenceStatus ReadFriendRelationshipV0PresenceStatus(IHaivenJsonNode node, string path)
+		internal static ErrorGuidanceMapItem ReadErrorGuidanceMapItem(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new FriendRelationshipV0PresenceStatus();
+			var value = new ErrorGuidanceMapItem();
 			IHaivenJsonNode member;
-			if (node.TryGetProperty("emoji", out member))
-				value.Emoji = HaivenJsonRead.String(member, "FriendRelationshipV0PresenceStatus.emoji");
+			if (node.TryGetProperty("surface", out member))
+				value.Surface = HaivenJsonRead.String(member, "ErrorGuidanceMapItem.surface");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0PresenceStatus.emoji");
-			if (node.TryGetProperty("text", out member))
-				value.Text = HaivenJsonRead.String(member, "FriendRelationshipV0PresenceStatus.text");
+				throw HaivenJsonRead.Missing("ErrorGuidanceMapItem.surface");
+			if (node.TryGetProperty("code", out member))
+				value.Code = HaivenJsonRead.String(member, "ErrorGuidanceMapItem.code");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0PresenceStatus.text");
-			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.String(member, "FriendRelationshipV0PresenceStatus.expiresAt");
+				throw HaivenJsonRead.Missing("ErrorGuidanceMapItem.code");
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.NullableString(member, "ErrorGuidanceMapItem.reason");
+			if (node.TryGetProperty("guidance", out member))
+				value.Guidance = HaivenJsonRead.String(member, "ErrorGuidanceMapItem.guidance");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0PresenceStatus.expiresAt");
+				throw HaivenJsonRead.Missing("ErrorGuidanceMapItem.guidance");
+			if (node.TryGetProperty("via", out member))
+				value.Via = HaivenJsonRead.String(member, "ErrorGuidanceMapItem.via");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceMapItem.via");
+			if (node.TryGetProperty("category", out member))
+				value.Category = HaivenJsonRead.NullableString(member, "ErrorGuidanceMapItem.category");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipV0PresenceStatus value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, ErrorGuidanceMapItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Surface != null)
+			{
+				writer.WritePropertyName("surface");
+				writer.WriteString(value.Surface);
+			}
+			if (value.Code != null)
+			{
+				writer.WritePropertyName("code");
+				writer.WriteString(value.Code);
+			}
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
+			}
+			if (value.Guidance != null)
+			{
+				writer.WritePropertyName("guidance");
+				writer.WriteString(value.Guidance);
+			}
+			if (value.Via != null)
+			{
+				writer.WritePropertyName("via");
+				writer.WriteString(value.Via);
+			}
+			if (value.Category != null)
+			{
+				writer.WritePropertyName("category");
+				writer.WriteString(value.Category);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ErrorGuidanceRecordsItemTombstone ReadErrorGuidanceRecordsItemTombstone(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ErrorGuidanceRecordsItemTombstone();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItemTombstone.reason");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItemTombstone.reason");
+			if (node.TryGetProperty("replaced_by", out member))
+				value.ReplacedBy = HaivenJsonRead.NullableString(member, "ErrorGuidanceRecordsItemTombstone.replaced_by");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ErrorGuidanceRecordsItemTombstone value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
+			}
+			if (value.ReplacedBy != null)
+			{
+				writer.WritePropertyName("replaced_by");
+				writer.WriteString(value.ReplacedBy);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ErrorGuidanceRecordsItem ReadErrorGuidanceRecordsItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ErrorGuidanceRecordsItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItem.id");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItem.id");
+			if (node.TryGetProperty("what", out member))
+				value.What = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItem.what");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItem.what");
+			if (node.TryGetProperty("cause", out member))
+				value.Cause = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItem.cause");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItem.cause");
+			if (node.TryGetProperty("next_step", out member))
+				value.NextStep = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItem.next_step");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItem.next_step");
+			if (node.TryGetProperty("action", out member))
+				value.Action = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItem.action");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItem.action");
+			if (node.TryGetProperty("docs", out member))
+				value.Docs = HaivenJsonRead.String(member, "ErrorGuidanceRecordsItem.docs");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceRecordsItem.docs");
+			if (node.TryGetProperty("cli", out member))
+				value.Cli = HaivenJsonRead.NullableString(member, "ErrorGuidanceRecordsItem.cli");
+			if (node.TryGetProperty("studio", out member))
+				value.Studio = HaivenJsonRead.NullableString(member, "ErrorGuidanceRecordsItem.studio");
+			if (node.TryGetProperty("tombstone", out member))
+				value.Tombstone = HaivenJsonRead.OrNull<ErrorGuidanceRecordsItemTombstone>(member, "ErrorGuidanceRecordsItem.tombstone", ReadErrorGuidanceRecordsItemTombstone);
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ErrorGuidanceRecordsItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.What != null)
+			{
+				writer.WritePropertyName("what");
+				writer.WriteString(value.What);
+			}
+			if (value.Cause != null)
+			{
+				writer.WritePropertyName("cause");
+				writer.WriteString(value.Cause);
+			}
+			if (value.NextStep != null)
+			{
+				writer.WritePropertyName("next_step");
+				writer.WriteString(value.NextStep);
+			}
+			if (value.Action != null)
+			{
+				writer.WritePropertyName("action");
+				writer.WriteString(value.Action);
+			}
+			if (value.Docs != null)
+			{
+				writer.WritePropertyName("docs");
+				writer.WriteString(value.Docs);
+			}
+			if (value.Cli != null)
+			{
+				writer.WritePropertyName("cli");
+				writer.WriteString(value.Cli);
+			}
+			if (value.Studio != null)
+			{
+				writer.WritePropertyName("studio");
+				writer.WriteString(value.Studio);
+			}
+			if (value.Tombstone != null)
+			{
+				writer.WritePropertyName("tombstone");
+				Write(writer, value.Tombstone, codec);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ErrorGuidanceCategoriesItem ReadErrorGuidanceCategoriesItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ErrorGuidanceCategoriesItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "ErrorGuidanceCategoriesItem.id");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceCategoriesItem.id");
+			if (node.TryGetProperty("guidance", out member))
+				value.Guidance = HaivenJsonRead.String(member, "ErrorGuidanceCategoriesItem.guidance");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidanceCategoriesItem.guidance");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ErrorGuidanceCategoriesItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Guidance != null)
+			{
+				writer.WritePropertyName("guidance");
+				writer.WriteString(value.Guidance);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ErrorGuidance ReadErrorGuidance(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ErrorGuidance();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("guidance_version", out member))
+				value.GuidanceVersion = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidance.guidance_version");
+			if (node.TryGetProperty("fallback", out member))
+				value.Fallback = HaivenJsonRead.String(member, "ErrorGuidance.fallback");
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidance.fallback");
+			if (node.TryGetProperty("categories", out member))
+				value.Categories = HaivenJsonRead.Array<ErrorGuidanceCategoriesItem>(member, "ErrorGuidance.categories", ReadErrorGuidanceCategoriesItem);
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidance.categories");
+			if (node.TryGetProperty("records", out member))
+				value.Records = HaivenJsonRead.Array<ErrorGuidanceRecordsItem>(member, "ErrorGuidance.records", ReadErrorGuidanceRecordsItem);
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidance.records");
+			if (node.TryGetProperty("map", out member))
+				value.Map = HaivenJsonRead.Array<ErrorGuidanceMapItem>(member, "ErrorGuidance.map", ReadErrorGuidanceMapItem);
+			else
+				throw HaivenJsonRead.Missing("ErrorGuidance.map");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ErrorGuidance value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			writer.WritePropertyName("guidance_version");
+			HaivenJsonWrite.Value(writer, value.GuidanceVersion, codec);
+			if (value.Fallback != null)
+			{
+				writer.WritePropertyName("fallback");
+				writer.WriteString(value.Fallback);
+			}
+			if (value.Categories != null)
+			{
+				writer.WritePropertyName("categories");
+				writer.WriteStartArray();
+				foreach (var item in value.Categories)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Records != null)
+			{
+				writer.WritePropertyName("records");
+				writer.WriteStartArray();
+				foreach (var item in value.Records)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Map != null)
+			{
+				writer.WritePropertyName("map");
+				writer.WriteStartArray();
+				foreach (var item in value.Map)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static FriendRelationshipPresenceStatusEmoji ReadFriendRelationshipPresenceStatusEmoji(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new FriendRelationshipPresenceStatusEmoji();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.NullableString(member, "FriendRelationshipPresenceStatusEmoji.id");
+			else
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceStatusEmoji.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "FriendRelationshipPresenceStatusEmoji.name");
+			else
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceStatusEmoji.name");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.NullableString(member, "FriendRelationshipPresenceStatusEmoji.imageUrl");
+			else
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceStatusEmoji.imageUrl");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipPresenceStatusEmoji value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			else
+			{
+				writer.WritePropertyName("id");
+				writer.WriteNull();
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			else
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteNull();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static FriendRelationshipPresenceStatus ReadFriendRelationshipPresenceStatus(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new FriendRelationshipPresenceStatus();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("emoji", out member))
+				value.Emoji = HaivenJsonRead.OrNull<FriendRelationshipPresenceStatusEmoji>(member, "FriendRelationshipPresenceStatus.emoji", ReadFriendRelationshipPresenceStatusEmoji);
+			else
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceStatus.emoji");
+			if (node.TryGetProperty("text", out member))
+				value.Text = HaivenJsonRead.String(member, "FriendRelationshipPresenceStatus.text");
+			else
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceStatus.text");
+			if (node.TryGetProperty("expiresAt", out member))
+				value.ExpiresAt = HaivenJsonRead.String(member, "FriendRelationshipPresenceStatus.expiresAt");
+			else
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceStatus.expiresAt");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipPresenceStatus value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Emoji != null)
 			{
 				writer.WritePropertyName("emoji");
-				writer.WriteString(value.Emoji);
+				Write(writer, value.Emoji, codec);
 			}
 			if (value.Text != null)
 			{
@@ -1086,23 +1764,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static FriendRelationshipV0PresenceAvailability ReadFriendRelationshipV0PresenceAvailability(IHaivenJsonNode node, string path)
+		internal static FriendRelationshipPresenceAvailability ReadFriendRelationshipPresenceAvailability(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new FriendRelationshipV0PresenceAvailability();
+			var value = new FriendRelationshipPresenceAvailability();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("state", out member))
-				value.State = HaivenJsonRead.String(member, "FriendRelationshipV0PresenceAvailability.state");
+				value.State = HaivenJsonRead.String(member, "FriendRelationshipPresenceAvailability.state");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0PresenceAvailability.state");
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceAvailability.state");
 			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.String(member, "FriendRelationshipV0PresenceAvailability.expiresAt");
+				value.ExpiresAt = HaivenJsonRead.String(member, "FriendRelationshipPresenceAvailability.expiresAt");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0PresenceAvailability.expiresAt");
+				throw HaivenJsonRead.Missing("FriendRelationshipPresenceAvailability.expiresAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipV0PresenceAvailability value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipPresenceAvailability value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.State != null)
@@ -1118,27 +1796,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static FriendRelationshipV0Presence ReadFriendRelationshipV0Presence(IHaivenJsonNode node, string path)
+		internal static FriendRelationshipPresence ReadFriendRelationshipPresence(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new FriendRelationshipV0Presence();
+			var value = new FriendRelationshipPresence();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "FriendRelationshipV0Presence.userId");
+				value.UserId = HaivenJsonRead.String(member, "FriendRelationshipPresence.userId");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0Presence.userId");
+				throw HaivenJsonRead.Missing("FriendRelationshipPresence.userId");
 			if (node.TryGetProperty("availability", out member))
-				value.Availability = HaivenJsonRead.OrNull<FriendRelationshipV0PresenceAvailability>(member, "FriendRelationshipV0Presence.availability", ReadFriendRelationshipV0PresenceAvailability);
+				value.Availability = HaivenJsonRead.OrNull<FriendRelationshipPresenceAvailability>(member, "FriendRelationshipPresence.availability", ReadFriendRelationshipPresenceAvailability);
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0Presence.availability");
+				throw HaivenJsonRead.Missing("FriendRelationshipPresence.availability");
 			if (node.TryGetProperty("status", out member))
-				value.Status = HaivenJsonRead.OrNull<FriendRelationshipV0PresenceStatus>(member, "FriendRelationshipV0Presence.status", ReadFriendRelationshipV0PresenceStatus);
+				value.Status = HaivenJsonRead.OrNull<FriendRelationshipPresenceStatus>(member, "FriendRelationshipPresence.status", ReadFriendRelationshipPresenceStatus);
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0Presence.status");
+				throw HaivenJsonRead.Missing("FriendRelationshipPresence.status");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipV0Presence value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipPresence value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.UserId != null)
@@ -1159,55 +1837,55 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static FriendRelationshipV0 ReadFriendRelationshipV0(IHaivenJsonNode node, string path)
+		internal static FriendRelationship ReadFriendRelationship(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new FriendRelationshipV0();
+			var value = new FriendRelationship();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "FriendRelationshipV0.id");
+				value.Id = HaivenJsonRead.String(member, "FriendRelationship.id");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.id");
+				throw HaivenJsonRead.Missing("FriendRelationship.id");
 			if (node.TryGetProperty("friendId", out member))
-				value.FriendId = HaivenJsonRead.String(member, "FriendRelationshipV0.friendId");
+				value.FriendId = HaivenJsonRead.String(member, "FriendRelationship.friendId");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.friendId");
+				throw HaivenJsonRead.Missing("FriendRelationship.friendId");
 			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.String(member, "FriendRelationshipV0.username");
+				value.Username = HaivenJsonRead.String(member, "FriendRelationship.username");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.username");
+				throw HaivenJsonRead.Missing("FriendRelationship.username");
 			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "FriendRelationshipV0.displayName");
+				value.DisplayName = HaivenJsonRead.String(member, "FriendRelationship.displayName");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.displayName");
+				throw HaivenJsonRead.Missing("FriendRelationship.displayName");
 			if (node.TryGetProperty("profileImageUrl", out member))
-				value.ProfileImageUrl = HaivenJsonRead.String(member, "FriendRelationshipV0.profileImageUrl");
+				value.ProfileImageUrl = HaivenJsonRead.String(member, "FriendRelationship.profileImageUrl");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.profileImageUrl");
+				throw HaivenJsonRead.Missing("FriendRelationship.profileImageUrl");
 			if (node.TryGetProperty("avatarFrame", out member))
-				value.AvatarFrame = HaivenJsonRead.String(member, "FriendRelationshipV0.avatarFrame");
+				value.AvatarFrame = HaivenJsonRead.String(member, "FriendRelationship.avatarFrame");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.avatarFrame");
+				throw HaivenJsonRead.Missing("FriendRelationship.avatarFrame");
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.String(member, "FriendRelationshipV0.createdAt");
+				value.CreatedAt = HaivenJsonRead.String(member, "FriendRelationship.createdAt");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.createdAt");
+				throw HaivenJsonRead.Missing("FriendRelationship.createdAt");
 			if (node.TryGetProperty("sortOrder", out member))
-				value.SortOrder = HaivenJsonRead.Int32(member, "FriendRelationshipV0.sortOrder");
+				value.SortOrder = HaivenJsonRead.Int32(member, "FriendRelationship.sortOrder");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.sortOrder");
+				throw HaivenJsonRead.Missing("FriendRelationship.sortOrder");
 			if (node.TryGetProperty("favorite", out member))
-				value.Favorite = HaivenJsonRead.Boolean(member, "FriendRelationshipV0.favorite");
+				value.Favorite = HaivenJsonRead.Boolean(member, "FriendRelationship.favorite");
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.favorite");
+				throw HaivenJsonRead.Missing("FriendRelationship.favorite");
 			if (node.TryGetProperty("presence", out member))
-				value.Presence = HaivenJsonRead.OrNull<FriendRelationshipV0Presence>(member, "FriendRelationshipV0.presence", ReadFriendRelationshipV0Presence);
+				value.Presence = HaivenJsonRead.OrNull<FriendRelationshipPresence>(member, "FriendRelationship.presence", ReadFriendRelationshipPresence);
 			else
-				throw HaivenJsonRead.Missing("FriendRelationshipV0.presence");
+				throw HaivenJsonRead.Missing("FriendRelationship.presence");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, FriendRelationshipV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, FriendRelationship value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1257,19 +1935,19 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static FriendRemovedV0 ReadFriendRemovedV0(IHaivenJsonNode node, string path)
+		internal static FriendRemoved ReadFriendRemoved(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new FriendRemovedV0();
+			var value = new FriendRemoved();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "FriendRemovedV0.id");
+				value.Id = HaivenJsonRead.String(member, "FriendRemoved.id");
 			else
-				throw HaivenJsonRead.Missing("FriendRemovedV0.id");
+				throw HaivenJsonRead.Missing("FriendRemoved.id");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, FriendRemovedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, FriendRemoved value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1280,43 +1958,43 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static FriendRequestV0 ReadFriendRequestV0(IHaivenJsonNode node, string path)
+		internal static FriendRequest ReadFriendRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new FriendRequestV0();
+			var value = new FriendRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "FriendRequestV0.id");
+				value.Id = HaivenJsonRead.String(member, "FriendRequest.id");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.id");
+				throw HaivenJsonRead.Missing("FriendRequest.id");
 			if (node.TryGetProperty("friendId", out member))
-				value.FriendId = HaivenJsonRead.String(member, "FriendRequestV0.friendId");
+				value.FriendId = HaivenJsonRead.String(member, "FriendRequest.friendId");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.friendId");
+				throw HaivenJsonRead.Missing("FriendRequest.friendId");
 			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.String(member, "FriendRequestV0.username");
+				value.Username = HaivenJsonRead.String(member, "FriendRequest.username");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.username");
+				throw HaivenJsonRead.Missing("FriendRequest.username");
 			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "FriendRequestV0.displayName");
+				value.DisplayName = HaivenJsonRead.String(member, "FriendRequest.displayName");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.displayName");
+				throw HaivenJsonRead.Missing("FriendRequest.displayName");
 			if (node.TryGetProperty("profileImageUrl", out member))
-				value.ProfileImageUrl = HaivenJsonRead.String(member, "FriendRequestV0.profileImageUrl");
+				value.ProfileImageUrl = HaivenJsonRead.String(member, "FriendRequest.profileImageUrl");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.profileImageUrl");
+				throw HaivenJsonRead.Missing("FriendRequest.profileImageUrl");
 			if (node.TryGetProperty("avatarFrame", out member))
-				value.AvatarFrame = HaivenJsonRead.String(member, "FriendRequestV0.avatarFrame");
+				value.AvatarFrame = HaivenJsonRead.String(member, "FriendRequest.avatarFrame");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.avatarFrame");
+				throw HaivenJsonRead.Missing("FriendRequest.avatarFrame");
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.String(member, "FriendRequestV0.createdAt");
+				value.CreatedAt = HaivenJsonRead.String(member, "FriendRequest.createdAt");
 			else
-				throw HaivenJsonRead.Missing("FriendRequestV0.createdAt");
+				throw HaivenJsonRead.Missing("FriendRequest.createdAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, FriendRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, FriendRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1357,47 +2035,45 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static LocalSafetyAssessmentV1 ReadLocalSafetyAssessmentV1(IHaivenJsonNode node, string path)
+		internal static LocalSafetyAssessment ReadLocalSafetyAssessment(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new LocalSafetyAssessmentV1();
+			var value = new LocalSafetyAssessment();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("outcome", out member))
 				value.Outcome = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("LocalSafetyAssessment.outcome");
 			if (node.TryGetProperty("effective_severity", out member))
 				value.EffectiveSeverity = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("LocalSafetyAssessment.effective_severity");
 			if (node.TryGetProperty("matched_rule_id", out member))
-				value.MatchedRuleId = HaivenJsonRead.String(member, "LocalSafetyAssessmentV1.matched_rule_id");
+				value.MatchedRuleId = HaivenJsonRead.String(member, "LocalSafetyAssessment.matched_rule_id");
 			else
-				throw HaivenJsonRead.Missing("LocalSafetyAssessmentV1.matched_rule_id");
+				throw HaivenJsonRead.Missing("LocalSafetyAssessment.matched_rule_id");
 			if (node.TryGetProperty("default_rule_used", out member))
-				value.DefaultRuleUsed = HaivenJsonRead.Boolean(member, "LocalSafetyAssessmentV1.default_rule_used");
+				value.DefaultRuleUsed = HaivenJsonRead.Boolean(member, "LocalSafetyAssessment.default_rule_used");
 			else
-				throw HaivenJsonRead.Missing("LocalSafetyAssessmentV1.default_rule_used");
+				throw HaivenJsonRead.Missing("LocalSafetyAssessment.default_rule_used");
 			if (node.TryGetProperty("bundle_sha256", out member))
-				value.BundleSha256 = HaivenJsonRead.String(member, "LocalSafetyAssessmentV1.bundle_sha256");
+				value.BundleSha256 = HaivenJsonRead.String(member, "LocalSafetyAssessment.bundle_sha256");
 			else
-				throw HaivenJsonRead.Missing("LocalSafetyAssessmentV1.bundle_sha256");
+				throw HaivenJsonRead.Missing("LocalSafetyAssessment.bundle_sha256");
 			if (node.TryGetProperty("policy_version", out member))
-				value.PolicyVersion = HaivenJsonRead.String(member, "LocalSafetyAssessmentV1.policy_version");
+				value.PolicyVersion = HaivenJsonRead.String(member, "LocalSafetyAssessment.policy_version");
 			else
-				throw HaivenJsonRead.Missing("LocalSafetyAssessmentV1.policy_version");
+				throw HaivenJsonRead.Missing("LocalSafetyAssessment.policy_version");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, LocalSafetyAssessmentV1 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, LocalSafetyAssessment value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
-			if (value.Outcome != null)
-			{
-				writer.WritePropertyName("outcome");
-				HaivenJsonWrite.Value(writer, value.Outcome, codec);
-			}
-			if (value.EffectiveSeverity != null)
-			{
-				writer.WritePropertyName("effective_severity");
-				HaivenJsonWrite.Value(writer, value.EffectiveSeverity, codec);
-			}
+			writer.WritePropertyName("outcome");
+			HaivenJsonWrite.Value(writer, value.Outcome, codec);
+			writer.WritePropertyName("effective_severity");
+			HaivenJsonWrite.Value(writer, value.EffectiveSeverity, codec);
 			if (value.MatchedRuleId != null)
 			{
 				writer.WritePropertyName("matched_rule_id");
@@ -1418,33 +2094,33 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static MotdV0 ReadMotdV0(IHaivenJsonNode node, string path)
+		internal static Motd ReadMotd(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new MotdV0();
+			var value = new Motd();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "MotdV0.id");
+				value.Id = HaivenJsonRead.String(member, "Motd.id");
 			else
-				throw HaivenJsonRead.Missing("MotdV0.id");
+				throw HaivenJsonRead.Missing("Motd.id");
 			if (node.TryGetProperty("title", out member))
-				value.Title = HaivenJsonRead.NullableString(member, "MotdV0.title");
+				value.Title = HaivenJsonRead.NullableString(member, "Motd.title");
 			if (node.TryGetProperty("body", out member))
-				value.Body = HaivenJsonRead.String(member, "MotdV0.body");
+				value.Body = HaivenJsonRead.String(member, "Motd.body");
 			else
-				throw HaivenJsonRead.Missing("MotdV0.body");
+				throw HaivenJsonRead.Missing("Motd.body");
 			if (node.TryGetProperty("url", out member))
-				value.Url = HaivenJsonRead.NullableString(member, "MotdV0.url");
+				value.Url = HaivenJsonRead.NullableString(member, "Motd.url");
 			if (node.TryGetProperty("startsAt", out member))
-				value.StartsAt = HaivenJsonRead.String(member, "MotdV0.startsAt");
+				value.StartsAt = HaivenJsonRead.String(member, "Motd.startsAt");
 			else
-				throw HaivenJsonRead.Missing("MotdV0.startsAt");
+				throw HaivenJsonRead.Missing("Motd.startsAt");
 			if (node.TryGetProperty("endsAt", out member))
-				value.EndsAt = HaivenJsonRead.NullableString(member, "MotdV0.endsAt");
+				value.EndsAt = HaivenJsonRead.NullableString(member, "Motd.endsAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, MotdV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, Motd value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1480,19 +2156,19 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static NotificationDeleteV0 ReadNotificationDeleteV0(IHaivenJsonNode node, string path)
+		internal static NotificationDelete ReadNotificationDelete(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new NotificationDeleteV0();
+			var value = new NotificationDelete();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "NotificationDeleteV0.id");
+				value.Id = HaivenJsonRead.String(member, "NotificationDelete.id");
 			else
-				throw HaivenJsonRead.Missing("NotificationDeleteV0.id");
+				throw HaivenJsonRead.Missing("NotificationDelete.id");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, NotificationDeleteV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, NotificationDelete value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1503,19 +2179,19 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static NotificationGetRequestV0 ReadNotificationGetRequestV0(IHaivenJsonNode node, string path)
+		internal static NotificationGetRequest ReadNotificationGetRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new NotificationGetRequestV0();
+			var value = new NotificationGetRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "NotificationGetRequestV0.id");
+				value.Id = HaivenJsonRead.String(member, "NotificationGetRequest.id");
 			else
-				throw HaivenJsonRead.Missing("NotificationGetRequestV0.id");
+				throw HaivenJsonRead.Missing("NotificationGetRequest.id");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, NotificationGetRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, NotificationGetRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1526,55 +2202,55 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static NotificationListV0Item ReadNotificationListV0Item(IHaivenJsonNode node, string path)
+		internal static NotificationListItem ReadNotificationListItem(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new NotificationListV0Item();
+			var value = new NotificationListItem();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "NotificationListV0Item.id");
+				value.Id = HaivenJsonRead.String(member, "NotificationListItem.id");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.id");
+				throw HaivenJsonRead.Missing("NotificationListItem.id");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "NotificationListV0Item.userId");
+				value.UserId = HaivenJsonRead.String(member, "NotificationListItem.userId");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.userId");
+				throw HaivenJsonRead.Missing("NotificationListItem.userId");
 			if (node.TryGetProperty("kind", out member))
-				value.Kind = HaivenJsonRead.String(member, "NotificationListV0Item.kind");
+				value.Kind = HaivenJsonRead.String(member, "NotificationListItem.kind");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.kind");
+				throw HaivenJsonRead.Missing("NotificationListItem.kind");
 			if (node.TryGetProperty("variety", out member))
-				value.Variety = HaivenJsonRead.String(member, "NotificationListV0Item.variety");
+				value.Variety = HaivenJsonRead.String(member, "NotificationListItem.variety");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.variety");
+				throw HaivenJsonRead.Missing("NotificationListItem.variety");
 			if (node.TryGetProperty("title", out member))
-				value.Title = HaivenJsonRead.String(member, "NotificationListV0Item.title");
+				value.Title = HaivenJsonRead.String(member, "NotificationListItem.title");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.title");
+				throw HaivenJsonRead.Missing("NotificationListItem.title");
 			if (node.TryGetProperty("body", out member))
-				value.Body = HaivenJsonRead.String(member, "NotificationListV0Item.body");
+				value.Body = HaivenJsonRead.String(member, "NotificationListItem.body");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.body");
+				throw HaivenJsonRead.Missing("NotificationListItem.body");
 			if (node.TryGetProperty("data", out member))
-				value.Data = HaivenJsonRead.String(member, "NotificationListV0Item.data");
+				value.Data = HaivenJsonRead.String(member, "NotificationListItem.data");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.data");
+				throw HaivenJsonRead.Missing("NotificationListItem.data");
 			if (node.TryGetProperty("isRead", out member))
-				value.IsRead = HaivenJsonRead.Boolean(member, "NotificationListV0Item.isRead");
+				value.IsRead = HaivenJsonRead.Boolean(member, "NotificationListItem.isRead");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.isRead");
+				throw HaivenJsonRead.Missing("NotificationListItem.isRead");
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.String(member, "NotificationListV0Item.createdAt");
+				value.CreatedAt = HaivenJsonRead.String(member, "NotificationListItem.createdAt");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.createdAt");
+				throw HaivenJsonRead.Missing("NotificationListItem.createdAt");
 			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.String(member, "NotificationListV0Item.updatedAt");
+				value.UpdatedAt = HaivenJsonRead.String(member, "NotificationListItem.updatedAt");
 			else
-				throw HaivenJsonRead.Missing("NotificationListV0Item.updatedAt");
+				throw HaivenJsonRead.Missing("NotificationListItem.updatedAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, NotificationListV0Item value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, NotificationListItem value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1627,19 +2303,19 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static NotificationReadRequestV0 ReadNotificationReadRequestV0(IHaivenJsonNode node, string path)
+		internal static NotificationReadRequest ReadNotificationReadRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new NotificationReadRequestV0();
+			var value = new NotificationReadRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("kind", out member))
-				value.Kind = HaivenJsonRead.String(member, "NotificationReadRequestV0.kind");
+				value.Kind = HaivenJsonRead.String(member, "NotificationReadRequest.kind");
 			else
-				throw HaivenJsonRead.Missing("NotificationReadRequestV0.kind");
+				throw HaivenJsonRead.Missing("NotificationReadRequest.kind");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, NotificationReadRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, NotificationReadRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Kind != null)
@@ -1650,29 +2326,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static NotificationUpdateRequestV0 ReadNotificationUpdateRequestV0(IHaivenJsonNode node, string path)
+		internal static NotificationUpdateRequest ReadNotificationUpdateRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new NotificationUpdateRequestV0();
+			var value = new NotificationUpdateRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "NotificationUpdateRequestV0.id");
+				value.Id = HaivenJsonRead.String(member, "NotificationUpdateRequest.id");
 			else
-				throw HaivenJsonRead.Missing("NotificationUpdateRequestV0.id");
+				throw HaivenJsonRead.Missing("NotificationUpdateRequest.id");
 			if (node.TryGetProperty("title", out member))
-				value.Title = HaivenJsonRead.String(member, "NotificationUpdateRequestV0.title");
+				value.Title = HaivenJsonRead.String(member, "NotificationUpdateRequest.title");
 			else
-				throw HaivenJsonRead.Missing("NotificationUpdateRequestV0.title");
+				throw HaivenJsonRead.Missing("NotificationUpdateRequest.title");
 			if (node.TryGetProperty("body", out member))
-				value.Body = HaivenJsonRead.String(member, "NotificationUpdateRequestV0.body");
+				value.Body = HaivenJsonRead.String(member, "NotificationUpdateRequest.body");
 			else
-				throw HaivenJsonRead.Missing("NotificationUpdateRequestV0.body");
+				throw HaivenJsonRead.Missing("NotificationUpdateRequest.body");
 			if (node.TryGetProperty("data", out member))
 				value.Data = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("NotificationUpdateRequest.data");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, NotificationUpdateRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, NotificationUpdateRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1690,63 +2368,60 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("body");
 				writer.WriteString(value.Body);
 			}
-			if (value.Data != null)
-			{
-				writer.WritePropertyName("data");
-				HaivenJsonWrite.Value(writer, value.Data, codec);
-			}
+			writer.WritePropertyName("data");
+			HaivenJsonWrite.Value(writer, value.Data, codec);
 			writer.WriteEndObject();
 		}
 
-		internal static NotificationV0 ReadNotificationV0(IHaivenJsonNode node, string path)
+		internal static Notification ReadNotification(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new NotificationV0();
+			var value = new Notification();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "NotificationV0.id");
+				value.Id = HaivenJsonRead.String(member, "Notification.id");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.id");
+				throw HaivenJsonRead.Missing("Notification.id");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "NotificationV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "Notification.userId");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.userId");
+				throw HaivenJsonRead.Missing("Notification.userId");
 			if (node.TryGetProperty("kind", out member))
-				value.Kind = HaivenJsonRead.String(member, "NotificationV0.kind");
+				value.Kind = HaivenJsonRead.String(member, "Notification.kind");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.kind");
+				throw HaivenJsonRead.Missing("Notification.kind");
 			if (node.TryGetProperty("variety", out member))
-				value.Variety = HaivenJsonRead.String(member, "NotificationV0.variety");
+				value.Variety = HaivenJsonRead.String(member, "Notification.variety");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.variety");
+				throw HaivenJsonRead.Missing("Notification.variety");
 			if (node.TryGetProperty("title", out member))
-				value.Title = HaivenJsonRead.String(member, "NotificationV0.title");
+				value.Title = HaivenJsonRead.String(member, "Notification.title");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.title");
+				throw HaivenJsonRead.Missing("Notification.title");
 			if (node.TryGetProperty("body", out member))
-				value.Body = HaivenJsonRead.String(member, "NotificationV0.body");
+				value.Body = HaivenJsonRead.String(member, "Notification.body");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.body");
+				throw HaivenJsonRead.Missing("Notification.body");
 			if (node.TryGetProperty("data", out member))
-				value.Data = HaivenJsonRead.String(member, "NotificationV0.data");
+				value.Data = HaivenJsonRead.String(member, "Notification.data");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.data");
+				throw HaivenJsonRead.Missing("Notification.data");
 			if (node.TryGetProperty("isRead", out member))
-				value.IsRead = HaivenJsonRead.Boolean(member, "NotificationV0.isRead");
+				value.IsRead = HaivenJsonRead.Boolean(member, "Notification.isRead");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.isRead");
+				throw HaivenJsonRead.Missing("Notification.isRead");
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.String(member, "NotificationV0.createdAt");
+				value.CreatedAt = HaivenJsonRead.String(member, "Notification.createdAt");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.createdAt");
+				throw HaivenJsonRead.Missing("Notification.createdAt");
 			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.String(member, "NotificationV0.updatedAt");
+				value.UpdatedAt = HaivenJsonRead.String(member, "Notification.updatedAt");
 			else
-				throw HaivenJsonRead.Missing("NotificationV0.updatedAt");
+				throw HaivenJsonRead.Missing("Notification.updatedAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, NotificationV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, Notification value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -1799,23 +2474,558 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static P2pIceServersReplyV0IceServersItem ReadP2pIceServersReplyV0IceServersItem(IHaivenJsonNode node, string path)
+		internal static OfflineEntitlementsSnapshotEntitlementsItem ReadOfflineEntitlementsSnapshotEntitlementsItem(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new P2pIceServersReplyV0IceServersItem();
+			var value = new OfflineEntitlementsSnapshotEntitlementsItem();
 			IHaivenJsonNode member;
-			if (node.TryGetProperty("urls", out member))
-				value.Urls = HaivenJsonRead.Array<string>(member, "P2pIceServersReplyV0IceServersItem.urls", HaivenJsonRead.String);
+			if (node.TryGetProperty("code", out member))
+				value.Code = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshotEntitlementsItem.code");
 			else
-				throw HaivenJsonRead.Missing("P2pIceServersReplyV0IceServersItem.urls");
-			if (node.TryGetProperty("username", out member))
-				value.Username = HaivenJsonRead.NullableString(member, "P2pIceServersReplyV0IceServersItem.username");
-			if (node.TryGetProperty("credential", out member))
-				value.Credential = HaivenJsonRead.NullableString(member, "P2pIceServersReplyV0IceServersItem.credential");
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshotEntitlementsItem.code");
+			if (node.TryGetProperty("kind", out member))
+				value.Kind = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshotEntitlementsItem.kind");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshotEntitlementsItem.kind");
+			if (node.TryGetProperty("source", out member))
+				value.Source = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshotEntitlementsItem.source");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshotEntitlementsItem.source");
+			if (node.TryGetProperty("state", out member))
+				value.State = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshotEntitlementsItem.state");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshotEntitlementsItem.state");
+			if (node.TryGetProperty("validFrom", out member))
+				value.ValidFrom = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshotEntitlementsItem.validFrom");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshotEntitlementsItem.validFrom");
+			if (node.TryGetProperty("validTo", out member))
+				value.ValidTo = HaivenJsonRead.NullableString(member, "OfflineEntitlementsSnapshotEntitlementsItem.validTo");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshotEntitlementsItem.validTo");
+			if (node.TryGetProperty("founderNumber", out member))
+				value.FounderNumber = HaivenJsonRead.NullableInt32(member, "OfflineEntitlementsSnapshotEntitlementsItem.founderNumber");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, P2pIceServersReplyV0IceServersItem value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, OfflineEntitlementsSnapshotEntitlementsItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Code != null)
+			{
+				writer.WritePropertyName("code");
+				writer.WriteString(value.Code);
+			}
+			if (value.Kind != null)
+			{
+				writer.WritePropertyName("kind");
+				writer.WriteString(value.Kind);
+			}
+			if (value.Source != null)
+			{
+				writer.WritePropertyName("source");
+				writer.WriteString(value.Source);
+			}
+			if (value.State != null)
+			{
+				writer.WritePropertyName("state");
+				writer.WriteString(value.State);
+			}
+			if (value.ValidFrom != null)
+			{
+				writer.WritePropertyName("validFrom");
+				writer.WriteString(value.ValidFrom);
+			}
+			if (value.ValidTo != null)
+			{
+				writer.WritePropertyName("validTo");
+				writer.WriteString(value.ValidTo);
+			}
+			else
+			{
+				writer.WritePropertyName("validTo");
+				writer.WriteNull();
+			}
+			if (value.FounderNumber != null)
+			{
+				writer.WritePropertyName("founderNumber");
+				writer.WriteNumber(value.FounderNumber.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static OfflineEntitlementsSnapshot ReadOfflineEntitlementsSnapshot(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new OfflineEntitlementsSnapshot();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("iss", out member))
+				value.Iss = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.iss");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.iss");
+			if (node.TryGetProperty("aud", out member))
+				value.Aud = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.aud");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.aud");
+			if (node.TryGetProperty("sub", out member))
+				value.Sub = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.sub");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.sub");
+			if (node.TryGetProperty("integrationId", out member))
+				value.IntegrationId = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.integrationId");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.integrationId");
+			if (node.TryGetProperty("credentialId", out member))
+				value.CredentialId = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.credentialId");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.credentialId");
+			if (node.TryGetProperty("iat", out member))
+				value.Iat = HaivenJsonRead.Int32(member, "OfflineEntitlementsSnapshot.iat");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.iat");
+			if (node.TryGetProperty("refreshAfterSeconds", out member))
+				value.RefreshAfterSeconds = HaivenJsonRead.Int32(member, "OfflineEntitlementsSnapshot.refreshAfterSeconds");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.refreshAfterSeconds");
+			if (node.TryGetProperty("domain", out member))
+				value.Domain = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.domain");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.domain");
+			if (node.TryGetProperty("schemaVersion", out member))
+				value.SchemaVersion = HaivenJsonRead.Int32(member, "OfflineEntitlementsSnapshot.schemaVersion");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.schemaVersion");
+			if (node.TryGetProperty("revision", out member))
+				value.Revision = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.revision");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.revision");
+			if (node.TryGetProperty("offlineUse", out member))
+				value.OfflineUse = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.offlineUse");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.offlineUse");
+			if (node.TryGetProperty("asOf", out member))
+				value.AsOf = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.asOf");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.asOf");
+			if (node.TryGetProperty("entitlements", out member))
+				value.Entitlements = HaivenJsonRead.Array<OfflineEntitlementsSnapshotEntitlementsItem>(member, "OfflineEntitlementsSnapshot.entitlements", ReadOfflineEntitlementsSnapshotEntitlementsItem);
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.entitlements");
+			if (node.TryGetProperty("gameId", out member))
+				value.GameId = HaivenJsonRead.Int64(member, "OfflineEntitlementsSnapshot.gameId");
+			else
+				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.gameId");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, OfflineEntitlementsSnapshot value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Iss != null)
+			{
+				writer.WritePropertyName("iss");
+				writer.WriteString(value.Iss);
+			}
+			if (value.Aud != null)
+			{
+				writer.WritePropertyName("aud");
+				writer.WriteString(value.Aud);
+			}
+			if (value.Sub != null)
+			{
+				writer.WritePropertyName("sub");
+				writer.WriteString(value.Sub);
+			}
+			if (value.IntegrationId != null)
+			{
+				writer.WritePropertyName("integrationId");
+				writer.WriteString(value.IntegrationId);
+			}
+			if (value.CredentialId != null)
+			{
+				writer.WritePropertyName("credentialId");
+				writer.WriteString(value.CredentialId);
+			}
+			writer.WritePropertyName("iat");
+			writer.WriteNumber(value.Iat);
+			writer.WritePropertyName("refreshAfterSeconds");
+			writer.WriteNumber(value.RefreshAfterSeconds);
+			if (value.Domain != null)
+			{
+				writer.WritePropertyName("domain");
+				writer.WriteString(value.Domain);
+			}
+			writer.WritePropertyName("schemaVersion");
+			writer.WriteNumber(value.SchemaVersion);
+			if (value.Revision != null)
+			{
+				writer.WritePropertyName("revision");
+				writer.WriteString(value.Revision);
+			}
+			if (value.OfflineUse != null)
+			{
+				writer.WritePropertyName("offlineUse");
+				writer.WriteString(value.OfflineUse);
+			}
+			if (value.AsOf != null)
+			{
+				writer.WritePropertyName("asOf");
+				writer.WriteString(value.AsOf);
+			}
+			if (value.Entitlements != null)
+			{
+				writer.WritePropertyName("entitlements");
+				writer.WriteStartArray();
+				foreach (var item in value.Entitlements)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			var gameId = value.GameId;
+			if (!gameId.HasValue)
+			{
+				var prefix = EnvironmentIds.AppIdPrefix(value.IntegrationId);
+				if (prefix == null) throw new HaivenJsonException("haiven: OfflineEntitlementsSnapshot.gameId: expected a valid integrationId for a new snapshot");
+				gameId = long.Parse(prefix, CultureInfo.InvariantCulture);
+			}
+			writer.WritePropertyName("gameId");
+			writer.WriteNumber(gameId.Value);
+			writer.WriteEndObject();
+		}
+
+		internal static OfflineInventorySnapshotItemsItem ReadOfflineInventorySnapshotItemsItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new OfflineInventorySnapshotItemsItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("ref", out member))
+				value.Ref = HaivenJsonRead.String(member, "OfflineInventorySnapshotItemsItem.ref");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshotItemsItem.ref");
+			if (node.TryGetProperty("kind", out member))
+				value.Kind = HaivenJsonRead.NullableString(member, "OfflineInventorySnapshotItemsItem.kind");
+			if (node.TryGetProperty("source", out member))
+				value.Source = HaivenJsonRead.String(member, "OfflineInventorySnapshotItemsItem.source");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshotItemsItem.source");
+			if (node.TryGetProperty("consumable", out member))
+				value.Consumable = HaivenJsonRead.Boolean(member, "OfflineInventorySnapshotItemsItem.consumable");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshotItemsItem.consumable");
+			if (node.TryGetProperty("quantity", out member))
+				value.Quantity = HaivenJsonRead.Int32(member, "OfflineInventorySnapshotItemsItem.quantity");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshotItemsItem.quantity");
+			if (node.TryGetProperty("consumeAccess", out member))
+				value.ConsumeAccess = HaivenJsonRead.NullableString(member, "OfflineInventorySnapshotItemsItem.consumeAccess");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, OfflineInventorySnapshotItemsItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Ref != null)
+			{
+				writer.WritePropertyName("ref");
+				writer.WriteString(value.Ref);
+			}
+			if (value.Kind != null)
+			{
+				writer.WritePropertyName("kind");
+				writer.WriteString(value.Kind);
+			}
+			if (value.Source != null)
+			{
+				writer.WritePropertyName("source");
+				writer.WriteString(value.Source);
+			}
+			writer.WritePropertyName("consumable");
+			writer.WriteBoolean(value.Consumable);
+			writer.WritePropertyName("quantity");
+			writer.WriteNumber(value.Quantity);
+			if (value.ConsumeAccess != null)
+			{
+				writer.WritePropertyName("consumeAccess");
+				writer.WriteString(value.ConsumeAccess);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static OfflineInventorySnapshot ReadOfflineInventorySnapshot(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new OfflineInventorySnapshot();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("iss", out member))
+				value.Iss = HaivenJsonRead.String(member, "OfflineInventorySnapshot.iss");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.iss");
+			if (node.TryGetProperty("aud", out member))
+				value.Aud = HaivenJsonRead.String(member, "OfflineInventorySnapshot.aud");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.aud");
+			if (node.TryGetProperty("sub", out member))
+				value.Sub = HaivenJsonRead.String(member, "OfflineInventorySnapshot.sub");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.sub");
+			if (node.TryGetProperty("integrationId", out member))
+				value.IntegrationId = HaivenJsonRead.String(member, "OfflineInventorySnapshot.integrationId");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.integrationId");
+			if (node.TryGetProperty("credentialId", out member))
+				value.CredentialId = HaivenJsonRead.String(member, "OfflineInventorySnapshot.credentialId");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.credentialId");
+			if (node.TryGetProperty("iat", out member))
+				value.Iat = HaivenJsonRead.Int32(member, "OfflineInventorySnapshot.iat");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.iat");
+			if (node.TryGetProperty("refreshAfterSeconds", out member))
+				value.RefreshAfterSeconds = HaivenJsonRead.Int32(member, "OfflineInventorySnapshot.refreshAfterSeconds");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.refreshAfterSeconds");
+			if (node.TryGetProperty("domain", out member))
+				value.Domain = HaivenJsonRead.String(member, "OfflineInventorySnapshot.domain");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.domain");
+			if (node.TryGetProperty("schemaVersion", out member))
+				value.SchemaVersion = HaivenJsonRead.Int32(member, "OfflineInventorySnapshot.schemaVersion");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.schemaVersion");
+			if (node.TryGetProperty("revision", out member))
+				value.Revision = HaivenJsonRead.String(member, "OfflineInventorySnapshot.revision");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.revision");
+			if (node.TryGetProperty("offlineUse", out member))
+				value.OfflineUse = HaivenJsonRead.String(member, "OfflineInventorySnapshot.offlineUse");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.offlineUse");
+			if (node.TryGetProperty("consumableUseUntil", out member))
+				value.ConsumableUseUntil = HaivenJsonRead.Int32(member, "OfflineInventorySnapshot.consumableUseUntil");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.consumableUseUntil");
+			if (node.TryGetProperty("items", out member))
+				value.Items = HaivenJsonRead.Array<OfflineInventorySnapshotItemsItem>(member, "OfflineInventorySnapshot.items", ReadOfflineInventorySnapshotItemsItem);
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.items");
+			if (node.TryGetProperty("gameId", out member))
+				value.GameId = HaivenJsonRead.Int64(member, "OfflineInventorySnapshot.gameId");
+			else
+				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.gameId");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, OfflineInventorySnapshot value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Iss != null)
+			{
+				writer.WritePropertyName("iss");
+				writer.WriteString(value.Iss);
+			}
+			if (value.Aud != null)
+			{
+				writer.WritePropertyName("aud");
+				writer.WriteString(value.Aud);
+			}
+			if (value.Sub != null)
+			{
+				writer.WritePropertyName("sub");
+				writer.WriteString(value.Sub);
+			}
+			if (value.IntegrationId != null)
+			{
+				writer.WritePropertyName("integrationId");
+				writer.WriteString(value.IntegrationId);
+			}
+			if (value.CredentialId != null)
+			{
+				writer.WritePropertyName("credentialId");
+				writer.WriteString(value.CredentialId);
+			}
+			writer.WritePropertyName("iat");
+			writer.WriteNumber(value.Iat);
+			writer.WritePropertyName("refreshAfterSeconds");
+			writer.WriteNumber(value.RefreshAfterSeconds);
+			if (value.Domain != null)
+			{
+				writer.WritePropertyName("domain");
+				writer.WriteString(value.Domain);
+			}
+			writer.WritePropertyName("schemaVersion");
+			writer.WriteNumber(value.SchemaVersion);
+			if (value.Revision != null)
+			{
+				writer.WritePropertyName("revision");
+				writer.WriteString(value.Revision);
+			}
+			if (value.OfflineUse != null)
+			{
+				writer.WritePropertyName("offlineUse");
+				writer.WriteString(value.OfflineUse);
+			}
+			writer.WritePropertyName("consumableUseUntil");
+			writer.WriteNumber(value.ConsumableUseUntil);
+			if (value.Items != null)
+			{
+				writer.WritePropertyName("items");
+				writer.WriteStartArray();
+				foreach (var item in value.Items)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			var gameId = value.GameId;
+			if (!gameId.HasValue)
+			{
+				var prefix = EnvironmentIds.AppIdPrefix(value.IntegrationId);
+				if (prefix == null) throw new HaivenJsonException("haiven: OfflineInventorySnapshot.gameId: expected a valid integrationId for a new snapshot");
+				gameId = long.Parse(prefix, CultureInfo.InvariantCulture);
+			}
+			writer.WritePropertyName("gameId");
+			writer.WriteNumber(gameId.Value);
+			writer.WriteEndObject();
+		}
+
+		internal static OfflineKeySetKeysItem ReadOfflineKeySetKeysItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new OfflineKeySetKeysItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("kty", out member))
+				value.Kty = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.kty");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.kty");
+			if (node.TryGetProperty("crv", out member))
+				value.Crv = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.crv");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.crv");
+			if (node.TryGetProperty("alg", out member))
+				value.Alg = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.alg");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.alg");
+			if (node.TryGetProperty("use", out member))
+				value.Use = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.use");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.use");
+			if (node.TryGetProperty("kid", out member))
+				value.Kid = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.kid");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.kid");
+			if (node.TryGetProperty("x", out member))
+				value.X = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.x");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.x");
+			if (node.TryGetProperty("y", out member))
+				value.Y = HaivenJsonRead.String(member, "OfflineKeySetKeysItem.y");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySetKeysItem.y");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, OfflineKeySetKeysItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Kty != null)
+			{
+				writer.WritePropertyName("kty");
+				writer.WriteString(value.Kty);
+			}
+			if (value.Crv != null)
+			{
+				writer.WritePropertyName("crv");
+				writer.WriteString(value.Crv);
+			}
+			if (value.Alg != null)
+			{
+				writer.WritePropertyName("alg");
+				writer.WriteString(value.Alg);
+			}
+			if (value.Use != null)
+			{
+				writer.WritePropertyName("use");
+				writer.WriteString(value.Use);
+			}
+			if (value.Kid != null)
+			{
+				writer.WritePropertyName("kid");
+				writer.WriteString(value.Kid);
+			}
+			if (value.X != null)
+			{
+				writer.WritePropertyName("x");
+				writer.WriteString(value.X);
+			}
+			if (value.Y != null)
+			{
+				writer.WritePropertyName("y");
+				writer.WriteString(value.Y);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static OfflineKeySet ReadOfflineKeySet(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new OfflineKeySet();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("iss", out member))
+				value.Iss = HaivenJsonRead.String(member, "OfflineKeySet.iss");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySet.iss");
+			if (node.TryGetProperty("version", out member))
+				value.Version = HaivenJsonRead.Int32(member, "OfflineKeySet.version");
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySet.version");
+			if (node.TryGetProperty("keys", out member))
+				value.Keys = HaivenJsonRead.Array<OfflineKeySetKeysItem>(member, "OfflineKeySet.keys", ReadOfflineKeySetKeysItem);
+			else
+				throw HaivenJsonRead.Missing("OfflineKeySet.keys");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, OfflineKeySet value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Iss != null)
+			{
+				writer.WritePropertyName("iss");
+				writer.WriteString(value.Iss);
+			}
+			writer.WritePropertyName("version");
+			writer.WriteNumber(value.Version);
+			if (value.Keys != null)
+			{
+				writer.WritePropertyName("keys");
+				writer.WriteStartArray();
+				foreach (var item in value.Keys)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static P2pIceServersReplyIceServersItem ReadP2pIceServersReplyIceServersItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new P2pIceServersReplyIceServersItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("urls", out member))
+				value.Urls = HaivenJsonRead.Array<string>(member, "P2pIceServersReplyIceServersItem.urls", HaivenJsonRead.String);
+			else
+				throw HaivenJsonRead.Missing("P2pIceServersReplyIceServersItem.urls");
+			if (node.TryGetProperty("username", out member))
+				value.Username = HaivenJsonRead.NullableString(member, "P2pIceServersReplyIceServersItem.username");
+			if (node.TryGetProperty("credential", out member))
+				value.Credential = HaivenJsonRead.NullableString(member, "P2pIceServersReplyIceServersItem.credential");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, P2pIceServersReplyIceServersItem value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Urls != null)
@@ -1841,27 +3051,34 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static P2pIceServersReplyV0 ReadP2pIceServersReplyV0(IHaivenJsonNode node, string path)
+		internal static P2pIceServersReply ReadP2pIceServersReply(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new P2pIceServersReplyV0();
+			var value = new P2pIceServersReply();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("relayPolicy", out member))
-				value.RelayPolicy = HaivenJsonRead.String(member, "P2pIceServersReplyV0.relayPolicy");
+				value.RelayPolicy = HaivenJsonRead.String(member, "P2pIceServersReply.relayPolicy");
 			else
-				throw HaivenJsonRead.Missing("P2pIceServersReplyV0.relayPolicy");
+				throw HaivenJsonRead.Missing("P2pIceServersReply.relayPolicy");
 			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.NullableString(member, "P2pIceServersReplyV0.expiresAt");
-			if (node.TryGetProperty("refreshAfter", out member))
-				value.RefreshAfter = HaivenJsonRead.Any(member);
-			if (node.TryGetProperty("iceServers", out member))
-				value.IceServers = HaivenJsonRead.Array<P2pIceServersReplyV0IceServersItem>(member, "P2pIceServersReplyV0.iceServers", ReadP2pIceServersReplyV0IceServersItem);
+				value.ExpiresAt = HaivenJsonRead.NullableString(member, "P2pIceServersReply.expiresAt");
 			else
-				throw HaivenJsonRead.Missing("P2pIceServersReplyV0.iceServers");
+				throw HaivenJsonRead.Missing("P2pIceServersReply.expiresAt");
+			if (node.TryGetProperty("refreshAfter", out member))
+			{
+				value.RefreshAfterString = HaivenJsonRead.NullableString(member, "P2pIceServersReply.refreshAfter");
+				value.RefreshAfter = HaivenJsonRead.Any(member);
+			}
+			else
+				throw HaivenJsonRead.Missing("P2pIceServersReply.refreshAfter");
+			if (node.TryGetProperty("iceServers", out member))
+				value.IceServers = HaivenJsonRead.Array<P2pIceServersReplyIceServersItem>(member, "P2pIceServersReply.iceServers", ReadP2pIceServersReplyIceServersItem);
+			else
+				throw HaivenJsonRead.Missing("P2pIceServersReply.iceServers");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, P2pIceServersReplyV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, P2pIceServersReply value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.RelayPolicy != null)
@@ -1874,10 +3091,20 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("expiresAt");
 				writer.WriteString(value.ExpiresAt);
 			}
-			if (value.RefreshAfter != null)
+			else
+			{
+				writer.WritePropertyName("expiresAt");
+				writer.WriteNull();
+			}
+			if (value.RefreshAfterString != null)
 			{
 				writer.WritePropertyName("refreshAfter");
-				HaivenJsonWrite.Value(writer, value.RefreshAfter, codec);
+				writer.WriteString(value.RefreshAfterString);
+			}
+			else
+			{
+				writer.WritePropertyName("refreshAfter");
+				writer.WriteNull();
 			}
 			if (value.IceServers != null)
 			{
@@ -1892,31 +3119,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static P2pSignalAckEventV0 ReadP2pSignalAckEventV0(IHaivenJsonNode node, string path)
+		internal static P2pSignalAckEvent ReadP2pSignalAckEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new P2pSignalAckEventV0();
+			var value = new P2pSignalAckEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "P2pSignalAckEventV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "P2pSignalAckEvent.sessionId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckEventV0.sessionId");
+				throw HaivenJsonRead.Missing("P2pSignalAckEvent.sessionId");
 			if (node.TryGetProperty("fromUserId", out member))
-				value.FromUserId = HaivenJsonRead.String(member, "P2pSignalAckEventV0.fromUserId");
+				value.FromUserId = HaivenJsonRead.String(member, "P2pSignalAckEvent.fromUserId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckEventV0.fromUserId");
+				throw HaivenJsonRead.Missing("P2pSignalAckEvent.fromUserId");
 			if (node.TryGetProperty("attemptId", out member))
-				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalAckEventV0.attemptId");
+				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalAckEvent.attemptId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckEventV0.attemptId");
+				throw HaivenJsonRead.Missing("P2pSignalAckEvent.attemptId");
 			if (node.TryGetProperty("seq", out member))
-				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalAckEventV0.seq");
+				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalAckEvent.seq");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckEventV0.seq");
+				throw HaivenJsonRead.Missing("P2pSignalAckEvent.seq");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, P2pSignalAckEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, P2pSignalAckEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -1939,31 +3166,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static P2pSignalAckV0 ReadP2pSignalAckV0(IHaivenJsonNode node, string path)
+		internal static P2pSignalAck ReadP2pSignalAck(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new P2pSignalAckV0();
+			var value = new P2pSignalAck();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "P2pSignalAckV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "P2pSignalAck.sessionId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckV0.sessionId");
+				throw HaivenJsonRead.Missing("P2pSignalAck.sessionId");
 			if (node.TryGetProperty("toUserId", out member))
-				value.ToUserId = HaivenJsonRead.String(member, "P2pSignalAckV0.toUserId");
+				value.ToUserId = HaivenJsonRead.String(member, "P2pSignalAck.toUserId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckV0.toUserId");
+				throw HaivenJsonRead.Missing("P2pSignalAck.toUserId");
 			if (node.TryGetProperty("attemptId", out member))
-				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalAckV0.attemptId");
+				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalAck.attemptId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckV0.attemptId");
+				throw HaivenJsonRead.Missing("P2pSignalAck.attemptId");
 			if (node.TryGetProperty("seq", out member))
-				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalAckV0.seq");
+				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalAck.seq");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalAckV0.seq");
+				throw HaivenJsonRead.Missing("P2pSignalAck.seq");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, P2pSignalAckV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, P2pSignalAck value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -1986,35 +3213,35 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static P2pSignalReceivedV0 ReadP2pSignalReceivedV0(IHaivenJsonNode node, string path)
+		internal static P2pSignalReceived ReadP2pSignalReceived(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new P2pSignalReceivedV0();
+			var value = new P2pSignalReceived();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "P2pSignalReceivedV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "P2pSignalReceived.sessionId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalReceivedV0.sessionId");
+				throw HaivenJsonRead.Missing("P2pSignalReceived.sessionId");
 			if (node.TryGetProperty("fromUserId", out member))
-				value.FromUserId = HaivenJsonRead.String(member, "P2pSignalReceivedV0.fromUserId");
+				value.FromUserId = HaivenJsonRead.String(member, "P2pSignalReceived.fromUserId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalReceivedV0.fromUserId");
+				throw HaivenJsonRead.Missing("P2pSignalReceived.fromUserId");
 			if (node.TryGetProperty("attemptId", out member))
-				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalReceivedV0.attemptId");
+				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalReceived.attemptId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalReceivedV0.attemptId");
+				throw HaivenJsonRead.Missing("P2pSignalReceived.attemptId");
 			if (node.TryGetProperty("seq", out member))
-				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalReceivedV0.seq");
+				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalReceived.seq");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalReceivedV0.seq");
+				throw HaivenJsonRead.Missing("P2pSignalReceived.seq");
 			if (node.TryGetProperty("data", out member))
-				value.Data = HaivenJsonRead.String(member, "P2pSignalReceivedV0.data");
+				value.Data = HaivenJsonRead.String(member, "P2pSignalReceived.data");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalReceivedV0.data");
+				throw HaivenJsonRead.Missing("P2pSignalReceived.data");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, P2pSignalReceivedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, P2pSignalReceived value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2042,35 +3269,35 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static P2pSignalV0 ReadP2pSignalV0(IHaivenJsonNode node, string path)
+		internal static P2pSignal ReadP2pSignal(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new P2pSignalV0();
+			var value = new P2pSignal();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "P2pSignalV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "P2pSignal.sessionId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalV0.sessionId");
+				throw HaivenJsonRead.Missing("P2pSignal.sessionId");
 			if (node.TryGetProperty("toUserId", out member))
-				value.ToUserId = HaivenJsonRead.String(member, "P2pSignalV0.toUserId");
+				value.ToUserId = HaivenJsonRead.String(member, "P2pSignal.toUserId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalV0.toUserId");
+				throw HaivenJsonRead.Missing("P2pSignal.toUserId");
 			if (node.TryGetProperty("attemptId", out member))
-				value.AttemptId = HaivenJsonRead.String(member, "P2pSignalV0.attemptId");
+				value.AttemptId = HaivenJsonRead.String(member, "P2pSignal.attemptId");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalV0.attemptId");
+				throw HaivenJsonRead.Missing("P2pSignal.attemptId");
 			if (node.TryGetProperty("seq", out member))
-				value.Seq = HaivenJsonRead.Int32(member, "P2pSignalV0.seq");
+				value.Seq = HaivenJsonRead.Int32(member, "P2pSignal.seq");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalV0.seq");
+				throw HaivenJsonRead.Missing("P2pSignal.seq");
 			if (node.TryGetProperty("data", out member))
-				value.Data = HaivenJsonRead.String(member, "P2pSignalV0.data");
+				value.Data = HaivenJsonRead.String(member, "P2pSignal.data");
 			else
-				throw HaivenJsonRead.Missing("P2pSignalV0.data");
+				throw HaivenJsonRead.Missing("P2pSignal.data");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, P2pSignalV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, P2pSignal value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2098,33 +3325,84 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static PresenceV0Status ReadPresenceV0Status(IHaivenJsonNode node, string path)
+		internal static PresenceStatusEmoji ReadPresenceStatusEmoji(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new PresenceV0Status();
+			var value = new PresenceStatusEmoji();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.NullableString(member, "PresenceStatusEmoji.id");
+			else
+				throw HaivenJsonRead.Missing("PresenceStatusEmoji.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "PresenceStatusEmoji.name");
+			else
+				throw HaivenJsonRead.Missing("PresenceStatusEmoji.name");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.NullableString(member, "PresenceStatusEmoji.imageUrl");
+			else
+				throw HaivenJsonRead.Missing("PresenceStatusEmoji.imageUrl");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, PresenceStatusEmoji value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			else
+			{
+				writer.WritePropertyName("id");
+				writer.WriteNull();
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			else
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteNull();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static PresenceStatus ReadPresenceStatus(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new PresenceStatus();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("emoji", out member))
-				value.Emoji = HaivenJsonRead.String(member, "PresenceV0Status.emoji");
+				value.Emoji = HaivenJsonRead.OrNull<PresenceStatusEmoji>(member, "PresenceStatus.emoji", ReadPresenceStatusEmoji);
 			else
-				throw HaivenJsonRead.Missing("PresenceV0Status.emoji");
+				throw HaivenJsonRead.Missing("PresenceStatus.emoji");
 			if (node.TryGetProperty("text", out member))
-				value.Text = HaivenJsonRead.String(member, "PresenceV0Status.text");
+				value.Text = HaivenJsonRead.String(member, "PresenceStatus.text");
 			else
-				throw HaivenJsonRead.Missing("PresenceV0Status.text");
+				throw HaivenJsonRead.Missing("PresenceStatus.text");
 			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.String(member, "PresenceV0Status.expiresAt");
+				value.ExpiresAt = HaivenJsonRead.String(member, "PresenceStatus.expiresAt");
 			else
-				throw HaivenJsonRead.Missing("PresenceV0Status.expiresAt");
+				throw HaivenJsonRead.Missing("PresenceStatus.expiresAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, PresenceV0Status value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, PresenceStatus value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Emoji != null)
 			{
 				writer.WritePropertyName("emoji");
-				writer.WriteString(value.Emoji);
+				Write(writer, value.Emoji, codec);
 			}
 			if (value.Text != null)
 			{
@@ -2139,23 +3417,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static PresenceV0Availability ReadPresenceV0Availability(IHaivenJsonNode node, string path)
+		internal static PresenceAvailability ReadPresenceAvailability(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new PresenceV0Availability();
+			var value = new PresenceAvailability();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("state", out member))
-				value.State = HaivenJsonRead.String(member, "PresenceV0Availability.state");
+				value.State = HaivenJsonRead.String(member, "PresenceAvailability.state");
 			else
-				throw HaivenJsonRead.Missing("PresenceV0Availability.state");
+				throw HaivenJsonRead.Missing("PresenceAvailability.state");
 			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.String(member, "PresenceV0Availability.expiresAt");
+				value.ExpiresAt = HaivenJsonRead.String(member, "PresenceAvailability.expiresAt");
 			else
-				throw HaivenJsonRead.Missing("PresenceV0Availability.expiresAt");
+				throw HaivenJsonRead.Missing("PresenceAvailability.expiresAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, PresenceV0Availability value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, PresenceAvailability value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.State != null)
@@ -2171,27 +3449,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static PresenceV0 ReadPresenceV0(IHaivenJsonNode node, string path)
+		internal static Presence ReadPresence(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new PresenceV0();
+			var value = new Presence();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "PresenceV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "Presence.userId");
 			else
-				throw HaivenJsonRead.Missing("PresenceV0.userId");
+				throw HaivenJsonRead.Missing("Presence.userId");
 			if (node.TryGetProperty("availability", out member))
-				value.Availability = HaivenJsonRead.OrNull<PresenceV0Availability>(member, "PresenceV0.availability", ReadPresenceV0Availability);
+				value.Availability = HaivenJsonRead.OrNull<PresenceAvailability>(member, "Presence.availability", ReadPresenceAvailability);
 			else
-				throw HaivenJsonRead.Missing("PresenceV0.availability");
+				throw HaivenJsonRead.Missing("Presence.availability");
 			if (node.TryGetProperty("status", out member))
-				value.Status = HaivenJsonRead.OrNull<PresenceV0Status>(member, "PresenceV0.status", ReadPresenceV0Status);
+				value.Status = HaivenJsonRead.OrNull<PresenceStatus>(member, "Presence.status", ReadPresenceStatus);
 			else
-				throw HaivenJsonRead.Missing("PresenceV0.status");
+				throw HaivenJsonRead.Missing("Presence.status");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, PresenceV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, Presence value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.UserId != null)
@@ -2212,69 +3490,69 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SafetyBundleManifestV1 ReadSafetyBundleManifestV1(IHaivenJsonNode node, string path)
+		internal static SafetyBundleManifest ReadSafetyBundleManifest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SafetyBundleManifestV1();
+			var value = new SafetyBundleManifest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("schema_name", out member))
 				value.SchemaName = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.schema_name");
 			if (node.TryGetProperty("schema_version", out member))
 				value.SchemaVersion = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.schema_version");
 			if (node.TryGetProperty("bundle_sha256", out member))
-				value.BundleSha256 = HaivenJsonRead.String(member, "SafetyBundleManifestV1.bundle_sha256");
+				value.BundleSha256 = HaivenJsonRead.String(member, "SafetyBundleManifest.bundle_sha256");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.bundle_sha256");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.bundle_sha256");
 			if (node.TryGetProperty("bundle_bytes", out member))
-				value.BundleBytes = HaivenJsonRead.Int32(member, "SafetyBundleManifestV1.bundle_bytes");
+				value.BundleBytes = HaivenJsonRead.Int32(member, "SafetyBundleManifest.bundle_bytes");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.bundle_bytes");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.bundle_bytes");
 			if (node.TryGetProperty("bundle_kind", out member))
 				value.BundleKind = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.bundle_kind");
 			if (node.TryGetProperty("abi_version", out member))
-				value.AbiVersion = HaivenJsonRead.Int32(member, "SafetyBundleManifestV1.abi_version");
+				value.AbiVersion = HaivenJsonRead.Int32(member, "SafetyBundleManifest.abi_version");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.abi_version");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.abi_version");
 			if (node.TryGetProperty("engine_version", out member))
-				value.EngineVersion = HaivenJsonRead.String(member, "SafetyBundleManifestV1.engine_version");
+				value.EngineVersion = HaivenJsonRead.String(member, "SafetyBundleManifest.engine_version");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.engine_version");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.engine_version");
 			if (node.TryGetProperty("compatible_engine_versions", out member))
-				value.CompatibleEngineVersions = HaivenJsonRead.String(member, "SafetyBundleManifestV1.compatible_engine_versions");
+				value.CompatibleEngineVersions = HaivenJsonRead.String(member, "SafetyBundleManifest.compatible_engine_versions");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.compatible_engine_versions");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.compatible_engine_versions");
 			if (node.TryGetProperty("issued_at", out member))
-				value.IssuedAt = HaivenJsonRead.String(member, "SafetyBundleManifestV1.issued_at");
+				value.IssuedAt = HaivenJsonRead.String(member, "SafetyBundleManifest.issued_at");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.issued_at");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.issued_at");
 			if (node.TryGetProperty("expires_at", out member))
-				value.ExpiresAt = HaivenJsonRead.String(member, "SafetyBundleManifestV1.expires_at");
+				value.ExpiresAt = HaivenJsonRead.String(member, "SafetyBundleManifest.expires_at");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.expires_at");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.expires_at");
 			if (node.TryGetProperty("key_id", out member))
-				value.KeyId = HaivenJsonRead.String(member, "SafetyBundleManifestV1.key_id");
+				value.KeyId = HaivenJsonRead.String(member, "SafetyBundleManifest.key_id");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.key_id");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.key_id");
 			if (node.TryGetProperty("signature", out member))
-				value.Signature = HaivenJsonRead.String(member, "SafetyBundleManifestV1.signature");
+				value.Signature = HaivenJsonRead.String(member, "SafetyBundleManifest.signature");
 			else
-				throw HaivenJsonRead.Missing("SafetyBundleManifestV1.signature");
+				throw HaivenJsonRead.Missing("SafetyBundleManifest.signature");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SafetyBundleManifestV1 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SafetyBundleManifest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
-			if (value.SchemaName != null)
-			{
-				writer.WritePropertyName("schema_name");
-				HaivenJsonWrite.Value(writer, value.SchemaName, codec);
-			}
-			if (value.SchemaVersion != null)
-			{
-				writer.WritePropertyName("schema_version");
-				HaivenJsonWrite.Value(writer, value.SchemaVersion, codec);
-			}
+			writer.WritePropertyName("schema_name");
+			HaivenJsonWrite.Value(writer, value.SchemaName, codec);
+			writer.WritePropertyName("schema_version");
+			HaivenJsonWrite.Value(writer, value.SchemaVersion, codec);
 			if (value.BundleSha256 != null)
 			{
 				writer.WritePropertyName("bundle_sha256");
@@ -2282,11 +3560,8 @@ namespace Haiven.Sdk.Json
 			}
 			writer.WritePropertyName("bundle_bytes");
 			writer.WriteNumber(value.BundleBytes);
-			if (value.BundleKind != null)
-			{
-				writer.WritePropertyName("bundle_kind");
-				HaivenJsonWrite.Value(writer, value.BundleKind, codec);
-			}
+			writer.WritePropertyName("bundle_kind");
+			HaivenJsonWrite.Value(writer, value.BundleKind, codec);
 			writer.WritePropertyName("abi_version");
 			writer.WriteNumber(value.AbiVersion);
 			if (value.EngineVersion != null)
@@ -2322,23 +3597,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionClosedV0 ReadSessionClosedV0(IHaivenJsonNode node, string path)
+		internal static SessionClosed ReadSessionClosed(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionClosedV0();
+			var value = new SessionClosed();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "SessionClosedV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "SessionClosed.sessionId");
 			else
-				throw HaivenJsonRead.Missing("SessionClosedV0.sessionId");
+				throw HaivenJsonRead.Missing("SessionClosed.sessionId");
 			if (node.TryGetProperty("reason", out member))
-				value.Reason = HaivenJsonRead.String(member, "SessionClosedV0.reason");
+				value.Reason = HaivenJsonRead.String(member, "SessionClosed.reason");
 			else
-				throw HaivenJsonRead.Missing("SessionClosedV0.reason");
+				throw HaivenJsonRead.Missing("SessionClosed.reason");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionClosedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionClosed value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2354,27 +3629,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionMemberJoinedV0 ReadSessionMemberJoinedV0(IHaivenJsonNode node, string path)
+		internal static SessionMemberJoined ReadSessionMemberJoined(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionMemberJoinedV0();
+			var value = new SessionMemberJoined();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "SessionMemberJoinedV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "SessionMemberJoined.sessionId");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberJoinedV0.sessionId");
+				throw HaivenJsonRead.Missing("SessionMemberJoined.sessionId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "SessionMemberJoinedV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "SessionMemberJoined.userId");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberJoinedV0.userId");
+				throw HaivenJsonRead.Missing("SessionMemberJoined.userId");
 			if (node.TryGetProperty("participationId", out member))
-				value.ParticipationId = HaivenJsonRead.String(member, "SessionMemberJoinedV0.participationId");
+				value.ParticipationId = HaivenJsonRead.String(member, "SessionMemberJoined.participationId");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberJoinedV0.participationId");
+				throw HaivenJsonRead.Missing("SessionMemberJoined.participationId");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionMemberJoinedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionMemberJoined value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2395,31 +3670,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionMemberLeftV0 ReadSessionMemberLeftV0(IHaivenJsonNode node, string path)
+		internal static SessionMemberLeft ReadSessionMemberLeft(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionMemberLeftV0();
+			var value = new SessionMemberLeft();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "SessionMemberLeftV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "SessionMemberLeft.sessionId");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberLeftV0.sessionId");
+				throw HaivenJsonRead.Missing("SessionMemberLeft.sessionId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "SessionMemberLeftV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "SessionMemberLeft.userId");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberLeftV0.userId");
+				throw HaivenJsonRead.Missing("SessionMemberLeft.userId");
 			if (node.TryGetProperty("participationId", out member))
-				value.ParticipationId = HaivenJsonRead.String(member, "SessionMemberLeftV0.participationId");
+				value.ParticipationId = HaivenJsonRead.String(member, "SessionMemberLeft.participationId");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberLeftV0.participationId");
+				throw HaivenJsonRead.Missing("SessionMemberLeft.participationId");
 			if (node.TryGetProperty("reason", out member))
-				value.Reason = HaivenJsonRead.String(member, "SessionMemberLeftV0.reason");
+				value.Reason = HaivenJsonRead.String(member, "SessionMemberLeft.reason");
 			else
-				throw HaivenJsonRead.Missing("SessionMemberLeftV0.reason");
+				throw HaivenJsonRead.Missing("SessionMemberLeft.reason");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionMemberLeftV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionMemberLeft value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2445,23 +3720,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionPeerConnectedV0 ReadSessionPeerConnectedV0(IHaivenJsonNode node, string path)
+		internal static SessionPeerConnected ReadSessionPeerConnected(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionPeerConnectedV0();
+			var value = new SessionPeerConnected();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "SessionPeerConnectedV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "SessionPeerConnected.sessionId");
 			else
-				throw HaivenJsonRead.Missing("SessionPeerConnectedV0.sessionId");
+				throw HaivenJsonRead.Missing("SessionPeerConnected.sessionId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "SessionPeerConnectedV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "SessionPeerConnected.userId");
 			else
-				throw HaivenJsonRead.Missing("SessionPeerConnectedV0.userId");
+				throw HaivenJsonRead.Missing("SessionPeerConnected.userId");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionPeerConnectedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionPeerConnected value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2477,23 +3752,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionResumeReplyV0 ReadSessionResumeReplyV0(IHaivenJsonNode node, string path)
+		internal static SessionResumeReply ReadSessionResumeReply(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionResumeReplyV0();
+			var value = new SessionResumeReply();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("participationId", out member))
-				value.ParticipationId = HaivenJsonRead.String(member, "SessionResumeReplyV0.participationId");
+				value.ParticipationId = HaivenJsonRead.String(member, "SessionResumeReply.participationId");
 			else
-				throw HaivenJsonRead.Missing("SessionResumeReplyV0.participationId");
+				throw HaivenJsonRead.Missing("SessionResumeReply.participationId");
 			if (node.TryGetProperty("connectionId", out member))
-				value.ConnectionId = HaivenJsonRead.String(member, "SessionResumeReplyV0.connectionId");
+				value.ConnectionId = HaivenJsonRead.String(member, "SessionResumeReply.connectionId");
 			else
-				throw HaivenJsonRead.Missing("SessionResumeReplyV0.connectionId");
+				throw HaivenJsonRead.Missing("SessionResumeReply.connectionId");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionResumeReplyV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionResumeReply value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ParticipationId != null)
@@ -2509,27 +3784,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionResumeRequestV0 ReadSessionResumeRequestV0(IHaivenJsonNode node, string path)
+		internal static SessionResumeRequest ReadSessionResumeRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionResumeRequestV0();
+			var value = new SessionResumeRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("participationId", out member))
-				value.ParticipationId = HaivenJsonRead.String(member, "SessionResumeRequestV0.participationId");
+				value.ParticipationId = HaivenJsonRead.String(member, "SessionResumeRequest.participationId");
 			else
-				throw HaivenJsonRead.Missing("SessionResumeRequestV0.participationId");
+				throw HaivenJsonRead.Missing("SessionResumeRequest.participationId");
 			if (node.TryGetProperty("previousConnectionId", out member))
-				value.PreviousConnectionId = HaivenJsonRead.String(member, "SessionResumeRequestV0.previousConnectionId");
+				value.PreviousConnectionId = HaivenJsonRead.String(member, "SessionResumeRequest.previousConnectionId");
 			else
-				throw HaivenJsonRead.Missing("SessionResumeRequestV0.previousConnectionId");
+				throw HaivenJsonRead.Missing("SessionResumeRequest.previousConnectionId");
 			if (node.TryGetProperty("resumeToken", out member))
-				value.ResumeToken = HaivenJsonRead.String(member, "SessionResumeRequestV0.resumeToken");
+				value.ResumeToken = HaivenJsonRead.String(member, "SessionResumeRequest.resumeToken");
 			else
-				throw HaivenJsonRead.Missing("SessionResumeRequestV0.resumeToken");
+				throw HaivenJsonRead.Missing("SessionResumeRequest.resumeToken");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionResumeRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionResumeRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ParticipationId != null)
@@ -2550,35 +3825,42 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static SessionUpdatedV0 ReadSessionUpdatedV0(IHaivenJsonNode node, string path)
+		internal static SessionUpdated ReadSessionUpdated(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new SessionUpdatedV0();
+			var value = new SessionUpdated();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("sessionId", out member))
-				value.SessionId = HaivenJsonRead.String(member, "SessionUpdatedV0.sessionId");
+				value.SessionId = HaivenJsonRead.String(member, "SessionUpdated.sessionId");
 			else
-				throw HaivenJsonRead.Missing("SessionUpdatedV0.sessionId");
+				throw HaivenJsonRead.Missing("SessionUpdated.sessionId");
 			if (node.TryGetProperty("state", out member))
-				value.State = HaivenJsonRead.String(member, "SessionUpdatedV0.state");
+				value.State = HaivenJsonRead.String(member, "SessionUpdated.state");
 			else
-				throw HaivenJsonRead.Missing("SessionUpdatedV0.state");
+				throw HaivenJsonRead.Missing("SessionUpdated.state");
 			if (node.TryGetProperty("visibility", out member))
-				value.Visibility = HaivenJsonRead.String(member, "SessionUpdatedV0.visibility");
+				value.Visibility = HaivenJsonRead.String(member, "SessionUpdated.visibility");
 			else
-				throw HaivenJsonRead.Missing("SessionUpdatedV0.visibility");
+				throw HaivenJsonRead.Missing("SessionUpdated.visibility");
 			if (node.TryGetProperty("maxMembers", out member))
-				value.MaxMembers = HaivenJsonRead.Int32(member, "SessionUpdatedV0.maxMembers");
+				value.MaxMembers = HaivenJsonRead.Int32(member, "SessionUpdated.maxMembers");
 			else
-				throw HaivenJsonRead.Missing("SessionUpdatedV0.maxMembers");
+				throw HaivenJsonRead.Missing("SessionUpdated.maxMembers");
 			if (node.TryGetProperty("joinCode", out member))
+			{
+				value.JoinCodeString = HaivenJsonRead.NullableString(member, "SessionUpdated.joinCode");
 				value.JoinCode = HaivenJsonRead.Any(member);
+			}
+			else
+				throw HaivenJsonRead.Missing("SessionUpdated.joinCode");
 			if (node.TryGetProperty("metadata", out member))
-				value.Metadata = HaivenJsonRead.Any(member)!;
+				value.Metadata = member.Kind == HaivenJsonKind.Object ? member : throw HaivenJsonRead.Expected("an object", member, "SessionUpdated.metadata");
+			else
+				throw HaivenJsonRead.Missing("SessionUpdated.metadata");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, SessionUpdatedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SessionUpdated value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.SessionId != null)
@@ -2598,36 +3880,530 @@ namespace Haiven.Sdk.Json
 			}
 			writer.WritePropertyName("maxMembers");
 			writer.WriteNumber(value.MaxMembers);
-			if (value.JoinCode != null)
+			if (value.JoinCodeString != null)
 			{
 				writer.WritePropertyName("joinCode");
-				HaivenJsonWrite.Value(writer, value.JoinCode, codec);
+				writer.WriteString(value.JoinCodeString);
 			}
-			if (value.Metadata != null)
+			else
 			{
+				writer.WritePropertyName("joinCode");
+				writer.WriteNull();
+			}
+			{
+				var objectJson = codec.Write(probe => HaivenJsonWrite.Value(probe, value.Metadata, codec));
+				var objectNode = codec.Parse(objectJson);
+				if (objectNode.Kind != HaivenJsonKind.Object)
+					throw new HaivenJsonException("haiven: SessionUpdated.metadata: expected an object");
 				writer.WritePropertyName("metadata");
-				HaivenJsonWrite.Value(writer, value.Metadata, codec);
+				writer.WriteNode(objectNode);
 			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsAuthExpiredDroppedV0TypesItem ReadWsAuthExpiredDroppedV0TypesItem(IHaivenJsonNode node, string path)
+		internal static SetupManifestEnginesItemStepsItem ReadSetupManifestEnginesItemStepsItem(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsAuthExpiredDroppedV0TypesItem();
+			var value = new SetupManifestEnginesItemStepsItem();
 			IHaivenJsonNode member;
-			if (node.TryGetProperty("type", out member))
-				value.Type = HaivenJsonRead.String(member, "WsAuthExpiredDroppedV0TypesItem.type");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "SetupManifestEnginesItemStepsItem.id");
 			else
-				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedV0TypesItem.type");
-			if (node.TryGetProperty("count", out member))
-				value.Count = HaivenJsonRead.Int32(member, "WsAuthExpiredDroppedV0TypesItem.count");
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemStepsItem.id");
+			if (node.TryGetProperty("title", out member))
+				value.Title = HaivenJsonRead.String(member, "SetupManifestEnginesItemStepsItem.title");
 			else
-				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedV0TypesItem.count");
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemStepsItem.title");
+			if (node.TryGetProperty("commands", out member))
+				value.Commands = HaivenJsonRead.Array<string>(member, "SetupManifestEnginesItemStepsItem.commands", HaivenJsonRead.String);
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemStepsItem.commands");
+			if (node.TryGetProperty("config_keys", out member))
+				value.ConfigKeys = HaivenJsonRead.Array<string>(member, "SetupManifestEnginesItemStepsItem.config_keys", HaivenJsonRead.String);
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemStepsItem.config_keys");
+			if (node.TryGetProperty("check", out member))
+				value.Check = HaivenJsonRead.NullableString(member, "SetupManifestEnginesItemStepsItem.check");
+			if (node.TryGetProperty("guidance", out member))
+				value.Guidance = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.Array<string>(member, "SetupManifestEnginesItemStepsItem.guidance", HaivenJsonRead.String);
+			if (node.TryGetProperty("studio", out member))
+				value.Studio = HaivenJsonRead.NullableString(member, "SetupManifestEnginesItemStepsItem.studio");
+			if (node.TryGetProperty("docs", out member))
+				value.Docs = HaivenJsonRead.String(member, "SetupManifestEnginesItemStepsItem.docs");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemStepsItem.docs");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsAuthExpiredDroppedV0TypesItem value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestEnginesItemStepsItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Title != null)
+			{
+				writer.WritePropertyName("title");
+				writer.WriteString(value.Title);
+			}
+			if (value.Commands != null)
+			{
+				writer.WritePropertyName("commands");
+				writer.WriteStartArray();
+				foreach (var item in value.Commands)
+				{
+					writer.WriteString(item);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.ConfigKeys != null)
+			{
+				writer.WritePropertyName("config_keys");
+				writer.WriteStartArray();
+				foreach (var item in value.ConfigKeys)
+				{
+					writer.WriteString(item);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Check != null)
+			{
+				writer.WritePropertyName("check");
+				writer.WriteString(value.Check);
+			}
+			if (value.Guidance != null)
+			{
+				writer.WritePropertyName("guidance");
+				writer.WriteStartArray();
+				foreach (var item in value.Guidance)
+				{
+					writer.WriteString(item);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Studio != null)
+			{
+				writer.WritePropertyName("studio");
+				writer.WriteString(value.Studio);
+			}
+			if (value.Docs != null)
+			{
+				writer.WritePropertyName("docs");
+				writer.WriteString(value.Docs);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifestEnginesItemInstall ReadSetupManifestEnginesItemInstall(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifestEnginesItemInstall();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("recommended", out member))
+				value.Recommended = HaivenJsonRead.String(member, "SetupManifestEnginesItemInstall.recommended");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemInstall.recommended");
+			if (node.TryGetProperty("advanced", out member))
+				value.Advanced = HaivenJsonRead.NullableString(member, "SetupManifestEnginesItemInstall.advanced");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestEnginesItemInstall value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Recommended != null)
+			{
+				writer.WritePropertyName("recommended");
+				writer.WriteString(value.Recommended);
+			}
+			if (value.Advanced != null)
+			{
+				writer.WritePropertyName("advanced");
+				writer.WriteString(value.Advanced);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifestEnginesItemConfigFile ReadSetupManifestEnginesItemConfigFile(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifestEnginesItemConfigFile();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("path", out member))
+				value.Path = HaivenJsonRead.String(member, "SetupManifestEnginesItemConfigFile.path");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemConfigFile.path");
+			if (node.TryGetProperty("format", out member))
+				value.Format = HaivenJsonRead.String(member, "SetupManifestEnginesItemConfigFile.format");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItemConfigFile.format");
+			if (node.TryGetProperty("section", out member))
+				value.Section = HaivenJsonRead.NullableString(member, "SetupManifestEnginesItemConfigFile.section");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestEnginesItemConfigFile value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Path != null)
+			{
+				writer.WritePropertyName("path");
+				writer.WriteString(value.Path);
+			}
+			if (value.Format != null)
+			{
+				writer.WritePropertyName("format");
+				writer.WriteString(value.Format);
+			}
+			if (value.Section != null)
+			{
+				writer.WritePropertyName("section");
+				writer.WriteString(value.Section);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifestEnginesItem ReadSetupManifestEnginesItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifestEnginesItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "SetupManifestEnginesItem.id");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.id");
+			if (node.TryGetProperty("title", out member))
+				value.Title = HaivenJsonRead.String(member, "SetupManifestEnginesItem.title");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.title");
+			if (node.TryGetProperty("sdk_target", out member))
+				value.SdkTarget = HaivenJsonRead.String(member, "SetupManifestEnginesItem.sdk_target");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.sdk_target");
+			if (node.TryGetProperty("default_redirect", out member))
+				value.DefaultRedirect = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.default_redirect");
+			if (node.TryGetProperty("config_file", out member))
+				value.ConfigFile = HaivenJsonRead.OrNull<SetupManifestEnginesItemConfigFile>(member, "SetupManifestEnginesItem.config_file", ReadSetupManifestEnginesItemConfigFile);
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.config_file");
+			if (node.TryGetProperty("install", out member))
+				value.Install = HaivenJsonRead.OrNull<SetupManifestEnginesItemInstall>(member, "SetupManifestEnginesItem.install", ReadSetupManifestEnginesItemInstall);
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.install");
+			if (node.TryGetProperty("steps", out member))
+				value.Steps = HaivenJsonRead.Array<SetupManifestEnginesItemStepsItem>(member, "SetupManifestEnginesItem.steps", ReadSetupManifestEnginesItemStepsItem);
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnginesItem.steps");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestEnginesItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Title != null)
+			{
+				writer.WritePropertyName("title");
+				writer.WriteString(value.Title);
+			}
+			if (value.SdkTarget != null)
+			{
+				writer.WritePropertyName("sdk_target");
+				writer.WriteString(value.SdkTarget);
+			}
+			writer.WritePropertyName("default_redirect");
+			HaivenJsonWrite.Value(writer, value.DefaultRedirect, codec);
+			if (value.ConfigFile != null)
+			{
+				writer.WritePropertyName("config_file");
+				Write(writer, value.ConfigFile, codec);
+			}
+			if (value.Install != null)
+			{
+				writer.WritePropertyName("install");
+				Write(writer, value.Install, codec);
+			}
+			if (value.Steps != null)
+			{
+				writer.WritePropertyName("steps");
+				writer.WriteStartArray();
+				foreach (var item in value.Steps)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifestConfigKeysItem ReadSetupManifestConfigKeysItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifestConfigKeysItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("key", out member))
+				value.Key = HaivenJsonRead.String(member, "SetupManifestConfigKeysItem.key");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestConfigKeysItem.key");
+			if (node.TryGetProperty("required", out member))
+				value.Required = HaivenJsonRead.Boolean(member, "SetupManifestConfigKeysItem.required");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestConfigKeysItem.required");
+			if (node.TryGetProperty("description", out member))
+				value.Description = HaivenJsonRead.String(member, "SetupManifestConfigKeysItem.description");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestConfigKeysItem.description");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestConfigKeysItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Key != null)
+			{
+				writer.WritePropertyName("key");
+				writer.WriteString(value.Key);
+			}
+			writer.WritePropertyName("required");
+			writer.WriteBoolean(value.Required);
+			if (value.Description != null)
+			{
+				writer.WritePropertyName("description");
+				writer.WriteString(value.Description);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifestEnvironmentsItem ReadSetupManifestEnvironmentsItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifestEnvironmentsItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "SetupManifestEnvironmentsItem.id");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnvironmentsItem.id");
+			if (node.TryGetProperty("title", out member))
+				value.Title = HaivenJsonRead.String(member, "SetupManifestEnvironmentsItem.title");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnvironmentsItem.title");
+			if (node.TryGetProperty("integration_environment", out member))
+				value.IntegrationEnvironment = HaivenJsonRead.String(member, "SetupManifestEnvironmentsItem.integration_environment");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnvironmentsItem.integration_environment");
+			if (node.TryGetProperty("available", out member))
+				value.Available = HaivenJsonRead.Boolean(member, "SetupManifestEnvironmentsItem.available");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestEnvironmentsItem.available");
+			if (node.TryGetProperty("origin", out member))
+				value.Origin = HaivenJsonRead.NullableString(member, "SetupManifestEnvironmentsItem.origin");
+			if (node.TryGetProperty("host", out member))
+				value.Host = HaivenJsonRead.NullableString(member, "SetupManifestEnvironmentsItem.host");
+			if (node.TryGetProperty("docs_origin", out member))
+				value.DocsOrigin = HaivenJsonRead.NullableString(member, "SetupManifestEnvironmentsItem.docs_origin");
+			if (node.TryGetProperty("note", out member))
+				value.Note = HaivenJsonRead.NullableString(member, "SetupManifestEnvironmentsItem.note");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestEnvironmentsItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Title != null)
+			{
+				writer.WritePropertyName("title");
+				writer.WriteString(value.Title);
+			}
+			if (value.IntegrationEnvironment != null)
+			{
+				writer.WritePropertyName("integration_environment");
+				writer.WriteString(value.IntegrationEnvironment);
+			}
+			writer.WritePropertyName("available");
+			writer.WriteBoolean(value.Available);
+			if (value.Origin != null)
+			{
+				writer.WritePropertyName("origin");
+				writer.WriteString(value.Origin);
+			}
+			if (value.Host != null)
+			{
+				writer.WritePropertyName("host");
+				writer.WriteString(value.Host);
+			}
+			if (value.DocsOrigin != null)
+			{
+				writer.WritePropertyName("docs_origin");
+				writer.WriteString(value.DocsOrigin);
+			}
+			if (value.Note != null)
+			{
+				writer.WritePropertyName("note");
+				writer.WriteString(value.Note);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifestUrlTemplates ReadSetupManifestUrlTemplates(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifestUrlTemplates();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("rest", out member))
+				value.Rest = HaivenJsonRead.String(member, "SetupManifestUrlTemplates.rest");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestUrlTemplates.rest");
+			if (node.TryGetProperty("realtime", out member))
+				value.Realtime = HaivenJsonRead.String(member, "SetupManifestUrlTemplates.realtime");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestUrlTemplates.realtime");
+			if (node.TryGetProperty("sign_in", out member))
+				value.SignIn = HaivenJsonRead.String(member, "SetupManifestUrlTemplates.sign_in");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestUrlTemplates.sign_in");
+			if (node.TryGetProperty("exchange", out member))
+				value.Exchange = HaivenJsonRead.String(member, "SetupManifestUrlTemplates.exchange");
+			else
+				throw HaivenJsonRead.Missing("SetupManifestUrlTemplates.exchange");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifestUrlTemplates value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Rest != null)
+			{
+				writer.WritePropertyName("rest");
+				writer.WriteString(value.Rest);
+			}
+			if (value.Realtime != null)
+			{
+				writer.WritePropertyName("realtime");
+				writer.WriteString(value.Realtime);
+			}
+			if (value.SignIn != null)
+			{
+				writer.WritePropertyName("sign_in");
+				writer.WriteString(value.SignIn);
+			}
+			if (value.Exchange != null)
+			{
+				writer.WritePropertyName("exchange");
+				writer.WriteString(value.Exchange);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetupManifest ReadSetupManifest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetupManifest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("guidance_version", out member))
+				value.GuidanceVersion = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("SetupManifest.guidance_version");
+			if (node.TryGetProperty("default_environment", out member))
+				value.DefaultEnvironment = HaivenJsonRead.String(member, "SetupManifest.default_environment");
+			else
+				throw HaivenJsonRead.Missing("SetupManifest.default_environment");
+			if (node.TryGetProperty("url_templates", out member))
+				value.UrlTemplates = HaivenJsonRead.OrNull<SetupManifestUrlTemplates>(member, "SetupManifest.url_templates", ReadSetupManifestUrlTemplates);
+			else
+				throw HaivenJsonRead.Missing("SetupManifest.url_templates");
+			if (node.TryGetProperty("environments", out member))
+				value.Environments = HaivenJsonRead.Array<SetupManifestEnvironmentsItem>(member, "SetupManifest.environments", ReadSetupManifestEnvironmentsItem);
+			else
+				throw HaivenJsonRead.Missing("SetupManifest.environments");
+			if (node.TryGetProperty("config_keys", out member))
+				value.ConfigKeys = HaivenJsonRead.Array<SetupManifestConfigKeysItem>(member, "SetupManifest.config_keys", ReadSetupManifestConfigKeysItem);
+			else
+				throw HaivenJsonRead.Missing("SetupManifest.config_keys");
+			if (node.TryGetProperty("engines", out member))
+				value.Engines = HaivenJsonRead.Array<SetupManifestEnginesItem>(member, "SetupManifest.engines", ReadSetupManifestEnginesItem);
+			else
+				throw HaivenJsonRead.Missing("SetupManifest.engines");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetupManifest value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			writer.WritePropertyName("guidance_version");
+			HaivenJsonWrite.Value(writer, value.GuidanceVersion, codec);
+			if (value.DefaultEnvironment != null)
+			{
+				writer.WritePropertyName("default_environment");
+				writer.WriteString(value.DefaultEnvironment);
+			}
+			if (value.UrlTemplates != null)
+			{
+				writer.WritePropertyName("url_templates");
+				Write(writer, value.UrlTemplates, codec);
+			}
+			if (value.Environments != null)
+			{
+				writer.WritePropertyName("environments");
+				writer.WriteStartArray();
+				foreach (var item in value.Environments)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.ConfigKeys != null)
+			{
+				writer.WritePropertyName("config_keys");
+				writer.WriteStartArray();
+				foreach (var item in value.ConfigKeys)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Engines != null)
+			{
+				writer.WritePropertyName("engines");
+				writer.WriteStartArray();
+				foreach (var item in value.Engines)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static WsAuthExpiredDroppedTypesItem ReadWsAuthExpiredDroppedTypesItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new WsAuthExpiredDroppedTypesItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("type", out member))
+				value.Type = HaivenJsonRead.String(member, "WsAuthExpiredDroppedTypesItem.type");
+			else
+				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedTypesItem.type");
+			if (node.TryGetProperty("count", out member))
+				value.Count = HaivenJsonRead.Int32(member, "WsAuthExpiredDroppedTypesItem.count");
+			else
+				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedTypesItem.count");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, WsAuthExpiredDroppedTypesItem value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Type != null)
@@ -2640,31 +4416,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsAuthExpiredDroppedV0 ReadWsAuthExpiredDroppedV0(IHaivenJsonNode node, string path)
+		internal static WsAuthExpiredDropped ReadWsAuthExpiredDropped(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsAuthExpiredDroppedV0();
+			var value = new WsAuthExpiredDropped();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("count", out member))
-				value.Count = HaivenJsonRead.Int32(member, "WsAuthExpiredDroppedV0.count");
+				value.Count = HaivenJsonRead.Int32(member, "WsAuthExpiredDropped.count");
 			else
-				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedV0.count");
+				throw HaivenJsonRead.Missing("WsAuthExpiredDropped.count");
 			if (node.TryGetProperty("types", out member))
-				value.Types = HaivenJsonRead.Array<WsAuthExpiredDroppedV0TypesItem>(member, "WsAuthExpiredDroppedV0.types", ReadWsAuthExpiredDroppedV0TypesItem);
+				value.Types = HaivenJsonRead.Array<WsAuthExpiredDroppedTypesItem>(member, "WsAuthExpiredDropped.types", ReadWsAuthExpiredDroppedTypesItem);
 			else
-				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedV0.types");
+				throw HaivenJsonRead.Missing("WsAuthExpiredDropped.types");
 			if (node.TryGetProperty("requestIds", out member))
-				value.RequestIds = HaivenJsonRead.Array<string>(member, "WsAuthExpiredDroppedV0.requestIds", HaivenJsonRead.String);
+				value.RequestIds = HaivenJsonRead.Array<string>(member, "WsAuthExpiredDropped.requestIds", HaivenJsonRead.String);
 			else
-				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedV0.requestIds");
+				throw HaivenJsonRead.Missing("WsAuthExpiredDropped.requestIds");
 			if (node.TryGetProperty("truncated", out member))
-				value.Truncated = HaivenJsonRead.Boolean(member, "WsAuthExpiredDroppedV0.truncated");
+				value.Truncated = HaivenJsonRead.Boolean(member, "WsAuthExpiredDropped.truncated");
 			else
-				throw HaivenJsonRead.Missing("WsAuthExpiredDroppedV0.truncated");
+				throw HaivenJsonRead.Missing("WsAuthExpiredDropped.truncated");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsAuthExpiredDroppedV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsAuthExpiredDropped value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			writer.WritePropertyName("count");
@@ -2694,23 +4470,25 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsAuthRequestV0Sdk ReadWsAuthRequestV0Sdk(IHaivenJsonNode node, string path)
+		internal static WsAuthRequestSdk ReadWsAuthRequestSdk(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsAuthRequestV0Sdk();
+			var value = new WsAuthRequestSdk();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.String(member, "WsAuthRequestV0Sdk.name");
+				value.Name = HaivenJsonRead.String(member, "WsAuthRequestSdk.name");
 			else
-				throw HaivenJsonRead.Missing("WsAuthRequestV0Sdk.name");
+				throw HaivenJsonRead.Missing("WsAuthRequestSdk.name");
 			if (node.TryGetProperty("version", out member))
-				value.Version = HaivenJsonRead.String(member, "WsAuthRequestV0Sdk.version");
+				value.Version = HaivenJsonRead.String(member, "WsAuthRequestSdk.version");
 			else
-				throw HaivenJsonRead.Missing("WsAuthRequestV0Sdk.version");
+				throw HaivenJsonRead.Missing("WsAuthRequestSdk.version");
+			if (node.TryGetProperty("platform", out member))
+				value.Platform = HaivenJsonRead.NullableString(member, "WsAuthRequestSdk.platform");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsAuthRequestV0Sdk value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsAuthRequestSdk value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Name != null)
@@ -2723,26 +4501,31 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("version");
 				writer.WriteString(value.Version);
 			}
+			if (value.Platform != null)
+			{
+				writer.WritePropertyName("platform");
+				writer.WriteString(value.Platform);
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsAuthRequestV0 ReadWsAuthRequestV0(IHaivenJsonNode node, string path)
+		internal static WsAuthRequest ReadWsAuthRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsAuthRequestV0();
+			var value = new WsAuthRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("token", out member))
-				value.Token = HaivenJsonRead.String(member, "WsAuthRequestV0.token");
+				value.Token = HaivenJsonRead.String(member, "WsAuthRequest.token");
 			else
-				throw HaivenJsonRead.Missing("WsAuthRequestV0.token");
+				throw HaivenJsonRead.Missing("WsAuthRequest.token");
 			if (node.TryGetProperty("sdk", out member))
-				value.Sdk = HaivenJsonRead.OrNull<WsAuthRequestV0Sdk>(member, "WsAuthRequestV0.sdk", ReadWsAuthRequestV0Sdk);
+				value.Sdk = HaivenJsonRead.OrNull<WsAuthRequestSdk>(member, "WsAuthRequest.sdk", ReadWsAuthRequestSdk);
 			else
-				throw HaivenJsonRead.Missing("WsAuthRequestV0.sdk");
+				throw HaivenJsonRead.Missing("WsAuthRequest.sdk");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsAuthRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsAuthRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Token != null)
@@ -2758,33 +4541,39 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatChannelEventV0 ReadWsChatChannelEventV0(IHaivenJsonNode node, string path)
+		internal static WsChatChannelEvent ReadWsChatChannelEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatChannelEventV0();
+			var value = new WsChatChannelEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "WsChatChannelEventV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "WsChatChannelEvent.communityId");
 			else
-				throw HaivenJsonRead.Missing("WsChatChannelEventV0.communityId");
+				throw HaivenJsonRead.Missing("WsChatChannelEvent.communityId");
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "WsChatChannelEventV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "WsChatChannelEvent.channelId");
 			else
-				throw HaivenJsonRead.Missing("WsChatChannelEventV0.channelId");
+				throw HaivenJsonRead.Missing("WsChatChannelEvent.channelId");
 			if (node.TryGetProperty("createdByUserId", out member))
-				value.CreatedByUserId = HaivenJsonRead.String(member, "WsChatChannelEventV0.createdByUserId");
+				value.CreatedByUserId = HaivenJsonRead.String(member, "WsChatChannelEvent.createdByUserId");
 			else
-				throw HaivenJsonRead.Missing("WsChatChannelEventV0.createdByUserId");
+				throw HaivenJsonRead.Missing("WsChatChannelEvent.createdByUserId");
 			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.NullableString(member, "WsChatChannelEventV0.name");
+				value.Name = HaivenJsonRead.NullableString(member, "WsChatChannelEvent.name");
+			else
+				throw HaivenJsonRead.Missing("WsChatChannelEvent.name");
 			if (node.TryGetProperty("category", out member))
-				value.Category = HaivenJsonRead.NullableString(member, "WsChatChannelEventV0.category");
+				value.Category = HaivenJsonRead.NullableString(member, "WsChatChannelEvent.category");
+			else
+				throw HaivenJsonRead.Missing("WsChatChannelEvent.category");
 			if (node.TryGetProperty("position", out member))
-				value.Position = HaivenJsonRead.NullableInt32(member, "WsChatChannelEventV0.position");
+				value.Position = HaivenJsonRead.NullableInt32(member, "WsChatChannelEvent.position");
+			else
+				throw HaivenJsonRead.Missing("WsChatChannelEvent.position");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatChannelEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatChannelEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -2807,34 +4596,51 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("name");
 				writer.WriteString(value.Name);
 			}
+			else
+			{
+				writer.WritePropertyName("name");
+				writer.WriteNull();
+			}
 			if (value.Category != null)
 			{
 				writer.WritePropertyName("category");
 				writer.WriteString(value.Category);
+			}
+			else
+			{
+				writer.WritePropertyName("category");
+				writer.WriteNull();
 			}
 			if (value.Position != null)
 			{
 				writer.WritePropertyName("position");
 				writer.WriteNumber(value.Position.Value);
 			}
+			else
+			{
+				writer.WritePropertyName("position");
+				writer.WriteNull();
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatDmEventV0Friend ReadWsChatDmEventV0Friend(IHaivenJsonNode node, string path)
+		internal static WsChatDmEventFriend ReadWsChatDmEventFriend(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatDmEventV0Friend();
+			var value = new WsChatDmEventFriend();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "WsChatDmEventV0Friend.id");
+				value.Id = HaivenJsonRead.String(member, "WsChatDmEventFriend.id");
 			else
-				throw HaivenJsonRead.Missing("WsChatDmEventV0Friend.id");
+				throw HaivenJsonRead.Missing("WsChatDmEventFriend.id");
 			if (node.TryGetProperty("leftAt", out member))
-				value.LeftAt = HaivenJsonRead.NullableString(member, "WsChatDmEventV0Friend.leftAt");
+				value.LeftAt = HaivenJsonRead.NullableString(member, "WsChatDmEventFriend.leftAt");
+			else
+				throw HaivenJsonRead.Missing("WsChatDmEventFriend.leftAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatDmEventV0Friend value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatDmEventFriend value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -2847,26 +4653,31 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("leftAt");
 				writer.WriteString(value.LeftAt);
 			}
+			else
+			{
+				writer.WritePropertyName("leftAt");
+				writer.WriteNull();
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatDmEventV0 ReadWsChatDmEventV0(IHaivenJsonNode node, string path)
+		internal static WsChatDmEvent ReadWsChatDmEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatDmEventV0();
+			var value = new WsChatDmEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "WsChatDmEventV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "WsChatDmEvent.channelId");
 			else
-				throw HaivenJsonRead.Missing("WsChatDmEventV0.channelId");
+				throw HaivenJsonRead.Missing("WsChatDmEvent.channelId");
 			if (node.TryGetProperty("friend", out member))
-				value.Friend = HaivenJsonRead.OrNull<WsChatDmEventV0Friend>(member, "WsChatDmEventV0.friend", ReadWsChatDmEventV0Friend);
+				value.Friend = HaivenJsonRead.OrNull<WsChatDmEventFriend>(member, "WsChatDmEvent.friend", ReadWsChatDmEventFriend);
 			else
-				throw HaivenJsonRead.Missing("WsChatDmEventV0.friend");
+				throw HaivenJsonRead.Missing("WsChatDmEvent.friend");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatDmEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatDmEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -2882,23 +4693,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatEditRequestV0 ReadWsChatEditRequestV0(IHaivenJsonNode node, string path)
+		internal static WsChatEditRequest ReadWsChatEditRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatEditRequestV0();
+			var value = new WsChatEditRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("messageId", out member))
-				value.MessageId = HaivenJsonRead.String(member, "WsChatEditRequestV0.messageId");
+				value.MessageId = HaivenJsonRead.String(member, "WsChatEditRequest.messageId");
 			else
-				throw HaivenJsonRead.Missing("WsChatEditRequestV0.messageId");
+				throw HaivenJsonRead.Missing("WsChatEditRequest.messageId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.String(member, "WsChatEditRequestV0.content");
+				value.Content = HaivenJsonRead.String(member, "WsChatEditRequest.content");
 			else
-				throw HaivenJsonRead.Missing("WsChatEditRequestV0.content");
+				throw HaivenJsonRead.Missing("WsChatEditRequest.content");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatEditRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatEditRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.MessageId != null)
@@ -2914,27 +4725,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatMemberEventV0 ReadWsChatMemberEventV0(IHaivenJsonNode node, string path)
+		internal static WsChatMemberEvent ReadWsChatMemberEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatMemberEventV0();
+			var value = new WsChatMemberEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "WsChatMemberEventV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "WsChatMemberEvent.communityId");
 			else
-				throw HaivenJsonRead.Missing("WsChatMemberEventV0.communityId");
+				throw HaivenJsonRead.Missing("WsChatMemberEvent.communityId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "WsChatMemberEventV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "WsChatMemberEvent.userId");
 			else
-				throw HaivenJsonRead.Missing("WsChatMemberEventV0.userId");
+				throw HaivenJsonRead.Missing("WsChatMemberEvent.userId");
 			if (node.TryGetProperty("displayName", out member))
-				value.DisplayName = HaivenJsonRead.String(member, "WsChatMemberEventV0.displayName");
+				value.DisplayName = HaivenJsonRead.String(member, "WsChatMemberEvent.displayName");
 			else
-				throw HaivenJsonRead.Missing("WsChatMemberEventV0.displayName");
+				throw HaivenJsonRead.Missing("WsChatMemberEvent.displayName");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatMemberEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatMemberEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -2955,35 +4766,35 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatMessageEventV0 ReadWsChatMessageEventV0(IHaivenJsonNode node, string path)
+		internal static WsChatMessageEvent ReadWsChatMessageEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatMessageEventV0();
+			var value = new WsChatMessageEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "WsChatMessageEventV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "WsChatMessageEvent.channelId");
 			else
-				throw HaivenJsonRead.Missing("WsChatMessageEventV0.channelId");
+				throw HaivenJsonRead.Missing("WsChatMessageEvent.channelId");
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "WsChatMessageEventV0.id");
+				value.Id = HaivenJsonRead.String(member, "WsChatMessageEvent.id");
 			else
-				throw HaivenJsonRead.Missing("WsChatMessageEventV0.id");
+				throw HaivenJsonRead.Missing("WsChatMessageEvent.id");
 			if (node.TryGetProperty("authorId", out member))
-				value.AuthorId = HaivenJsonRead.NullableString(member, "WsChatMessageEventV0.authorId");
+				value.AuthorId = HaivenJsonRead.NullableString(member, "WsChatMessageEvent.authorId");
 			if (node.TryGetProperty("clientMessageId", out member))
-				value.ClientMessageId = HaivenJsonRead.NullableString(member, "WsChatMessageEventV0.clientMessageId");
+				value.ClientMessageId = HaivenJsonRead.NullableString(member, "WsChatMessageEvent.clientMessageId");
 			if (node.TryGetProperty("parentMessageId", out member))
-				value.ParentMessageId = HaivenJsonRead.NullableString(member, "WsChatMessageEventV0.parentMessageId");
+				value.ParentMessageId = HaivenJsonRead.NullableString(member, "WsChatMessageEvent.parentMessageId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.NullableString(member, "WsChatMessageEventV0.content");
+				value.Content = HaivenJsonRead.NullableString(member, "WsChatMessageEvent.content");
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.NullableString(member, "WsChatMessageEventV0.createdAt");
+				value.CreatedAt = HaivenJsonRead.NullableString(member, "WsChatMessageEvent.createdAt");
 			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.NullableString(member, "WsChatMessageEventV0.updatedAt");
+				value.UpdatedAt = HaivenJsonRead.NullableString(member, "WsChatMessageEvent.updatedAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatMessageEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatMessageEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -3029,27 +4840,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatSendRequestV0 ReadWsChatSendRequestV0(IHaivenJsonNode node, string path)
+		internal static WsChatSendRequest ReadWsChatSendRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatSendRequestV0();
+			var value = new WsChatSendRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "WsChatSendRequestV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "WsChatSendRequest.channelId");
 			else
-				throw HaivenJsonRead.Missing("WsChatSendRequestV0.channelId");
+				throw HaivenJsonRead.Missing("WsChatSendRequest.channelId");
 			if (node.TryGetProperty("content", out member))
-				value.Content = HaivenJsonRead.String(member, "WsChatSendRequestV0.content");
+				value.Content = HaivenJsonRead.String(member, "WsChatSendRequest.content");
 			else
-				throw HaivenJsonRead.Missing("WsChatSendRequestV0.content");
+				throw HaivenJsonRead.Missing("WsChatSendRequest.content");
 			if (node.TryGetProperty("parentMessageId", out member))
-				value.ParentMessageId = HaivenJsonRead.NullableString(member, "WsChatSendRequestV0.parentMessageId");
+				value.ParentMessageId = HaivenJsonRead.NullableString(member, "WsChatSendRequest.parentMessageId");
 			if (node.TryGetProperty("clientMessageId", out member))
-				value.ClientMessageId = HaivenJsonRead.NullableString(member, "WsChatSendRequestV0.clientMessageId");
+				value.ClientMessageId = HaivenJsonRead.NullableString(member, "WsChatSendRequest.clientMessageId");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatSendRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatSendRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -3075,25 +4886,27 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatServerEventV0 ReadWsChatServerEventV0(IHaivenJsonNode node, string path)
+		internal static WsChatServerEvent ReadWsChatServerEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatServerEventV0();
+			var value = new WsChatServerEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("communityId", out member))
-				value.CommunityId = HaivenJsonRead.String(member, "WsChatServerEventV0.communityId");
+				value.CommunityId = HaivenJsonRead.String(member, "WsChatServerEvent.communityId");
 			else
-				throw HaivenJsonRead.Missing("WsChatServerEventV0.communityId");
+				throw HaivenJsonRead.Missing("WsChatServerEvent.communityId");
 			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.String(member, "WsChatServerEventV0.name");
+				value.Name = HaivenJsonRead.String(member, "WsChatServerEvent.name");
 			else
-				throw HaivenJsonRead.Missing("WsChatServerEventV0.name");
+				throw HaivenJsonRead.Missing("WsChatServerEvent.name");
 			if (node.TryGetProperty("iconUrl", out member))
-				value.IconUrl = HaivenJsonRead.NullableString(member, "WsChatServerEventV0.iconUrl");
+				value.IconUrl = HaivenJsonRead.NullableString(member, "WsChatServerEvent.iconUrl");
+			else
+				throw HaivenJsonRead.Missing("WsChatServerEvent.iconUrl");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatServerEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatServerEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.CommunityId != null)
@@ -3111,30 +4924,35 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("iconUrl");
 				writer.WriteString(value.IconUrl);
 			}
+			else
+			{
+				writer.WritePropertyName("iconUrl");
+				writer.WriteNull();
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatTypingEventV0 ReadWsChatTypingEventV0(IHaivenJsonNode node, string path)
+		internal static WsChatTypingEvent ReadWsChatTypingEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatTypingEventV0();
+			var value = new WsChatTypingEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "WsChatTypingEventV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "WsChatTypingEvent.channelId");
 			else
-				throw HaivenJsonRead.Missing("WsChatTypingEventV0.channelId");
+				throw HaivenJsonRead.Missing("WsChatTypingEvent.channelId");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "WsChatTypingEventV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "WsChatTypingEvent.userId");
 			else
-				throw HaivenJsonRead.Missing("WsChatTypingEventV0.userId");
+				throw HaivenJsonRead.Missing("WsChatTypingEvent.userId");
 			if (node.TryGetProperty("isTyping", out member))
-				value.IsTyping = HaivenJsonRead.Boolean(member, "WsChatTypingEventV0.isTyping");
+				value.IsTyping = HaivenJsonRead.Boolean(member, "WsChatTypingEvent.isTyping");
 			else
-				throw HaivenJsonRead.Missing("WsChatTypingEventV0.isTyping");
+				throw HaivenJsonRead.Missing("WsChatTypingEvent.isTyping");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatTypingEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatTypingEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -3152,23 +4970,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsChatTypingRequestV0 ReadWsChatTypingRequestV0(IHaivenJsonNode node, string path)
+		internal static WsChatTypingRequest ReadWsChatTypingRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsChatTypingRequestV0();
+			var value = new WsChatTypingRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("channelId", out member))
-				value.ChannelId = HaivenJsonRead.String(member, "WsChatTypingRequestV0.channelId");
+				value.ChannelId = HaivenJsonRead.String(member, "WsChatTypingRequest.channelId");
 			else
-				throw HaivenJsonRead.Missing("WsChatTypingRequestV0.channelId");
+				throw HaivenJsonRead.Missing("WsChatTypingRequest.channelId");
 			if (node.TryGetProperty("isTyping", out member))
-				value.IsTyping = HaivenJsonRead.Boolean(member, "WsChatTypingRequestV0.isTyping");
+				value.IsTyping = HaivenJsonRead.Boolean(member, "WsChatTypingRequest.isTyping");
 			else
-				throw HaivenJsonRead.Missing("WsChatTypingRequestV0.isTyping");
+				throw HaivenJsonRead.Missing("WsChatTypingRequest.isTyping");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsChatTypingRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsChatTypingRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ChannelId != null)
@@ -3181,23 +4999,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsClientFrameV0 ReadWsClientFrameV0(IHaivenJsonNode node, string path)
+		internal static WsClientFrame ReadWsClientFrame(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsClientFrameV0();
+			var value = new WsClientFrame();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("type", out member))
-				value.Type = HaivenJsonRead.String(member, "WsClientFrameV0.type");
+				value.Type = HaivenJsonRead.String(member, "WsClientFrame.type");
 			else
-				throw HaivenJsonRead.Missing("WsClientFrameV0.type");
+				throw HaivenJsonRead.Missing("WsClientFrame.type");
 			if (node.TryGetProperty("requestId", out member))
-				value.RequestId = HaivenJsonRead.NullableString(member, "WsClientFrameV0.requestId");
+				value.RequestId = HaivenJsonRead.NullableString(member, "WsClientFrame.requestId");
 			if (node.TryGetProperty("payload", out member))
 				value.Payload = HaivenJsonRead.Any(member);
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsClientFrameV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsClientFrame value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Type != null)
@@ -3218,23 +5036,23 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsDroppedFramesV0TypesItem ReadWsDroppedFramesV0TypesItem(IHaivenJsonNode node, string path)
+		internal static WsDroppedFramesTypesItem ReadWsDroppedFramesTypesItem(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsDroppedFramesV0TypesItem();
+			var value = new WsDroppedFramesTypesItem();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("type", out member))
-				value.Type = HaivenJsonRead.String(member, "WsDroppedFramesV0TypesItem.type");
+				value.Type = HaivenJsonRead.String(member, "WsDroppedFramesTypesItem.type");
 			else
-				throw HaivenJsonRead.Missing("WsDroppedFramesV0TypesItem.type");
+				throw HaivenJsonRead.Missing("WsDroppedFramesTypesItem.type");
 			if (node.TryGetProperty("count", out member))
-				value.Count = HaivenJsonRead.Int32(member, "WsDroppedFramesV0TypesItem.count");
+				value.Count = HaivenJsonRead.Int32(member, "WsDroppedFramesTypesItem.count");
 			else
-				throw HaivenJsonRead.Missing("WsDroppedFramesV0TypesItem.count");
+				throw HaivenJsonRead.Missing("WsDroppedFramesTypesItem.count");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsDroppedFramesV0TypesItem value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsDroppedFramesTypesItem value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Type != null)
@@ -3247,31 +5065,31 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsDroppedFramesV0 ReadWsDroppedFramesV0(IHaivenJsonNode node, string path)
+		internal static WsDroppedFrames ReadWsDroppedFrames(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsDroppedFramesV0();
+			var value = new WsDroppedFrames();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("count", out member))
-				value.Count = HaivenJsonRead.Int32(member, "WsDroppedFramesV0.count");
+				value.Count = HaivenJsonRead.Int32(member, "WsDroppedFrames.count");
 			else
-				throw HaivenJsonRead.Missing("WsDroppedFramesV0.count");
+				throw HaivenJsonRead.Missing("WsDroppedFrames.count");
 			if (node.TryGetProperty("types", out member))
-				value.Types = HaivenJsonRead.Array<WsDroppedFramesV0TypesItem>(member, "WsDroppedFramesV0.types", ReadWsDroppedFramesV0TypesItem);
+				value.Types = HaivenJsonRead.Array<WsDroppedFramesTypesItem>(member, "WsDroppedFrames.types", ReadWsDroppedFramesTypesItem);
 			else
-				throw HaivenJsonRead.Missing("WsDroppedFramesV0.types");
+				throw HaivenJsonRead.Missing("WsDroppedFrames.types");
 			if (node.TryGetProperty("requestIds", out member))
-				value.RequestIds = HaivenJsonRead.Array<string>(member, "WsDroppedFramesV0.requestIds", HaivenJsonRead.String);
+				value.RequestIds = HaivenJsonRead.Array<string>(member, "WsDroppedFrames.requestIds", HaivenJsonRead.String);
 			else
-				throw HaivenJsonRead.Missing("WsDroppedFramesV0.requestIds");
+				throw HaivenJsonRead.Missing("WsDroppedFrames.requestIds");
 			if (node.TryGetProperty("truncated", out member))
-				value.Truncated = HaivenJsonRead.Boolean(member, "WsDroppedFramesV0.truncated");
+				value.Truncated = HaivenJsonRead.Boolean(member, "WsDroppedFrames.truncated");
 			else
-				throw HaivenJsonRead.Missing("WsDroppedFramesV0.truncated");
+				throw HaivenJsonRead.Missing("WsDroppedFrames.truncated");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsDroppedFramesV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsDroppedFrames value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			writer.WritePropertyName("count");
@@ -3301,23 +5119,25 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsHandshakeV0Sdk ReadWsHandshakeV0Sdk(IHaivenJsonNode node, string path)
+		internal static WsHandshakeSdk ReadWsHandshakeSdk(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsHandshakeV0Sdk();
+			var value = new WsHandshakeSdk();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.String(member, "WsHandshakeV0Sdk.name");
+				value.Name = HaivenJsonRead.String(member, "WsHandshakeSdk.name");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Sdk.name");
+				throw HaivenJsonRead.Missing("WsHandshakeSdk.name");
 			if (node.TryGetProperty("version", out member))
-				value.Version = HaivenJsonRead.String(member, "WsHandshakeV0Sdk.version");
+				value.Version = HaivenJsonRead.String(member, "WsHandshakeSdk.version");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Sdk.version");
+				throw HaivenJsonRead.Missing("WsHandshakeSdk.version");
+			if (node.TryGetProperty("platform", out member))
+				value.Platform = HaivenJsonRead.NullableString(member, "WsHandshakeSdk.platform");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsHandshakeV0Sdk value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsHandshakeSdk value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Name != null)
@@ -3330,42 +5150,47 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("version");
 				writer.WriteString(value.Version);
 			}
+			if (value.Platform != null)
+			{
+				writer.WritePropertyName("platform");
+				writer.WriteString(value.Platform);
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsHandshakeV0Contract ReadWsHandshakeV0Contract(IHaivenJsonNode node, string path)
+		internal static WsHandshakeContract ReadWsHandshakeContract(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsHandshakeV0Contract();
+			var value = new WsHandshakeContract();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("surface", out member))
-				value.Surface = HaivenJsonRead.String(member, "WsHandshakeV0Contract.surface");
+				value.Surface = HaivenJsonRead.String(member, "WsHandshakeContract.surface");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Contract.surface");
+				throw HaivenJsonRead.Missing("WsHandshakeContract.surface");
 			if (node.TryGetProperty("surfaceMajor", out member))
-				value.SurfaceMajor = HaivenJsonRead.Int32(member, "WsHandshakeV0Contract.surfaceMajor");
+				value.SurfaceMajor = HaivenJsonRead.Int32(member, "WsHandshakeContract.surfaceMajor");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Contract.surfaceMajor");
+				throw HaivenJsonRead.Missing("WsHandshakeContract.surfaceMajor");
 			if (node.TryGetProperty("surfaceRevision", out member))
-				value.SurfaceRevision = HaivenJsonRead.String(member, "WsHandshakeV0Contract.surfaceRevision");
+				value.SurfaceRevision = HaivenJsonRead.String(member, "WsHandshakeContract.surfaceRevision");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Contract.surfaceRevision");
+				throw HaivenJsonRead.Missing("WsHandshakeContract.surfaceRevision");
 			if (node.TryGetProperty("descriptionDigest", out member))
-				value.DescriptionDigest = HaivenJsonRead.String(member, "WsHandshakeV0Contract.descriptionDigest");
+				value.DescriptionDigest = HaivenJsonRead.String(member, "WsHandshakeContract.descriptionDigest");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Contract.descriptionDigest");
+				throw HaivenJsonRead.Missing("WsHandshakeContract.descriptionDigest");
 			if (node.TryGetProperty("capabilities", out member))
-				value.Capabilities = HaivenJsonRead.Array<string>(member, "WsHandshakeV0Contract.capabilities", HaivenJsonRead.String);
+				value.Capabilities = HaivenJsonRead.Array<string>(member, "WsHandshakeContract.capabilities", HaivenJsonRead.String);
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Contract.capabilities");
+				throw HaivenJsonRead.Missing("WsHandshakeContract.capabilities");
 			if (node.TryGetProperty("subprotocol", out member))
-				value.Subprotocol = HaivenJsonRead.String(member, "WsHandshakeV0Contract.subprotocol");
+				value.Subprotocol = HaivenJsonRead.String(member, "WsHandshakeContract.subprotocol");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0Contract.subprotocol");
+				throw HaivenJsonRead.Missing("WsHandshakeContract.subprotocol");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsHandshakeV0Contract value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsHandshakeContract value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Surface != null)
@@ -3403,25 +5228,25 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsHandshakeV0 ReadWsHandshakeV0(IHaivenJsonNode node, string path)
+		internal static WsHandshake ReadWsHandshake(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsHandshakeV0();
+			var value = new WsHandshake();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("connectionId", out member))
-				value.ConnectionId = HaivenJsonRead.String(member, "WsHandshakeV0.connectionId");
+				value.ConnectionId = HaivenJsonRead.String(member, "WsHandshake.connectionId");
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0.connectionId");
+				throw HaivenJsonRead.Missing("WsHandshake.connectionId");
 			if (node.TryGetProperty("contract", out member))
-				value.Contract = HaivenJsonRead.OrNull<WsHandshakeV0Contract>(member, "WsHandshakeV0.contract", ReadWsHandshakeV0Contract);
+				value.Contract = HaivenJsonRead.OrNull<WsHandshakeContract>(member, "WsHandshake.contract", ReadWsHandshakeContract);
 			else
-				throw HaivenJsonRead.Missing("WsHandshakeV0.contract");
+				throw HaivenJsonRead.Missing("WsHandshake.contract");
 			if (node.TryGetProperty("sdk", out member))
-				value.Sdk = HaivenJsonRead.OrNull<WsHandshakeV0Sdk>(member, "WsHandshakeV0.sdk", ReadWsHandshakeV0Sdk);
+				value.Sdk = HaivenJsonRead.OrNull<WsHandshakeSdk>(member, "WsHandshake.sdk", ReadWsHandshakeSdk);
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsHandshakeV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsHandshake value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.ConnectionId != null)
@@ -3442,19 +5267,19 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsNotificationGetRequestV0 ReadWsNotificationGetRequestV0(IHaivenJsonNode node, string path)
+		internal static WsNotificationGetRequest ReadWsNotificationGetRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsNotificationGetRequestV0();
+			var value = new WsNotificationGetRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "WsNotificationGetRequestV0.id");
+				value.Id = HaivenJsonRead.String(member, "WsNotificationGetRequest.id");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationGetRequestV0.id");
+				throw HaivenJsonRead.Missing("WsNotificationGetRequest.id");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsNotificationGetRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsNotificationGetRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -3465,19 +5290,19 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsNotificationReadRequestV0 ReadWsNotificationReadRequestV0(IHaivenJsonNode node, string path)
+		internal static WsNotificationReadRequest ReadWsNotificationReadRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsNotificationReadRequestV0();
+			var value = new WsNotificationReadRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("kind", out member))
-				value.Kind = HaivenJsonRead.String(member, "WsNotificationReadRequestV0.kind");
+				value.Kind = HaivenJsonRead.String(member, "WsNotificationReadRequest.kind");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationReadRequestV0.kind");
+				throw HaivenJsonRead.Missing("WsNotificationReadRequest.kind");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsNotificationReadRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsNotificationReadRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Kind != null)
@@ -3488,25 +5313,25 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsNotificationUpdateRequestV0 ReadWsNotificationUpdateRequestV0(IHaivenJsonNode node, string path)
+		internal static WsNotificationUpdateRequest ReadWsNotificationUpdateRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsNotificationUpdateRequestV0();
+			var value = new WsNotificationUpdateRequest();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "WsNotificationUpdateRequestV0.id");
+				value.Id = HaivenJsonRead.String(member, "WsNotificationUpdateRequest.id");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationUpdateRequestV0.id");
+				throw HaivenJsonRead.Missing("WsNotificationUpdateRequest.id");
 			if (node.TryGetProperty("title", out member))
-				value.Title = HaivenJsonRead.NullableString(member, "WsNotificationUpdateRequestV0.title");
+				value.Title = HaivenJsonRead.NullableString(member, "WsNotificationUpdateRequest.title");
 			if (node.TryGetProperty("body", out member))
-				value.Body = HaivenJsonRead.NullableString(member, "WsNotificationUpdateRequestV0.body");
+				value.Body = HaivenJsonRead.NullableString(member, "WsNotificationUpdateRequest.body");
 			if (node.TryGetProperty("data", out member))
 				value.Data = HaivenJsonRead.Any(member);
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsNotificationUpdateRequestV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsNotificationUpdateRequest value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -3532,43 +5357,55 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsNotificationV0 ReadWsNotificationV0(IHaivenJsonNode node, string path)
+		internal static WsNotification ReadWsNotification(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsNotificationV0();
+			var value = new WsNotification();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.String(member, "WsNotificationV0.id");
+				value.Id = HaivenJsonRead.String(member, "WsNotification.id");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationV0.id");
+				throw HaivenJsonRead.Missing("WsNotification.id");
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "WsNotificationV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "WsNotification.userId");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationV0.userId");
+				throw HaivenJsonRead.Missing("WsNotification.userId");
 			if (node.TryGetProperty("kind", out member))
-				value.Kind = HaivenJsonRead.String(member, "WsNotificationV0.kind");
+				value.Kind = HaivenJsonRead.String(member, "WsNotification.kind");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationV0.kind");
+				throw HaivenJsonRead.Missing("WsNotification.kind");
 			if (node.TryGetProperty("variety", out member))
-				value.Variety = HaivenJsonRead.String(member, "WsNotificationV0.variety");
+				value.Variety = HaivenJsonRead.String(member, "WsNotification.variety");
 			else
-				throw HaivenJsonRead.Missing("WsNotificationV0.variety");
+				throw HaivenJsonRead.Missing("WsNotification.variety");
 			if (node.TryGetProperty("title", out member))
-				value.Title = HaivenJsonRead.NullableString(member, "WsNotificationV0.title");
+				value.Title = HaivenJsonRead.NullableString(member, "WsNotification.title");
+			else
+				throw HaivenJsonRead.Missing("WsNotification.title");
 			if (node.TryGetProperty("body", out member))
-				value.Body = HaivenJsonRead.NullableString(member, "WsNotificationV0.body");
+				value.Body = HaivenJsonRead.NullableString(member, "WsNotification.body");
+			else
+				throw HaivenJsonRead.Missing("WsNotification.body");
 			if (node.TryGetProperty("data", out member))
-				value.Data = HaivenJsonRead.NullableString(member, "WsNotificationV0.data");
+				value.Data = HaivenJsonRead.NullableString(member, "WsNotification.data");
+			else
+				throw HaivenJsonRead.Missing("WsNotification.data");
 			if (node.TryGetProperty("isRead", out member))
-				value.IsRead = HaivenJsonRead.NullableBoolean(member, "WsNotificationV0.isRead");
+				value.IsRead = HaivenJsonRead.NullableBoolean(member, "WsNotification.isRead");
+			else
+				throw HaivenJsonRead.Missing("WsNotification.isRead");
 			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.NullableString(member, "WsNotificationV0.createdAt");
+				value.CreatedAt = HaivenJsonRead.NullableString(member, "WsNotification.createdAt");
+			else
+				throw HaivenJsonRead.Missing("WsNotification.createdAt");
 			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.NullableString(member, "WsNotificationV0.updatedAt");
+				value.UpdatedAt = HaivenJsonRead.NullableString(member, "WsNotification.updatedAt");
+			else
+				throw HaivenJsonRead.Missing("WsNotification.updatedAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsNotificationV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsNotification value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Id != null)
@@ -3596,53 +5433,85 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("title");
 				writer.WriteString(value.Title);
 			}
+			else
+			{
+				writer.WritePropertyName("title");
+				writer.WriteNull();
+			}
 			if (value.Body != null)
 			{
 				writer.WritePropertyName("body");
 				writer.WriteString(value.Body);
+			}
+			else
+			{
+				writer.WritePropertyName("body");
+				writer.WriteNull();
 			}
 			if (value.Data != null)
 			{
 				writer.WritePropertyName("data");
 				writer.WriteString(value.Data);
 			}
+			else
+			{
+				writer.WritePropertyName("data");
+				writer.WriteNull();
+			}
 			if (value.IsRead != null)
 			{
 				writer.WritePropertyName("isRead");
 				writer.WriteBoolean(value.IsRead.Value);
+			}
+			else
+			{
+				writer.WritePropertyName("isRead");
+				writer.WriteNull();
 			}
 			if (value.CreatedAt != null)
 			{
 				writer.WritePropertyName("createdAt");
 				writer.WriteString(value.CreatedAt);
 			}
+			else
+			{
+				writer.WritePropertyName("createdAt");
+				writer.WriteNull();
+			}
 			if (value.UpdatedAt != null)
 			{
 				writer.WritePropertyName("updatedAt");
 				writer.WriteString(value.UpdatedAt);
 			}
+			else
+			{
+				writer.WritePropertyName("updatedAt");
+				writer.WriteNull();
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsPresenceEventV0Status ReadWsPresenceEventV0Status(IHaivenJsonNode node, string path)
+		internal static WsPresenceEventStatus ReadWsPresenceEventStatus(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsPresenceEventV0Status();
+			var value = new WsPresenceEventStatus();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("emoji", out member))
-				value.Emoji = HaivenJsonRead.String(member, "WsPresenceEventV0Status.emoji");
+				value.Emoji = HaivenJsonRead.String(member, "WsPresenceEventStatus.emoji");
 			else
-				throw HaivenJsonRead.Missing("WsPresenceEventV0Status.emoji");
+				throw HaivenJsonRead.Missing("WsPresenceEventStatus.emoji");
 			if (node.TryGetProperty("text", out member))
-				value.Text = HaivenJsonRead.String(member, "WsPresenceEventV0Status.text");
+				value.Text = HaivenJsonRead.String(member, "WsPresenceEventStatus.text");
 			else
-				throw HaivenJsonRead.Missing("WsPresenceEventV0Status.text");
+				throw HaivenJsonRead.Missing("WsPresenceEventStatus.text");
 			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.NullableString(member, "WsPresenceEventV0Status.expiresAt");
+				value.ExpiresAt = HaivenJsonRead.NullableString(member, "WsPresenceEventStatus.expiresAt");
+			else
+				throw HaivenJsonRead.Missing("WsPresenceEventStatus.expiresAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsPresenceEventV0Status value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsPresenceEventStatus value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Emoji != null)
@@ -3660,24 +5529,31 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("expiresAt");
 				writer.WriteString(value.ExpiresAt);
 			}
+			else
+			{
+				writer.WritePropertyName("expiresAt");
+				writer.WriteNull();
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsPresenceEventV0Availability ReadWsPresenceEventV0Availability(IHaivenJsonNode node, string path)
+		internal static WsPresenceEventAvailability ReadWsPresenceEventAvailability(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsPresenceEventV0Availability();
+			var value = new WsPresenceEventAvailability();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("state", out member))
-				value.State = HaivenJsonRead.String(member, "WsPresenceEventV0Availability.state");
+				value.State = HaivenJsonRead.String(member, "WsPresenceEventAvailability.state");
 			else
-				throw HaivenJsonRead.Missing("WsPresenceEventV0Availability.state");
+				throw HaivenJsonRead.Missing("WsPresenceEventAvailability.state");
 			if (node.TryGetProperty("expiresAt", out member))
-				value.ExpiresAt = HaivenJsonRead.NullableString(member, "WsPresenceEventV0Availability.expiresAt");
+				value.ExpiresAt = HaivenJsonRead.NullableString(member, "WsPresenceEventAvailability.expiresAt");
+			else
+				throw HaivenJsonRead.Missing("WsPresenceEventAvailability.expiresAt");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsPresenceEventV0Availability value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsPresenceEventAvailability value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.State != null)
@@ -3690,30 +5566,35 @@ namespace Haiven.Sdk.Json
 				writer.WritePropertyName("expiresAt");
 				writer.WriteString(value.ExpiresAt);
 			}
+			else
+			{
+				writer.WritePropertyName("expiresAt");
+				writer.WriteNull();
+			}
 			writer.WriteEndObject();
 		}
 
-		internal static WsPresenceEventV0 ReadWsPresenceEventV0(IHaivenJsonNode node, string path)
+		internal static WsPresenceEvent ReadWsPresenceEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsPresenceEventV0();
+			var value = new WsPresenceEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("userId", out member))
-				value.UserId = HaivenJsonRead.String(member, "WsPresenceEventV0.userId");
+				value.UserId = HaivenJsonRead.String(member, "WsPresenceEvent.userId");
 			else
-				throw HaivenJsonRead.Missing("WsPresenceEventV0.userId");
+				throw HaivenJsonRead.Missing("WsPresenceEvent.userId");
 			if (node.TryGetProperty("availability", out member))
-				value.Availability = HaivenJsonRead.OrNull<WsPresenceEventV0Availability>(member, "WsPresenceEventV0.availability", ReadWsPresenceEventV0Availability);
+				value.Availability = HaivenJsonRead.OrNull<WsPresenceEventAvailability>(member, "WsPresenceEvent.availability", ReadWsPresenceEventAvailability);
 			else
-				throw HaivenJsonRead.Missing("WsPresenceEventV0.availability");
+				throw HaivenJsonRead.Missing("WsPresenceEvent.availability");
 			if (node.TryGetProperty("status", out member))
-				value.Status = HaivenJsonRead.OrNull<WsPresenceEventV0Status>(member, "WsPresenceEventV0.status", ReadWsPresenceEventV0Status);
+				value.Status = HaivenJsonRead.OrNull<WsPresenceEventStatus>(member, "WsPresenceEvent.status", ReadWsPresenceEventStatus);
 			else
-				throw HaivenJsonRead.Missing("WsPresenceEventV0.status");
+				throw HaivenJsonRead.Missing("WsPresenceEvent.status");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsPresenceEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsPresenceEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.UserId != null)
@@ -3734,21 +5615,21 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsServerEventV0 ReadWsServerEventV0(IHaivenJsonNode node, string path)
+		internal static WsServerEvent ReadWsServerEvent(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsServerEventV0();
+			var value = new WsServerEvent();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("type", out member))
-				value.Type = HaivenJsonRead.String(member, "WsServerEventV0.type");
+				value.Type = HaivenJsonRead.String(member, "WsServerEvent.type");
 			else
-				throw HaivenJsonRead.Missing("WsServerEventV0.type");
+				throw HaivenJsonRead.Missing("WsServerEvent.type");
 			if (node.TryGetProperty("payload", out member))
 				value.Payload = HaivenJsonRead.Any(member);
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsServerEventV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsServerEvent value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Type != null)
@@ -3764,29 +5645,29 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		internal static WsServerReplyV0 ReadWsServerReplyV0(IHaivenJsonNode node, string path)
+		internal static WsServerReply ReadWsServerReply(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new WsServerReplyV0();
+			var value = new WsServerReply();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("type", out member))
-				value.Type = HaivenJsonRead.String(member, "WsServerReplyV0.type");
+				value.Type = HaivenJsonRead.String(member, "WsServerReply.type");
 			else
-				throw HaivenJsonRead.Missing("WsServerReplyV0.type");
+				throw HaivenJsonRead.Missing("WsServerReply.type");
 			if (node.TryGetProperty("requestId", out member))
-				value.RequestId = HaivenJsonRead.String(member, "WsServerReplyV0.requestId");
+				value.RequestId = HaivenJsonRead.String(member, "WsServerReply.requestId");
 			else
-				throw HaivenJsonRead.Missing("WsServerReplyV0.requestId");
+				throw HaivenJsonRead.Missing("WsServerReply.requestId");
 			if (node.TryGetProperty("success", out member))
-				value.Success = HaivenJsonRead.NullableBoolean(member, "WsServerReplyV0.success");
+				value.Success = HaivenJsonRead.NullableBoolean(member, "WsServerReply.success");
 			if (node.TryGetProperty("payload", out member))
 				value.Payload = HaivenJsonRead.Any(member);
 			if (node.TryGetProperty("error", out member))
-				value.Error = HaivenJsonRead.NullableString(member, "WsServerReplyV0.error");
+				value.Error = HaivenJsonRead.NullableString(member, "WsServerReply.error");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, WsServerReplyV0 value, IHaivenJsonCodec codec)
+		internal static void Write(IHaivenJsonWriter writer, WsServerReply value, IHaivenJsonCodec codec)
 		{
 			writer.WriteStartObject();
 			if (value.Type != null)
@@ -3817,199 +5698,251 @@ namespace Haiven.Sdk.Json
 			writer.WriteEndObject();
 		}
 
-		/// <summary>The <c>ChatActiveChannelV0</c> contract: <c>string</c>.</summary>
-		internal static string ReadChatActiveChannelV0(IHaivenJsonNode node, string path) =>
+		/// <summary>The <c>ChatActiveChannel</c> contract: <c>string</c>.</summary>
+		internal static string ReadChatActiveChannel(IHaivenJsonNode node, string path) =>
 			HaivenJsonRead.String(node, path);
 
-		/// <summary>The <c>NotificationListV0</c> contract: <c>System.Collections.Generic.List&lt;NotificationListV0Item&gt;</c>.</summary>
-		internal static System.Collections.Generic.List<NotificationListV0Item> ReadNotificationListV0(IHaivenJsonNode node, string path) =>
-			HaivenJsonRead.List<NotificationListV0Item>(node, path, ReadNotificationListV0Item);
+		/// <summary>The <c>NotificationList</c> contract: <c>System.Collections.Generic.List&lt;NotificationListItem&gt;</c>.</summary>
+		internal static System.Collections.Generic.List<NotificationListItem> ReadNotificationList(IHaivenJsonNode node, string path) =>
+			HaivenJsonRead.List<NotificationListItem>(node, path, ReadNotificationListItem);
 
-		/// <summary>The <c>WsAuthTokenV0</c> contract: <c>string</c>.</summary>
-		internal static string ReadWsAuthTokenV0(IHaivenJsonNode node, string path) =>
+		/// <summary>The <c>WsAuthToken</c> contract: <c>string</c>.</summary>
+		internal static string ReadWsAuthToken(IHaivenJsonNode node, string path) =>
 			HaivenJsonRead.String(node, path);
 
-		/// <summary>The <c>WsChatActiveChannelRequestV0</c> contract: <c>string</c>.</summary>
-		internal static string ReadWsChatActiveChannelRequestV0(IHaivenJsonNode node, string path) =>
+		/// <summary>The <c>WsChatActiveChannelRequest</c> contract: <c>string</c>.</summary>
+		internal static string ReadWsChatActiveChannelRequest(IHaivenJsonNode node, string path) =>
 			HaivenJsonRead.String(node, path);
 
-		/// <summary>Writes any generated contract record; false for anything else.</summary>
 		internal static bool TryWrite(IHaivenJsonWriter writer, object value, IHaivenJsonCodec codec)
 		{
 			switch (value)
 			{
-				case AccountIdentityLinkFailedV0 v0: Write(writer, v0, codec); return true;
-				case AccountIdentityLinkedV0 v1: Write(writer, v1, codec); return true;
-				case AgegateUpdatedV0 v2: Write(writer, v2, codec); return true;
-				case ChatChannelV0 v3: Write(writer, v3, codec); return true;
-				case ChatCommunityDeletedV0 v4: Write(writer, v4, codec); return true;
-				case ChatCommunityMemberV0User v5: Write(writer, v5, codec); return true;
-				case ChatCommunityMemberV0 v6: Write(writer, v6, codec); return true;
-				case ChatCommunityUpdateV0 v7: Write(writer, v7, codec); return true;
-				case ChatDmV0FriendUser v8: Write(writer, v8, codec); return true;
-				case ChatDmV0Friend v9: Write(writer, v9, codec); return true;
-				case ChatDmV0 v10: Write(writer, v10, codec); return true;
-				case ChatEditRequestV0 v11: Write(writer, v11, codec); return true;
-				case ChatMessageModeratedV0 v12: Write(writer, v12, codec); return true;
-				case ChatMessageSubmissionV0MessageAuthor v13: Write(writer, v13, codec); return true;
-				case ChatMessageSubmissionV0Message v14: Write(writer, v14, codec); return true;
-				case ChatMessageSubmissionV0 v15: Write(writer, v15, codec); return true;
-				case ChatMessageV0Author v16: Write(writer, v16, codec); return true;
-				case ChatMessageV0 v17: Write(writer, v17, codec); return true;
-				case ChatSendRequestV0 v18: Write(writer, v18, codec); return true;
-				case ChatTypingV0 v19: Write(writer, v19, codec); return true;
-				case ContentSafetyInputV1 v20: Write(writer, v20, codec); return true;
-				case EntitlementsUpdatedV0 v21: Write(writer, v21, codec); return true;
-				case FriendRelationshipV0PresenceStatus v22: Write(writer, v22, codec); return true;
-				case FriendRelationshipV0PresenceAvailability v23: Write(writer, v23, codec); return true;
-				case FriendRelationshipV0Presence v24: Write(writer, v24, codec); return true;
-				case FriendRelationshipV0 v25: Write(writer, v25, codec); return true;
-				case FriendRemovedV0 v26: Write(writer, v26, codec); return true;
-				case FriendRequestV0 v27: Write(writer, v27, codec); return true;
-				case LocalSafetyAssessmentV1 v28: Write(writer, v28, codec); return true;
-				case MotdV0 v29: Write(writer, v29, codec); return true;
-				case NotificationDeleteV0 v30: Write(writer, v30, codec); return true;
-				case NotificationGetRequestV0 v31: Write(writer, v31, codec); return true;
-				case NotificationListV0Item v32: Write(writer, v32, codec); return true;
-				case NotificationReadRequestV0 v33: Write(writer, v33, codec); return true;
-				case NotificationUpdateRequestV0 v34: Write(writer, v34, codec); return true;
-				case NotificationV0 v35: Write(writer, v35, codec); return true;
-				case P2pIceServersReplyV0IceServersItem v36: Write(writer, v36, codec); return true;
-				case P2pIceServersReplyV0 v37: Write(writer, v37, codec); return true;
-				case P2pSignalAckEventV0 v38: Write(writer, v38, codec); return true;
-				case P2pSignalAckV0 v39: Write(writer, v39, codec); return true;
-				case P2pSignalReceivedV0 v40: Write(writer, v40, codec); return true;
-				case P2pSignalV0 v41: Write(writer, v41, codec); return true;
-				case PresenceV0Status v42: Write(writer, v42, codec); return true;
-				case PresenceV0Availability v43: Write(writer, v43, codec); return true;
-				case PresenceV0 v44: Write(writer, v44, codec); return true;
-				case SafetyBundleManifestV1 v45: Write(writer, v45, codec); return true;
-				case SessionClosedV0 v46: Write(writer, v46, codec); return true;
-				case SessionMemberJoinedV0 v47: Write(writer, v47, codec); return true;
-				case SessionMemberLeftV0 v48: Write(writer, v48, codec); return true;
-				case SessionPeerConnectedV0 v49: Write(writer, v49, codec); return true;
-				case SessionResumeReplyV0 v50: Write(writer, v50, codec); return true;
-				case SessionResumeRequestV0 v51: Write(writer, v51, codec); return true;
-				case SessionUpdatedV0 v52: Write(writer, v52, codec); return true;
-				case WsAuthExpiredDroppedV0TypesItem v53: Write(writer, v53, codec); return true;
-				case WsAuthExpiredDroppedV0 v54: Write(writer, v54, codec); return true;
-				case WsAuthRequestV0Sdk v55: Write(writer, v55, codec); return true;
-				case WsAuthRequestV0 v56: Write(writer, v56, codec); return true;
-				case WsChatChannelEventV0 v57: Write(writer, v57, codec); return true;
-				case WsChatDmEventV0Friend v58: Write(writer, v58, codec); return true;
-				case WsChatDmEventV0 v59: Write(writer, v59, codec); return true;
-				case WsChatEditRequestV0 v60: Write(writer, v60, codec); return true;
-				case WsChatMemberEventV0 v61: Write(writer, v61, codec); return true;
-				case WsChatMessageEventV0 v62: Write(writer, v62, codec); return true;
-				case WsChatSendRequestV0 v63: Write(writer, v63, codec); return true;
-				case WsChatServerEventV0 v64: Write(writer, v64, codec); return true;
-				case WsChatTypingEventV0 v65: Write(writer, v65, codec); return true;
-				case WsChatTypingRequestV0 v66: Write(writer, v66, codec); return true;
-				case WsClientFrameV0 v67: Write(writer, v67, codec); return true;
-				case WsDroppedFramesV0TypesItem v68: Write(writer, v68, codec); return true;
-				case WsDroppedFramesV0 v69: Write(writer, v69, codec); return true;
-				case WsHandshakeV0Sdk v70: Write(writer, v70, codec); return true;
-				case WsHandshakeV0Contract v71: Write(writer, v71, codec); return true;
-				case WsHandshakeV0 v72: Write(writer, v72, codec); return true;
-				case WsNotificationGetRequestV0 v73: Write(writer, v73, codec); return true;
-				case WsNotificationReadRequestV0 v74: Write(writer, v74, codec); return true;
-				case WsNotificationUpdateRequestV0 v75: Write(writer, v75, codec); return true;
-				case WsNotificationV0 v76: Write(writer, v76, codec); return true;
-				case WsPresenceEventV0Status v77: Write(writer, v77, codec); return true;
-				case WsPresenceEventV0Availability v78: Write(writer, v78, codec); return true;
-				case WsPresenceEventV0 v79: Write(writer, v79, codec); return true;
-				case WsServerEventV0 v80: Write(writer, v80, codec); return true;
-				case WsServerReplyV0 v81: Write(writer, v81, codec); return true;
+				case AccountIdentityLinkFailed v0: Write(writer, v0, codec); return true;
+				case AccountIdentityLinked v1: Write(writer, v1, codec); return true;
+				case AgegateUpdated v2: Write(writer, v2, codec); return true;
+				case ChatChannelRemoved v3: Write(writer, v3, codec); return true;
+				case ChatChannel v4: Write(writer, v4, codec); return true;
+				case ChatCommunityDeleted v5: Write(writer, v5, codec); return true;
+				case ChatCommunityMemberUser v6: Write(writer, v6, codec); return true;
+				case ChatCommunityMember v7: Write(writer, v7, codec); return true;
+				case ChatCommunityUpdate v8: Write(writer, v8, codec); return true;
+				case ChatDmFriendUser v9: Write(writer, v9, codec); return true;
+				case ChatDmFriend v10: Write(writer, v10, codec); return true;
+				case ChatDm v11: Write(writer, v11, codec); return true;
+				case ChatEditRequest v12: Write(writer, v12, codec); return true;
+				case ChatMessageModerated v13: Write(writer, v13, codec); return true;
+				case ChatMessageReactionUser v14: Write(writer, v14, codec); return true;
+				case ChatMessageReactionEmoji v15: Write(writer, v15, codec); return true;
+				case ChatMessageReaction v16: Write(writer, v16, codec); return true;
+				case ChatMessageSubmissionMessageCustomEmojiItem v17: Write(writer, v17, codec); return true;
+				case ChatMessageSubmissionMessageAuthor v18: Write(writer, v18, codec); return true;
+				case ChatMessageSubmissionMessage v19: Write(writer, v19, codec); return true;
+				case ChatMessageSubmission v20: Write(writer, v20, codec); return true;
+				case ChatMessageCustomEmojiItem v21: Write(writer, v21, codec); return true;
+				case ChatMessageAuthor v22: Write(writer, v22, codec); return true;
+				case ChatMessage v23: Write(writer, v23, codec); return true;
+				case ChatSendRequest v24: Write(writer, v24, codec); return true;
+				case ChatTyping v25: Write(writer, v25, codec); return true;
+				case ContentSafetyInput v26: Write(writer, v26, codec); return true;
+				case EntitlementsUpdated v27: Write(writer, v27, codec); return true;
+				case ErrorGuidanceMapItem v28: Write(writer, v28, codec); return true;
+				case ErrorGuidanceRecordsItemTombstone v29: Write(writer, v29, codec); return true;
+				case ErrorGuidanceRecordsItem v30: Write(writer, v30, codec); return true;
+				case ErrorGuidanceCategoriesItem v31: Write(writer, v31, codec); return true;
+				case ErrorGuidance v32: Write(writer, v32, codec); return true;
+				case FriendRelationshipPresenceStatusEmoji v33: Write(writer, v33, codec); return true;
+				case FriendRelationshipPresenceStatus v34: Write(writer, v34, codec); return true;
+				case FriendRelationshipPresenceAvailability v35: Write(writer, v35, codec); return true;
+				case FriendRelationshipPresence v36: Write(writer, v36, codec); return true;
+				case FriendRelationship v37: Write(writer, v37, codec); return true;
+				case FriendRemoved v38: Write(writer, v38, codec); return true;
+				case FriendRequest v39: Write(writer, v39, codec); return true;
+				case LocalSafetyAssessment v40: Write(writer, v40, codec); return true;
+				case Motd v41: Write(writer, v41, codec); return true;
+				case NotificationDelete v42: Write(writer, v42, codec); return true;
+				case NotificationGetRequest v43: Write(writer, v43, codec); return true;
+				case NotificationListItem v44: Write(writer, v44, codec); return true;
+				case NotificationReadRequest v45: Write(writer, v45, codec); return true;
+				case NotificationUpdateRequest v46: Write(writer, v46, codec); return true;
+				case Notification v47: Write(writer, v47, codec); return true;
+				case OfflineEntitlementsSnapshotEntitlementsItem v48: Write(writer, v48, codec); return true;
+				case OfflineEntitlementsSnapshot v49: Write(writer, v49, codec); return true;
+				case OfflineInventorySnapshotItemsItem v50: Write(writer, v50, codec); return true;
+				case OfflineInventorySnapshot v51: Write(writer, v51, codec); return true;
+				case OfflineKeySetKeysItem v52: Write(writer, v52, codec); return true;
+				case OfflineKeySet v53: Write(writer, v53, codec); return true;
+				case P2pIceServersReplyIceServersItem v54: Write(writer, v54, codec); return true;
+				case P2pIceServersReply v55: Write(writer, v55, codec); return true;
+				case P2pSignalAckEvent v56: Write(writer, v56, codec); return true;
+				case P2pSignalAck v57: Write(writer, v57, codec); return true;
+				case P2pSignalReceived v58: Write(writer, v58, codec); return true;
+				case P2pSignal v59: Write(writer, v59, codec); return true;
+				case PresenceStatusEmoji v60: Write(writer, v60, codec); return true;
+				case PresenceStatus v61: Write(writer, v61, codec); return true;
+				case PresenceAvailability v62: Write(writer, v62, codec); return true;
+				case Presence v63: Write(writer, v63, codec); return true;
+				case SafetyBundleManifest v64: Write(writer, v64, codec); return true;
+				case SessionClosed v65: Write(writer, v65, codec); return true;
+				case SessionMemberJoined v66: Write(writer, v66, codec); return true;
+				case SessionMemberLeft v67: Write(writer, v67, codec); return true;
+				case SessionPeerConnected v68: Write(writer, v68, codec); return true;
+				case SessionResumeReply v69: Write(writer, v69, codec); return true;
+				case SessionResumeRequest v70: Write(writer, v70, codec); return true;
+				case SessionUpdated v71: Write(writer, v71, codec); return true;
+				case SetupManifestEnginesItemStepsItem v72: Write(writer, v72, codec); return true;
+				case SetupManifestEnginesItemInstall v73: Write(writer, v73, codec); return true;
+				case SetupManifestEnginesItemConfigFile v74: Write(writer, v74, codec); return true;
+				case SetupManifestEnginesItem v75: Write(writer, v75, codec); return true;
+				case SetupManifestConfigKeysItem v76: Write(writer, v76, codec); return true;
+				case SetupManifestEnvironmentsItem v77: Write(writer, v77, codec); return true;
+				case SetupManifestUrlTemplates v78: Write(writer, v78, codec); return true;
+				case SetupManifest v79: Write(writer, v79, codec); return true;
+				case WsAuthExpiredDroppedTypesItem v80: Write(writer, v80, codec); return true;
+				case WsAuthExpiredDropped v81: Write(writer, v81, codec); return true;
+				case WsAuthRequestSdk v82: Write(writer, v82, codec); return true;
+				case WsAuthRequest v83: Write(writer, v83, codec); return true;
+				case WsChatChannelEvent v84: Write(writer, v84, codec); return true;
+				case WsChatDmEventFriend v85: Write(writer, v85, codec); return true;
+				case WsChatDmEvent v86: Write(writer, v86, codec); return true;
+				case WsChatEditRequest v87: Write(writer, v87, codec); return true;
+				case WsChatMemberEvent v88: Write(writer, v88, codec); return true;
+				case WsChatMessageEvent v89: Write(writer, v89, codec); return true;
+				case WsChatSendRequest v90: Write(writer, v90, codec); return true;
+				case WsChatServerEvent v91: Write(writer, v91, codec); return true;
+				case WsChatTypingEvent v92: Write(writer, v92, codec); return true;
+				case WsChatTypingRequest v93: Write(writer, v93, codec); return true;
+				case WsClientFrame v94: Write(writer, v94, codec); return true;
+				case WsDroppedFramesTypesItem v95: Write(writer, v95, codec); return true;
+				case WsDroppedFrames v96: Write(writer, v96, codec); return true;
+				case WsHandshakeSdk v97: Write(writer, v97, codec); return true;
+				case WsHandshakeContract v98: Write(writer, v98, codec); return true;
+				case WsHandshake v99: Write(writer, v99, codec); return true;
+				case WsNotificationGetRequest v100: Write(writer, v100, codec); return true;
+				case WsNotificationReadRequest v101: Write(writer, v101, codec); return true;
+				case WsNotificationUpdateRequest v102: Write(writer, v102, codec); return true;
+				case WsNotification v103: Write(writer, v103, codec); return true;
+				case WsPresenceEventStatus v104: Write(writer, v104, codec); return true;
+				case WsPresenceEventAvailability v105: Write(writer, v105, codec); return true;
+				case WsPresenceEvent v106: Write(writer, v106, codec); return true;
+				case WsServerEvent v107: Write(writer, v107, codec); return true;
+				case WsServerReply v108: Write(writer, v108, codec); return true;
 				default: return false;
 			}
 		}
 
-		/// <summary>Reads a generated contract type named at run time; false for anything else.</summary>
 		internal static bool TryRead(Type type, IHaivenJsonNode node, out object? value)
 		{
-			if (type == typeof(AccountIdentityLinkFailedV0)) { value = ReadAccountIdentityLinkFailedV0(node, "AccountIdentityLinkFailedV0"); return true; }
-			if (type == typeof(AccountIdentityLinkedV0)) { value = ReadAccountIdentityLinkedV0(node, "AccountIdentityLinkedV0"); return true; }
-			if (type == typeof(AgegateUpdatedV0)) { value = ReadAgegateUpdatedV0(node, "AgegateUpdatedV0"); return true; }
-			if (type == typeof(ChatChannelV0)) { value = ReadChatChannelV0(node, "ChatChannelV0"); return true; }
-			if (type == typeof(ChatCommunityDeletedV0)) { value = ReadChatCommunityDeletedV0(node, "ChatCommunityDeletedV0"); return true; }
-			if (type == typeof(ChatCommunityMemberV0User)) { value = ReadChatCommunityMemberV0User(node, "ChatCommunityMemberV0User"); return true; }
-			if (type == typeof(ChatCommunityMemberV0)) { value = ReadChatCommunityMemberV0(node, "ChatCommunityMemberV0"); return true; }
-			if (type == typeof(ChatCommunityUpdateV0)) { value = ReadChatCommunityUpdateV0(node, "ChatCommunityUpdateV0"); return true; }
-			if (type == typeof(ChatDmV0FriendUser)) { value = ReadChatDmV0FriendUser(node, "ChatDmV0FriendUser"); return true; }
-			if (type == typeof(ChatDmV0Friend)) { value = ReadChatDmV0Friend(node, "ChatDmV0Friend"); return true; }
-			if (type == typeof(ChatDmV0)) { value = ReadChatDmV0(node, "ChatDmV0"); return true; }
-			if (type == typeof(ChatEditRequestV0)) { value = ReadChatEditRequestV0(node, "ChatEditRequestV0"); return true; }
-			if (type == typeof(ChatMessageModeratedV0)) { value = ReadChatMessageModeratedV0(node, "ChatMessageModeratedV0"); return true; }
-			if (type == typeof(ChatMessageSubmissionV0MessageAuthor)) { value = ReadChatMessageSubmissionV0MessageAuthor(node, "ChatMessageSubmissionV0MessageAuthor"); return true; }
-			if (type == typeof(ChatMessageSubmissionV0Message)) { value = ReadChatMessageSubmissionV0Message(node, "ChatMessageSubmissionV0Message"); return true; }
-			if (type == typeof(ChatMessageSubmissionV0)) { value = ReadChatMessageSubmissionV0(node, "ChatMessageSubmissionV0"); return true; }
-			if (type == typeof(ChatMessageV0Author)) { value = ReadChatMessageV0Author(node, "ChatMessageV0Author"); return true; }
-			if (type == typeof(ChatMessageV0)) { value = ReadChatMessageV0(node, "ChatMessageV0"); return true; }
-			if (type == typeof(ChatSendRequestV0)) { value = ReadChatSendRequestV0(node, "ChatSendRequestV0"); return true; }
-			if (type == typeof(ChatTypingV0)) { value = ReadChatTypingV0(node, "ChatTypingV0"); return true; }
-			if (type == typeof(ContentSafetyInputV1)) { value = ReadContentSafetyInputV1(node, "ContentSafetyInputV1"); return true; }
-			if (type == typeof(EntitlementsUpdatedV0)) { value = ReadEntitlementsUpdatedV0(node, "EntitlementsUpdatedV0"); return true; }
-			if (type == typeof(FriendRelationshipV0PresenceStatus)) { value = ReadFriendRelationshipV0PresenceStatus(node, "FriendRelationshipV0PresenceStatus"); return true; }
-			if (type == typeof(FriendRelationshipV0PresenceAvailability)) { value = ReadFriendRelationshipV0PresenceAvailability(node, "FriendRelationshipV0PresenceAvailability"); return true; }
-			if (type == typeof(FriendRelationshipV0Presence)) { value = ReadFriendRelationshipV0Presence(node, "FriendRelationshipV0Presence"); return true; }
-			if (type == typeof(FriendRelationshipV0)) { value = ReadFriendRelationshipV0(node, "FriendRelationshipV0"); return true; }
-			if (type == typeof(FriendRemovedV0)) { value = ReadFriendRemovedV0(node, "FriendRemovedV0"); return true; }
-			if (type == typeof(FriendRequestV0)) { value = ReadFriendRequestV0(node, "FriendRequestV0"); return true; }
-			if (type == typeof(LocalSafetyAssessmentV1)) { value = ReadLocalSafetyAssessmentV1(node, "LocalSafetyAssessmentV1"); return true; }
-			if (type == typeof(MotdV0)) { value = ReadMotdV0(node, "MotdV0"); return true; }
-			if (type == typeof(NotificationDeleteV0)) { value = ReadNotificationDeleteV0(node, "NotificationDeleteV0"); return true; }
-			if (type == typeof(NotificationGetRequestV0)) { value = ReadNotificationGetRequestV0(node, "NotificationGetRequestV0"); return true; }
-			if (type == typeof(NotificationListV0Item)) { value = ReadNotificationListV0Item(node, "NotificationListV0Item"); return true; }
-			if (type == typeof(NotificationReadRequestV0)) { value = ReadNotificationReadRequestV0(node, "NotificationReadRequestV0"); return true; }
-			if (type == typeof(NotificationUpdateRequestV0)) { value = ReadNotificationUpdateRequestV0(node, "NotificationUpdateRequestV0"); return true; }
-			if (type == typeof(NotificationV0)) { value = ReadNotificationV0(node, "NotificationV0"); return true; }
-			if (type == typeof(P2pIceServersReplyV0IceServersItem)) { value = ReadP2pIceServersReplyV0IceServersItem(node, "P2pIceServersReplyV0IceServersItem"); return true; }
-			if (type == typeof(P2pIceServersReplyV0)) { value = ReadP2pIceServersReplyV0(node, "P2pIceServersReplyV0"); return true; }
-			if (type == typeof(P2pSignalAckEventV0)) { value = ReadP2pSignalAckEventV0(node, "P2pSignalAckEventV0"); return true; }
-			if (type == typeof(P2pSignalAckV0)) { value = ReadP2pSignalAckV0(node, "P2pSignalAckV0"); return true; }
-			if (type == typeof(P2pSignalReceivedV0)) { value = ReadP2pSignalReceivedV0(node, "P2pSignalReceivedV0"); return true; }
-			if (type == typeof(P2pSignalV0)) { value = ReadP2pSignalV0(node, "P2pSignalV0"); return true; }
-			if (type == typeof(PresenceV0Status)) { value = ReadPresenceV0Status(node, "PresenceV0Status"); return true; }
-			if (type == typeof(PresenceV0Availability)) { value = ReadPresenceV0Availability(node, "PresenceV0Availability"); return true; }
-			if (type == typeof(PresenceV0)) { value = ReadPresenceV0(node, "PresenceV0"); return true; }
-			if (type == typeof(SafetyBundleManifestV1)) { value = ReadSafetyBundleManifestV1(node, "SafetyBundleManifestV1"); return true; }
-			if (type == typeof(SessionClosedV0)) { value = ReadSessionClosedV0(node, "SessionClosedV0"); return true; }
-			if (type == typeof(SessionMemberJoinedV0)) { value = ReadSessionMemberJoinedV0(node, "SessionMemberJoinedV0"); return true; }
-			if (type == typeof(SessionMemberLeftV0)) { value = ReadSessionMemberLeftV0(node, "SessionMemberLeftV0"); return true; }
-			if (type == typeof(SessionPeerConnectedV0)) { value = ReadSessionPeerConnectedV0(node, "SessionPeerConnectedV0"); return true; }
-			if (type == typeof(SessionResumeReplyV0)) { value = ReadSessionResumeReplyV0(node, "SessionResumeReplyV0"); return true; }
-			if (type == typeof(SessionResumeRequestV0)) { value = ReadSessionResumeRequestV0(node, "SessionResumeRequestV0"); return true; }
-			if (type == typeof(SessionUpdatedV0)) { value = ReadSessionUpdatedV0(node, "SessionUpdatedV0"); return true; }
-			if (type == typeof(WsAuthExpiredDroppedV0TypesItem)) { value = ReadWsAuthExpiredDroppedV0TypesItem(node, "WsAuthExpiredDroppedV0TypesItem"); return true; }
-			if (type == typeof(WsAuthExpiredDroppedV0)) { value = ReadWsAuthExpiredDroppedV0(node, "WsAuthExpiredDroppedV0"); return true; }
-			if (type == typeof(WsAuthRequestV0Sdk)) { value = ReadWsAuthRequestV0Sdk(node, "WsAuthRequestV0Sdk"); return true; }
-			if (type == typeof(WsAuthRequestV0)) { value = ReadWsAuthRequestV0(node, "WsAuthRequestV0"); return true; }
-			if (type == typeof(WsChatChannelEventV0)) { value = ReadWsChatChannelEventV0(node, "WsChatChannelEventV0"); return true; }
-			if (type == typeof(WsChatDmEventV0Friend)) { value = ReadWsChatDmEventV0Friend(node, "WsChatDmEventV0Friend"); return true; }
-			if (type == typeof(WsChatDmEventV0)) { value = ReadWsChatDmEventV0(node, "WsChatDmEventV0"); return true; }
-			if (type == typeof(WsChatEditRequestV0)) { value = ReadWsChatEditRequestV0(node, "WsChatEditRequestV0"); return true; }
-			if (type == typeof(WsChatMemberEventV0)) { value = ReadWsChatMemberEventV0(node, "WsChatMemberEventV0"); return true; }
-			if (type == typeof(WsChatMessageEventV0)) { value = ReadWsChatMessageEventV0(node, "WsChatMessageEventV0"); return true; }
-			if (type == typeof(WsChatSendRequestV0)) { value = ReadWsChatSendRequestV0(node, "WsChatSendRequestV0"); return true; }
-			if (type == typeof(WsChatServerEventV0)) { value = ReadWsChatServerEventV0(node, "WsChatServerEventV0"); return true; }
-			if (type == typeof(WsChatTypingEventV0)) { value = ReadWsChatTypingEventV0(node, "WsChatTypingEventV0"); return true; }
-			if (type == typeof(WsChatTypingRequestV0)) { value = ReadWsChatTypingRequestV0(node, "WsChatTypingRequestV0"); return true; }
-			if (type == typeof(WsClientFrameV0)) { value = ReadWsClientFrameV0(node, "WsClientFrameV0"); return true; }
-			if (type == typeof(WsDroppedFramesV0TypesItem)) { value = ReadWsDroppedFramesV0TypesItem(node, "WsDroppedFramesV0TypesItem"); return true; }
-			if (type == typeof(WsDroppedFramesV0)) { value = ReadWsDroppedFramesV0(node, "WsDroppedFramesV0"); return true; }
-			if (type == typeof(WsHandshakeV0Sdk)) { value = ReadWsHandshakeV0Sdk(node, "WsHandshakeV0Sdk"); return true; }
-			if (type == typeof(WsHandshakeV0Contract)) { value = ReadWsHandshakeV0Contract(node, "WsHandshakeV0Contract"); return true; }
-			if (type == typeof(WsHandshakeV0)) { value = ReadWsHandshakeV0(node, "WsHandshakeV0"); return true; }
-			if (type == typeof(WsNotificationGetRequestV0)) { value = ReadWsNotificationGetRequestV0(node, "WsNotificationGetRequestV0"); return true; }
-			if (type == typeof(WsNotificationReadRequestV0)) { value = ReadWsNotificationReadRequestV0(node, "WsNotificationReadRequestV0"); return true; }
-			if (type == typeof(WsNotificationUpdateRequestV0)) { value = ReadWsNotificationUpdateRequestV0(node, "WsNotificationUpdateRequestV0"); return true; }
-			if (type == typeof(WsNotificationV0)) { value = ReadWsNotificationV0(node, "WsNotificationV0"); return true; }
-			if (type == typeof(WsPresenceEventV0Status)) { value = ReadWsPresenceEventV0Status(node, "WsPresenceEventV0Status"); return true; }
-			if (type == typeof(WsPresenceEventV0Availability)) { value = ReadWsPresenceEventV0Availability(node, "WsPresenceEventV0Availability"); return true; }
-			if (type == typeof(WsPresenceEventV0)) { value = ReadWsPresenceEventV0(node, "WsPresenceEventV0"); return true; }
-			if (type == typeof(WsServerEventV0)) { value = ReadWsServerEventV0(node, "WsServerEventV0"); return true; }
-			if (type == typeof(WsServerReplyV0)) { value = ReadWsServerReplyV0(node, "WsServerReplyV0"); return true; }
-			if (type == typeof(System.Collections.Generic.List<NotificationListV0Item>)) { value = ReadNotificationListV0(node, "NotificationListV0"); return true; }
+			if (type == typeof(AccountIdentityLinkFailed)) { value = ReadAccountIdentityLinkFailed(node, "AccountIdentityLinkFailed"); return true; }
+			if (type == typeof(AccountIdentityLinked)) { value = ReadAccountIdentityLinked(node, "AccountIdentityLinked"); return true; }
+			if (type == typeof(AgegateUpdated)) { value = ReadAgegateUpdated(node, "AgegateUpdated"); return true; }
+			if (type == typeof(ChatChannelRemoved)) { value = ReadChatChannelRemoved(node, "ChatChannelRemoved"); return true; }
+			if (type == typeof(ChatChannel)) { value = ReadChatChannel(node, "ChatChannel"); return true; }
+			if (type == typeof(ChatCommunityDeleted)) { value = ReadChatCommunityDeleted(node, "ChatCommunityDeleted"); return true; }
+			if (type == typeof(ChatCommunityMemberUser)) { value = ReadChatCommunityMemberUser(node, "ChatCommunityMemberUser"); return true; }
+			if (type == typeof(ChatCommunityMember)) { value = ReadChatCommunityMember(node, "ChatCommunityMember"); return true; }
+			if (type == typeof(ChatCommunityUpdate)) { value = ReadChatCommunityUpdate(node, "ChatCommunityUpdate"); return true; }
+			if (type == typeof(ChatDmFriendUser)) { value = ReadChatDmFriendUser(node, "ChatDmFriendUser"); return true; }
+			if (type == typeof(ChatDmFriend)) { value = ReadChatDmFriend(node, "ChatDmFriend"); return true; }
+			if (type == typeof(ChatDm)) { value = ReadChatDm(node, "ChatDm"); return true; }
+			if (type == typeof(ChatEditRequest)) { value = ReadChatEditRequest(node, "ChatEditRequest"); return true; }
+			if (type == typeof(ChatMessageModerated)) { value = ReadChatMessageModerated(node, "ChatMessageModerated"); return true; }
+			if (type == typeof(ChatMessageReactionUser)) { value = ReadChatMessageReactionUser(node, "ChatMessageReactionUser"); return true; }
+			if (type == typeof(ChatMessageReactionEmoji)) { value = ReadChatMessageReactionEmoji(node, "ChatMessageReactionEmoji"); return true; }
+			if (type == typeof(ChatMessageReaction)) { value = ReadChatMessageReaction(node, "ChatMessageReaction"); return true; }
+			if (type == typeof(ChatMessageSubmissionMessageCustomEmojiItem)) { value = ReadChatMessageSubmissionMessageCustomEmojiItem(node, "ChatMessageSubmissionMessageCustomEmojiItem"); return true; }
+			if (type == typeof(ChatMessageSubmissionMessageAuthor)) { value = ReadChatMessageSubmissionMessageAuthor(node, "ChatMessageSubmissionMessageAuthor"); return true; }
+			if (type == typeof(ChatMessageSubmissionMessage)) { value = ReadChatMessageSubmissionMessage(node, "ChatMessageSubmissionMessage"); return true; }
+			if (type == typeof(ChatMessageSubmission)) { value = ReadChatMessageSubmission(node, "ChatMessageSubmission"); return true; }
+			if (type == typeof(ChatMessageCustomEmojiItem)) { value = ReadChatMessageCustomEmojiItem(node, "ChatMessageCustomEmojiItem"); return true; }
+			if (type == typeof(ChatMessageAuthor)) { value = ReadChatMessageAuthor(node, "ChatMessageAuthor"); return true; }
+			if (type == typeof(ChatMessage)) { value = ReadChatMessage(node, "ChatMessage"); return true; }
+			if (type == typeof(ChatSendRequest)) { value = ReadChatSendRequest(node, "ChatSendRequest"); return true; }
+			if (type == typeof(ChatTyping)) { value = ReadChatTyping(node, "ChatTyping"); return true; }
+			if (type == typeof(ContentSafetyInput)) { value = ReadContentSafetyInput(node, "ContentSafetyInput"); return true; }
+			if (type == typeof(EntitlementsUpdated)) { value = ReadEntitlementsUpdated(node, "EntitlementsUpdated"); return true; }
+			if (type == typeof(ErrorGuidanceMapItem)) { value = ReadErrorGuidanceMapItem(node, "ErrorGuidanceMapItem"); return true; }
+			if (type == typeof(ErrorGuidanceRecordsItemTombstone)) { value = ReadErrorGuidanceRecordsItemTombstone(node, "ErrorGuidanceRecordsItemTombstone"); return true; }
+			if (type == typeof(ErrorGuidanceRecordsItem)) { value = ReadErrorGuidanceRecordsItem(node, "ErrorGuidanceRecordsItem"); return true; }
+			if (type == typeof(ErrorGuidanceCategoriesItem)) { value = ReadErrorGuidanceCategoriesItem(node, "ErrorGuidanceCategoriesItem"); return true; }
+			if (type == typeof(ErrorGuidance)) { value = ReadErrorGuidance(node, "ErrorGuidance"); return true; }
+			if (type == typeof(FriendRelationshipPresenceStatusEmoji)) { value = ReadFriendRelationshipPresenceStatusEmoji(node, "FriendRelationshipPresenceStatusEmoji"); return true; }
+			if (type == typeof(FriendRelationshipPresenceStatus)) { value = ReadFriendRelationshipPresenceStatus(node, "FriendRelationshipPresenceStatus"); return true; }
+			if (type == typeof(FriendRelationshipPresenceAvailability)) { value = ReadFriendRelationshipPresenceAvailability(node, "FriendRelationshipPresenceAvailability"); return true; }
+			if (type == typeof(FriendRelationshipPresence)) { value = ReadFriendRelationshipPresence(node, "FriendRelationshipPresence"); return true; }
+			if (type == typeof(FriendRelationship)) { value = ReadFriendRelationship(node, "FriendRelationship"); return true; }
+			if (type == typeof(FriendRemoved)) { value = ReadFriendRemoved(node, "FriendRemoved"); return true; }
+			if (type == typeof(FriendRequest)) { value = ReadFriendRequest(node, "FriendRequest"); return true; }
+			if (type == typeof(LocalSafetyAssessment)) { value = ReadLocalSafetyAssessment(node, "LocalSafetyAssessment"); return true; }
+			if (type == typeof(Motd)) { value = ReadMotd(node, "Motd"); return true; }
+			if (type == typeof(NotificationDelete)) { value = ReadNotificationDelete(node, "NotificationDelete"); return true; }
+			if (type == typeof(NotificationGetRequest)) { value = ReadNotificationGetRequest(node, "NotificationGetRequest"); return true; }
+			if (type == typeof(NotificationListItem)) { value = ReadNotificationListItem(node, "NotificationListItem"); return true; }
+			if (type == typeof(NotificationReadRequest)) { value = ReadNotificationReadRequest(node, "NotificationReadRequest"); return true; }
+			if (type == typeof(NotificationUpdateRequest)) { value = ReadNotificationUpdateRequest(node, "NotificationUpdateRequest"); return true; }
+			if (type == typeof(Notification)) { value = ReadNotification(node, "Notification"); return true; }
+			if (type == typeof(OfflineEntitlementsSnapshotEntitlementsItem)) { value = ReadOfflineEntitlementsSnapshotEntitlementsItem(node, "OfflineEntitlementsSnapshotEntitlementsItem"); return true; }
+			if (type == typeof(OfflineEntitlementsSnapshot)) { value = ReadOfflineEntitlementsSnapshot(node, "OfflineEntitlementsSnapshot"); return true; }
+			if (type == typeof(OfflineInventorySnapshotItemsItem)) { value = ReadOfflineInventorySnapshotItemsItem(node, "OfflineInventorySnapshotItemsItem"); return true; }
+			if (type == typeof(OfflineInventorySnapshot)) { value = ReadOfflineInventorySnapshot(node, "OfflineInventorySnapshot"); return true; }
+			if (type == typeof(OfflineKeySetKeysItem)) { value = ReadOfflineKeySetKeysItem(node, "OfflineKeySetKeysItem"); return true; }
+			if (type == typeof(OfflineKeySet)) { value = ReadOfflineKeySet(node, "OfflineKeySet"); return true; }
+			if (type == typeof(P2pIceServersReplyIceServersItem)) { value = ReadP2pIceServersReplyIceServersItem(node, "P2pIceServersReplyIceServersItem"); return true; }
+			if (type == typeof(P2pIceServersReply)) { value = ReadP2pIceServersReply(node, "P2pIceServersReply"); return true; }
+			if (type == typeof(P2pSignalAckEvent)) { value = ReadP2pSignalAckEvent(node, "P2pSignalAckEvent"); return true; }
+			if (type == typeof(P2pSignalAck)) { value = ReadP2pSignalAck(node, "P2pSignalAck"); return true; }
+			if (type == typeof(P2pSignalReceived)) { value = ReadP2pSignalReceived(node, "P2pSignalReceived"); return true; }
+			if (type == typeof(P2pSignal)) { value = ReadP2pSignal(node, "P2pSignal"); return true; }
+			if (type == typeof(PresenceStatusEmoji)) { value = ReadPresenceStatusEmoji(node, "PresenceStatusEmoji"); return true; }
+			if (type == typeof(PresenceStatus)) { value = ReadPresenceStatus(node, "PresenceStatus"); return true; }
+			if (type == typeof(PresenceAvailability)) { value = ReadPresenceAvailability(node, "PresenceAvailability"); return true; }
+			if (type == typeof(Presence)) { value = ReadPresence(node, "Presence"); return true; }
+			if (type == typeof(SafetyBundleManifest)) { value = ReadSafetyBundleManifest(node, "SafetyBundleManifest"); return true; }
+			if (type == typeof(SessionClosed)) { value = ReadSessionClosed(node, "SessionClosed"); return true; }
+			if (type == typeof(SessionMemberJoined)) { value = ReadSessionMemberJoined(node, "SessionMemberJoined"); return true; }
+			if (type == typeof(SessionMemberLeft)) { value = ReadSessionMemberLeft(node, "SessionMemberLeft"); return true; }
+			if (type == typeof(SessionPeerConnected)) { value = ReadSessionPeerConnected(node, "SessionPeerConnected"); return true; }
+			if (type == typeof(SessionResumeReply)) { value = ReadSessionResumeReply(node, "SessionResumeReply"); return true; }
+			if (type == typeof(SessionResumeRequest)) { value = ReadSessionResumeRequest(node, "SessionResumeRequest"); return true; }
+			if (type == typeof(SessionUpdated)) { value = ReadSessionUpdated(node, "SessionUpdated"); return true; }
+			if (type == typeof(SetupManifestEnginesItemStepsItem)) { value = ReadSetupManifestEnginesItemStepsItem(node, "SetupManifestEnginesItemStepsItem"); return true; }
+			if (type == typeof(SetupManifestEnginesItemInstall)) { value = ReadSetupManifestEnginesItemInstall(node, "SetupManifestEnginesItemInstall"); return true; }
+			if (type == typeof(SetupManifestEnginesItemConfigFile)) { value = ReadSetupManifestEnginesItemConfigFile(node, "SetupManifestEnginesItemConfigFile"); return true; }
+			if (type == typeof(SetupManifestEnginesItem)) { value = ReadSetupManifestEnginesItem(node, "SetupManifestEnginesItem"); return true; }
+			if (type == typeof(SetupManifestConfigKeysItem)) { value = ReadSetupManifestConfigKeysItem(node, "SetupManifestConfigKeysItem"); return true; }
+			if (type == typeof(SetupManifestEnvironmentsItem)) { value = ReadSetupManifestEnvironmentsItem(node, "SetupManifestEnvironmentsItem"); return true; }
+			if (type == typeof(SetupManifestUrlTemplates)) { value = ReadSetupManifestUrlTemplates(node, "SetupManifestUrlTemplates"); return true; }
+			if (type == typeof(SetupManifest)) { value = ReadSetupManifest(node, "SetupManifest"); return true; }
+			if (type == typeof(WsAuthExpiredDroppedTypesItem)) { value = ReadWsAuthExpiredDroppedTypesItem(node, "WsAuthExpiredDroppedTypesItem"); return true; }
+			if (type == typeof(WsAuthExpiredDropped)) { value = ReadWsAuthExpiredDropped(node, "WsAuthExpiredDropped"); return true; }
+			if (type == typeof(WsAuthRequestSdk)) { value = ReadWsAuthRequestSdk(node, "WsAuthRequestSdk"); return true; }
+			if (type == typeof(WsAuthRequest)) { value = ReadWsAuthRequest(node, "WsAuthRequest"); return true; }
+			if (type == typeof(WsChatChannelEvent)) { value = ReadWsChatChannelEvent(node, "WsChatChannelEvent"); return true; }
+			if (type == typeof(WsChatDmEventFriend)) { value = ReadWsChatDmEventFriend(node, "WsChatDmEventFriend"); return true; }
+			if (type == typeof(WsChatDmEvent)) { value = ReadWsChatDmEvent(node, "WsChatDmEvent"); return true; }
+			if (type == typeof(WsChatEditRequest)) { value = ReadWsChatEditRequest(node, "WsChatEditRequest"); return true; }
+			if (type == typeof(WsChatMemberEvent)) { value = ReadWsChatMemberEvent(node, "WsChatMemberEvent"); return true; }
+			if (type == typeof(WsChatMessageEvent)) { value = ReadWsChatMessageEvent(node, "WsChatMessageEvent"); return true; }
+			if (type == typeof(WsChatSendRequest)) { value = ReadWsChatSendRequest(node, "WsChatSendRequest"); return true; }
+			if (type == typeof(WsChatServerEvent)) { value = ReadWsChatServerEvent(node, "WsChatServerEvent"); return true; }
+			if (type == typeof(WsChatTypingEvent)) { value = ReadWsChatTypingEvent(node, "WsChatTypingEvent"); return true; }
+			if (type == typeof(WsChatTypingRequest)) { value = ReadWsChatTypingRequest(node, "WsChatTypingRequest"); return true; }
+			if (type == typeof(WsClientFrame)) { value = ReadWsClientFrame(node, "WsClientFrame"); return true; }
+			if (type == typeof(WsDroppedFramesTypesItem)) { value = ReadWsDroppedFramesTypesItem(node, "WsDroppedFramesTypesItem"); return true; }
+			if (type == typeof(WsDroppedFrames)) { value = ReadWsDroppedFrames(node, "WsDroppedFrames"); return true; }
+			if (type == typeof(WsHandshakeSdk)) { value = ReadWsHandshakeSdk(node, "WsHandshakeSdk"); return true; }
+			if (type == typeof(WsHandshakeContract)) { value = ReadWsHandshakeContract(node, "WsHandshakeContract"); return true; }
+			if (type == typeof(WsHandshake)) { value = ReadWsHandshake(node, "WsHandshake"); return true; }
+			if (type == typeof(WsNotificationGetRequest)) { value = ReadWsNotificationGetRequest(node, "WsNotificationGetRequest"); return true; }
+			if (type == typeof(WsNotificationReadRequest)) { value = ReadWsNotificationReadRequest(node, "WsNotificationReadRequest"); return true; }
+			if (type == typeof(WsNotificationUpdateRequest)) { value = ReadWsNotificationUpdateRequest(node, "WsNotificationUpdateRequest"); return true; }
+			if (type == typeof(WsNotification)) { value = ReadWsNotification(node, "WsNotification"); return true; }
+			if (type == typeof(WsPresenceEventStatus)) { value = ReadWsPresenceEventStatus(node, "WsPresenceEventStatus"); return true; }
+			if (type == typeof(WsPresenceEventAvailability)) { value = ReadWsPresenceEventAvailability(node, "WsPresenceEventAvailability"); return true; }
+			if (type == typeof(WsPresenceEvent)) { value = ReadWsPresenceEvent(node, "WsPresenceEvent"); return true; }
+			if (type == typeof(WsServerEvent)) { value = ReadWsServerEvent(node, "WsServerEvent"); return true; }
+			if (type == typeof(WsServerReply)) { value = ReadWsServerReply(node, "WsServerReply"); return true; }
+			if (type == typeof(System.Collections.Generic.List<NotificationListItem>)) { value = ReadNotificationList(node, "NotificationList"); return true; }
 			value = null;
 			return false;
 		}

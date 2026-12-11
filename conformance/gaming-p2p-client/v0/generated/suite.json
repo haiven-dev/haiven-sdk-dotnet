@@ -37,14 +37,12 @@
         {
           "call": "join",
           "do": "call",
+          "joinCode": "ABC123",
           "sessionId": "s-1"
         },
         {
-          "do": "expectEvent",
-          "event": "refused",
-          "fields": {
-            "error": "invalid_state"
-          }
+          "do": "expectState",
+          "state": "admitting"
         },
         {
           "do": "expectQuiet"
@@ -71,12 +69,6 @@
           }
         },
         {
-          "call": "join",
-          "do": "call",
-          "joinCode": "ABC123",
-          "sessionId": "s-1"
-        },
-        {
           "do": "expectRest",
           "fields": {
             "admissionId": {
@@ -89,16 +81,66 @@
             }
           },
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "do": "expectState",
           "state": "admitting"
         }
       ],
-      "title": "A join before auth.success is refused without a request, and the join after it binds to the connection id with a fresh admission and resume token",
+      "title": "A join before auth.success waits for it without a request, then binds to the connection id with a fresh admission and resume token",
       "waivers": {},
       "why": "The server binds a participation only to the socket named by connectionId, which the controller learns from auth.success."
+    },
+    {
+      "id": "a-socket-that-closes-while-authenticating-refuses-the-waiting-join",
+      "requirements": [
+        "SDK-P2P-1"
+      ],
+      "steps": [
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "do": "expectState",
+          "state": "admitting"
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectEvent",
+          "event": "refused",
+          "fields": {
+            "error": "invalid_state"
+          }
+        },
+        {
+          "do": "expectState",
+          "state": "idle"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A join waiting for auth.success is refused without a request when the socket closes first",
+      "waivers": {},
+      "why": "A closed socket never authenticates, so the waiting call fails at once instead of running out its wait."
     },
     {
       "id": "a-lost-join-reply-is-repeated-with-the-same-admission",
@@ -150,7 +192,7 @@
           },
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "do": "serveRest",
@@ -184,7 +226,7 @@
             }
           },
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -287,7 +329,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -436,7 +478,7 @@
             "maxMembers": 4
           },
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -452,7 +494,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -589,7 +631,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "do": "expectQuiet"
@@ -645,7 +687,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -809,7 +851,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -938,7 +980,7 @@
           },
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -1117,7 +1159,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -1299,7 +1341,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -1315,7 +1357,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -1369,7 +1411,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -1445,7 +1487,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -1634,7 +1676,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -1817,7 +1859,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -1833,7 +1875,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -1984,7 +2026,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -2000,7 +2042,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -2200,7 +2242,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -2216,7 +2258,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -2395,7 +2437,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -2549,7 +2591,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -2565,7 +2607,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -2651,7 +2693,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -2744,7 +2786,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -2760,7 +2802,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -2904,7 +2946,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -3042,7 +3084,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -3172,7 +3214,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -3275,7 +3317,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -3428,7 +3470,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -3594,7 +3636,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -3755,7 +3797,7 @@
             "maxMembers": 4
           },
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -3771,7 +3813,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -3946,7 +3988,7 @@
             "maxMembers": 4
           },
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -3962,7 +4004,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -5823,7 +5865,7 @@
             "maxMembers": 4
           },
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -5839,7 +5881,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -6029,7 +6071,7 @@
             "maxMembers": 4
           },
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -6045,7 +6087,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -6221,7 +6263,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions"
+          "path": "/games/100427/sessions"
         },
         {
           "body": {
@@ -6238,7 +6280,7 @@
         {
           "do": "expectRest",
           "method": "GET",
-          "path": "/games/7/sessions/s-1"
+          "path": "/games/100427/sessions/s-1"
         },
         {
           "body": {
@@ -6481,7 +6523,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -6634,7 +6676,7 @@
           },
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -6833,7 +6875,7 @@
           },
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -7072,7 +7114,7 @@
         {
           "do": "expectRest",
           "method": "POST",
-          "path": "/games/7/sessions/s-1/members"
+          "path": "/games/100427/sessions/s-1/members"
         },
         {
           "body": {
@@ -7172,7 +7214,7 @@
   "steps": {
     "advance": "The controller's clock moves forward by `seconds`.",
     "attach": "A new game socket is attached to the controller as its current socket. It is not open yet.",
-    "call": "The game calls the controller: `create` with `maxMembers`, `join` with `sessionId` and an optional `joinCode`, `leave`, `listen` or `connect` to start the peer controller (with `deferDescription` to hold description operations), `peerOpen`, which is the peer transport reporting the data channels to `userId` open, `openChat` to open session chat on the current socket for the current admission, which marks its channel open with `chat.channel.active`, or `sendChat` with `content` and `sendTyping` to send through that session chat. A create or join ends later with an `admitted` or `refused` event.",
+    "call": "The game calls the controller: `create` with `maxMembers`, `join` with `sessionId` and an optional `joinCode` (on a socket still authenticating, both wait for auth.success, up to 30 seconds), `leave`, `listen` or `connect` to start the peer controller (with `deferDescription` to hold description operations), `peerOpen`, which is the peer transport reporting the data channels to `userId` open, `openChat` to open session chat on the current socket for the current admission, which marks its channel open with `chat.channel.active`, or `sendChat` with `content` and `sendTyping` to send through that session chat. A create or join ends later with an `admitted` or `refused` event.",
     "close": "The server closes the current socket with the WebSocket close `code` and `reason`.",
     "dispose": "The game disposes the current socket's session without closing the socket, so the session raises no close.",
     "expectChat": "The next event session chat handed the game is `event`: message, updated, deleted or typing, with `fields` read from its payload when given.",

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <LangVersion>9.0</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -8,11 +9,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Haiven.Sdk/*.cs" />
-    <Compile Include="../../../codegen/emitted-contracts/*.cs" Link="Contracts/%(Filename)%(Extension)" Condition="!Exists('../codegen/emitted')" />
+    <Compile Include="../../../codegen/emitted-contracts/**/*.cs" Link="Contracts/%(RecursiveDir)%(Filename)%(Extension)" Condition="!Exists('../codegen/emitted')" />
     <Compile Include="../../../codegen/emitted/*.cs" Link="Vocabulary/%(Filename)%(Extension)" Condition="!Exists('../codegen/emitted')" />
     <!-- The promoted haiven-sdk-dotnet repository carries the same generated
          files at its root, one level up. -->
-    <Compile Include="../codegen/emitted-contracts/*.cs" Link="Contracts/%(Filename)%(Extension)" Condition="Exists('../codegen/emitted')" />
+    <Compile Include="../codegen/emitted-contracts/**/*.cs" Link="Contracts/%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('../codegen/emitted')" />
     <Compile Include="../codegen/emitted/*.cs" Link="Vocabulary/%(Filename)%(Extension)" Condition="Exists('../codegen/emitted')" />
   </ItemGroup>
 </Project>

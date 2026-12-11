@@ -14,16 +14,18 @@ namespace Haiven.Sdk
         public const string Founder = "founder";
 
         /// <summary>
-        /// Reads whether the signed-in player may launch a game. A successful response with no
-        /// body remains null, and REST failures pass through unchanged from the injected transport.
+        /// Reads whether the signed-in player may launch the game the environment id names.
+        /// A successful response with no body remains null, and REST failures pass through
+        /// unchanged from the injected transport.
         /// </summary>
+        /// <param name="api">A client built with the environment id from Studio.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
         public static Task<GameAccessResponse?> GetGameAsync(
             RestApi api,
-            long gameId,
             CancellationToken cancellationToken = default)
         {
             if (api is null) throw new ArgumentNullException(nameof(api));
-            return api.GetGamesGameIdAccessAsync(gameId, cancellationToken);
+            return api.GetGamesAccessAsync(cancellationToken);
         }
 
         /// <summary>

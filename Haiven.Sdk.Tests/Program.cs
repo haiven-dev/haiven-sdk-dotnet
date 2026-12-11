@@ -22,6 +22,22 @@ using RestRequest = Haiven.Sdk.Rest.RestRequest;
 
 var failures = new List<string>();
 
+// Reflection is a process switch, read when System.Text.Json loads, so this
+// mode is a separate run with JsonSerializerIsReflectionEnabledByDefault=false.
+if (args.Contains("--json-object-no-reflection"))
+{
+    HaivenJson.Default = SystemTextJsonCodec.Instance;
+    foreach (var failure in JsonCodecTests.RunPopulatedPolicySummaryWithoutReflection())
+    {
+        Console.Error.WriteLine($"FAIL: {failure}");
+        failures.Add(failure);
+    }
+
+    if (failures.Count > 0) return 1;
+    Console.WriteLine("ok   C# populated JsonObject policy summary without reflection");
+    return 0;
+}
+
 // The whole runner executes once per JSON codec (`--codec builtin|system-text-json`,
 // builtin by default): every assertion below holds under either, because the
 // generated readers and writers are the same code over both.
@@ -352,6 +368,8 @@ Check("JWT-shaped bearer claims do not override exchange metadata", credential.E
 Check("token storage and completion use the dispatcher", dispatcher.Calls == 1 && completedThread == dispatcher.ThreadId);
 Check("the credential has no refresh-token surface", typeof(HandoffCredential).GetProperties().All(property => property.Name != "RefreshToken"));
 
+Check("revoked and refused credentials have restart reasons",
+    Enum.IsDefined(HandoffCredentialEndReason.CredentialRevoked) && Enum.IsDefined(HandoffCredentialEndReason.CredentialRefused));
 foreach (var reason in Enum.GetValues<HandoffCredentialEndReason>())
 {
     var restartsBefore = browser.OpenCalls;
@@ -540,6 +558,200 @@ using (var listener = LoopbackHandoffListener.Start(loopbackRedirect))
     Check("the listener stops after one callback", !CanConnect(loopbackPort));
 }
 
+var signInPort = FreeLoopbackPort();
+var signInRedirect = new Uri($"http://127.0.0.1:{signInPort}/haiven/callback");
+var savedTokens = new MemoryHandoffTokenStore();
+savedTokens.Store(new HandoffCredential("saved-token", "Bearer", null));
+var savedBrowser = new RecordingBrowser();
+var savedExchange = new RecordingExchange();
+using (LoopbackHandoffListener.Start(signInRedirect))
+{
+    var savedCredential = await HandoffSignIn.StartAsync(
+        new Uri("https://haiven.gg/connect/game"),
+        new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+        "example-game",
+        signInRedirect,
+        savedBrowser,
+        savedExchange,
+        new ImmediateHandoffDispatcher(),
+        savedTokens);
+    Check("a saved credential returns without a browser, an exchange, or a bind",
+        savedCredential.AccessToken == "saved-token"
+        && savedBrowser.OpenCalls == 0
+        && savedExchange.Calls == 0);
+}
+
+var freshPort = FreeLoopbackPort();
+var freshRedirect = new Uri($"http://127.0.0.1:{freshPort}/haiven/callback");
+var freshBrowser = new RecordingBrowser();
+var freshExchange = new RecordingExchange();
+using var freshTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+var freshLogin = HandoffSignIn.StartAsync(
+    new Uri("https://haiven.gg/connect/game"),
+    new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+    "example-game",
+    freshRedirect,
+    freshBrowser,
+    freshExchange,
+    new ImmediateHandoffDispatcher(),
+    cancellationToken: freshTimeout.Token);
+var freshOpened = Query(freshBrowser.Opened!);
+using var freshHttp = new System.Net.Http.HttpClient();
+var freshPage = await freshHttp.GetAsync(
+    freshRedirect.AbsoluteUri + "?code=start-code&state=" + Uri.EscapeDataString(freshOpened["state"]));
+var freshCredential = await freshLogin;
+Check("one call exchanges the loopback callback once",
+    freshCredential.AccessToken == "opaque-access"
+    && freshBrowser.OpenCalls == 1
+    && freshExchange.Calls == 1
+    && freshExchange.Last?.Code == "start-code"
+    && freshExchange.Last.RedirectUri == freshRedirect
+    && freshPage.IsSuccessStatusCode);
+Check("the one-call listener stops after the callback", !CanConnect(freshPort));
+
+var localBrowser = new RecordingBrowser();
+try
+{
+    await HandoffSignIn.StartAsync(
+        new Uri("https://haiven.gg/connect/game"),
+        new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+        "example-game",
+        new Uri("http://localhost:47615/haiven/callback"),
+        localBrowser,
+        new RecordingExchange(),
+        new ImmediateHandoffDispatcher());
+    Check("a localhost redirect fails before the browser opens", false);
+}
+catch (HandoffException error)
+{
+    Check("a localhost redirect fails before the browser opens",
+        error.Code == Haiven.Wire.SdkErrorCode.RedirectUriLocalhost && localBrowser.OpenCalls == 0);
+}
+
+var schemeBrowser = new RecordingBrowser();
+try
+{
+    await HandoffSignIn.StartAsync(
+        new Uri("https://haiven.gg/connect/game"),
+        new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+        "example-game",
+        new Uri("haiven-example://auth/callback"),
+        schemeBrowser,
+        new RecordingExchange(),
+        new ImmediateHandoffDispatcher());
+    Check("a custom scheme is refused before the browser opens", false);
+}
+catch (HandoffException error)
+{
+    Check("a custom scheme is refused before the browser opens",
+        error.Code is null && schemeBrowser.OpenCalls == 0 && error.Message.Contains("deep-link"));
+}
+
+var replacePort = FreeLoopbackPort();
+var replaceRedirect = new Uri($"http://127.0.0.1:{replacePort}/haiven/callback");
+var replaceClock = new FixedClock(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
+var replaceTokens = new MemoryHandoffTokenStore();
+replaceTokens.Store(new HandoffCredential("old-token", "Bearer", replaceClock.UtcNow.AddHours(1)));
+var replaceBrowser = new RecordingBrowser();
+var replaceExchange = new RecordingExchange();
+using var replaceTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+var replaceLogin = HandoffSignIn.StartAsync(
+    new HandoffOptions(
+        new Uri("https://haiven.gg/connect/game"),
+        new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+        "example-game",
+        replaceRedirect),
+    replaceBrowser,
+    replaceExchange,
+    new ImmediateHandoffDispatcher(),
+    replaceTokens,
+    replaceTimeout.Token,
+    replaceClock,
+    HandoffCredentialEndReason.CredentialRevoked);
+Check("replace clears an unexpired credential before the new handoff",
+    replaceBrowser.OpenCalls == 1 && replaceTokens.Load() is null);
+var replaceOpened = Query(replaceBrowser.Opened!);
+using var replaceHttp = new System.Net.Http.HttpClient();
+await replaceHttp.GetAsync(
+    replaceRedirect.AbsoluteUri + "?code=replace-code&state=" + Uri.EscapeDataString(replaceOpened["state"]));
+var replaced = await replaceLogin;
+Check("replace finishes as a fresh exchange",
+    replaced.AccessToken == "opaque-access"
+    && replaceExchange.Calls == 1
+    && replaceTokens.Load()?.AccessToken == "opaque-access");
+
+var badReplaceBrowser = new RecordingBrowser();
+try
+{
+    await HandoffSignIn.StartAsync(
+        new HandoffOptions(
+            new Uri("https://haiven.gg/connect/game"),
+            new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+            "example-game",
+            new Uri("http://127.0.0.1:9/haiven/callback")),
+        badReplaceBrowser,
+        new RecordingExchange(),
+        new ImmediateHandoffDispatcher(),
+        replace: (HandoffCredentialEndReason)99);
+    Check("an unknown replace reason opens nothing", false);
+}
+catch (ArgumentOutOfRangeException)
+{
+    Check("an unknown replace reason opens nothing", badReplaceBrowser.OpenCalls == 0);
+}
+
+var blockedPort = FreeLoopbackPort();
+var blockedRedirect = new Uri($"http://127.0.0.1:{blockedPort}/haiven/callback");
+var blockedClock = new FixedClock(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
+var blockedTokens = new MemoryHandoffTokenStore();
+blockedTokens.Store(new HandoffCredential("revoked-token", "Bearer", blockedClock.UtcNow.AddHours(1)));
+var blockedBrowser = new RecordingBrowser();
+using (LoopbackHandoffListener.Start(blockedRedirect))
+{
+    try
+    {
+        await HandoffSignIn.StartAsync(
+            new HandoffOptions(
+                new Uri("https://haiven.gg/connect/game"),
+                new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+                "example-game",
+                blockedRedirect),
+            blockedBrowser,
+            new RecordingExchange(),
+            new ImmediateHandoffDispatcher(),
+            blockedTokens,
+            clock: blockedClock,
+            replace: HandoffCredentialEndReason.CredentialRevoked);
+        Check("a busy port fails a replacement sign-in", false);
+    }
+    catch (HandoffException error)
+    {
+        Check("a busy port fails a replacement sign-in before the browser opens",
+            error.Code == Haiven.Wire.SdkErrorCode.RedirectPortInUse && blockedBrowser.OpenCalls == 0);
+    }
+
+    Check("a busy port still drops the ended credential", blockedTokens.Load() is null);
+    try
+    {
+        await HandoffSignIn.StartAsync(
+            new HandoffOptions(
+                new Uri("https://haiven.gg/connect/game"),
+                new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+                "example-game",
+                blockedRedirect),
+            blockedBrowser,
+            new RecordingExchange(),
+            new ImmediateHandoffDispatcher(),
+            blockedTokens,
+            clock: blockedClock);
+        Check("the next sign-in does not resume the ended credential", false);
+    }
+    catch (HandoffException)
+    {
+        Check("the next sign-in does not resume the ended credential", blockedBrowser.OpenCalls == 0);
+    }
+}
+
 using (var listener = LoopbackHandoffListener.Start(loopbackRedirect))
 {
     using var stop = new CancellationTokenSource();
@@ -584,6 +796,21 @@ Check("path parameters are percent-encoded",
 await api.GetAppsAsync(tag: new[] { "rpg", "co op" }, earlyAccess: true);
 Check("array queries repeat and booleans are lower case",
     rest.Last?.Path == "/apps?tag=rpg&tag=co%20op&earlyAccess=true");
+await api.GetAppsAsync(released: true);
+Check("a named released filter needs no other arguments", rest.Last?.Path == "/apps?released=true");
+await api.GetAppsAsync(null, null, null, null, null, null, null);
+Check("a store call without the token still omits released", rest.Last?.Path == "/apps");
+await api.GetAppsAsync(null, null, null, null, null, null, null, CancellationToken.None);
+Check("the Preview 1 positional store call still forwards", rest.Last?.Path == "/apps");
+await api.GetChatCommunitiesDiscoveryAsync(query: "rpg");
+Check("a named discovery query needs no other arguments",
+    rest.Last?.Path == "/chat/communities/discovery?query=rpg");
+await api.GetChatCommunitiesDiscoveryAsync(null, null);
+Check("a discovery call without the token still omits query",
+    rest.Last?.Path == "/chat/communities/discovery");
+await api.GetChatCommunitiesDiscoveryAsync(null, null, CancellationToken.None);
+Check("the Preview 1 positional discovery call still forwards",
+    rest.Last?.Path == "/chat/communities/discovery");
 
 await api.PostAuthLoginAsync(new LoginRequest { Username = "player", Password = "pw" });
 Check("JSON bodies are declared as JSON", rest.Last?.ContentType == "application/json");
@@ -612,9 +839,9 @@ Check("the callback is a URL too",
 // The generated client contract types ship in Haiven.Sdk (and so Haiven.Sdk.Core,
 // Unity, and Godot .NET). The property the emitter exists for has to survive
 // into the package: an event has no `success`, and must not read as `false`.
-var contractEvent = ContractsJson.ReadWsServerReplyV0(
+var contractEvent = Haiven.Sdk.Json.V0.ContractsJson.ReadWsServerReply(
     HaivenJson.Parse("""{"type":"chat.message","requestId":""}"""), "reply");
-var contractRefusal = ContractsJson.ReadWsServerReplyV0(
+var contractRefusal = Haiven.Sdk.Json.V0.ContractsJson.ReadWsServerReply(
     HaivenJson.Parse("""{"type":"chat.send","requestId":"rq-9","success":false,"error":"rate_limited"}"""), "reply");
 Check("a shipped contract keeps an absent success absent", contractEvent?.Success is null);
 Check("and a refusal a refusal", contractRefusal?.Success == false && contractRefusal.Error == "rate_limited");
@@ -627,7 +854,7 @@ var wsSession = new HaivenSessionCore(wsSocket, () => "token-ws", () => $"ws-{++
 var ws = new WsApi(wsSession);
 wsSession.Opened();
 wsSocket.Receive("""{"type":"auth.success","requestId":"","success":true}""");
-var wsSent = ws.ChatSend(new Haiven.Sdk.Contracts.ChatSendRequestV0 { ChannelId = "c1", Content = "hi" });
+var wsSent = ws.ChatSend(new Haiven.Sdk.Contracts.V0.ChatSendRequest { ChannelId = "c1", Content = "hi" });
 Check("a generated request writes its wire type", JsonField(wsSocket.Sent[1], "type") == "chat.send");
 Check("with the requestId it returns", JsonField(wsSocket.Sent[1], "requestId") == wsSent.RequestId);
 Check("and a camelCase payload without absent members",
@@ -641,7 +868,7 @@ Check("a reply decodes into its contract type",
     submission?.ModerationState == "accepted" && submission.Message?.ChannelId == "c1");
 
 var router = new WsEventRouter();
-var linkedIdentities = new List<Haiven.Sdk.Contracts.AccountIdentityLinkedV0>();
+var linkedIdentities = new List<Haiven.Sdk.Contracts.V0.AccountIdentityLinked>();
 var unsubscribeFailed = router.OnAccountIdentityLinkFailed(_ => { });
 router.OnAccountIdentityLinked(linkedIdentities.Add);
 Check("an OAuth identity-link event reaches its typed handler",
@@ -652,7 +879,7 @@ router.OnEntitlementsUpdated(update => projectionVersions.Add(update.ProjectionV
 Check("the entitlement refresh hint reaches its typed handler",
     router.Dispatch(ServerFrame.Parse("""{"type":"entitlements.updated","payload":{"projectionVersion":5}}"""))
     && projectionVersions.Count == 1 && projectionVersions[0] == 5);
-var motds = new List<Haiven.Sdk.Contracts.MotdV0>();
+var motds = new List<Haiven.Sdk.Contracts.V0.Motd>();
 router.OnMotd(motds.Add);
 Check("the Message of the Day reaches its typed handler",
     router.Dispatch(ServerFrame.Parse("""{"type":"motd","payload":{"id":"00000000-0000-4000-8000-000000000001","body":"New rewards are live.","startsAt":"2026-10-03T00:00:00Z"}}"""))
@@ -671,13 +898,13 @@ Check("and so does an event after its handler unsubscribed",
     var chat = new HaivenChat(() => $"cm-{++chatIds}");
     var changes = new List<(string Id, OutgoingChatState State)>();
     chat.OutgoingChanged += m => changes.Add((m.ClientMessageId, m.State));
-    var received = new List<Haiven.Sdk.Contracts.ChatMessageV0>();
+    var received = new List<Haiven.Sdk.Contracts.V0.ChatMessage>();
     chat.MessageReceived += received.Add;
     using var sessionChat = new SessionChatChannelFilter(chat, "session-chat");
-    var sessionMessages = new List<Haiven.Sdk.Contracts.ChatMessageV0>();
-    var sessionUpdates = new List<Haiven.Sdk.Contracts.ChatMessageV0>();
-    var sessionDeletes = new List<Haiven.Sdk.Contracts.ChatMessageV0>();
-    var sessionTyping = new List<Haiven.Sdk.Contracts.ChatTypingV0>();
+    var sessionMessages = new List<Haiven.Sdk.Contracts.V0.ChatMessage>();
+    var sessionUpdates = new List<Haiven.Sdk.Contracts.V0.ChatMessage>();
+    var sessionDeletes = new List<Haiven.Sdk.Contracts.V0.ChatMessage>();
+    var sessionTyping = new List<Haiven.Sdk.Contracts.V0.ChatTyping>();
     sessionChat.MessageReceived += sessionMessages.Add;
     sessionChat.MessageUpdated += sessionUpdates.Add;
     sessionChat.MessageDeleted += sessionDeletes.Add;
@@ -726,6 +953,27 @@ Check("and so does an event after its handler unsubscribed",
         ActiveChannels(secondSocket).SequenceEqual(new[] { "session-chat" }));
     secondSocket.Receive("""{"type":"chat.send","requestId":"b-1","success":false,"error":"content_too_long"}""");
     Check("a refusal is final and keeps its code", lost.State == OutgoingChatState.Refused && lost.Error == "content_too_long");
+
+    // chat.message.moderated: a later decision on a held message reaches only its author.
+    var heldChanges = changes.Count(c => c.Id == held.ClientMessageId);
+    secondSocket.Receive("""{"type":"chat.message.moderated","payload":{"messageId":"m-2","channelId":"ch-1","clientMessageId":"cm-2","moderationState":"review_pending"}}""");
+    Check("a moderated review_pending decision keeps the message held, with the new state",
+        held.State == OutgoingChatState.Held && held.ModerationState == "review_pending");
+    secondSocket.Receive("""{"type":"chat.message.moderated","payload":{"messageId":"m-2","channelId":"ch-1","moderationState":"allowed"}}""");
+    Check("a moderated allowed decision moves the held message to accepted, matched by message id",
+        held.State == OutgoingChatState.Accepted && held.ModerationState == "allowed"
+        && changes.Count(c => c.Id == held.ClientMessageId) == heldChanges + 2
+        && changes.Last() == (held.ClientMessageId, OutgoingChatState.Accepted));
+    var blocked = chat.Send("ch-1", "blocked later");
+    var blockedFrame = secondSocket.Sent.Last(f => JsonField(f, "type") == "chat.send");
+    secondSocket.Receive($$$"""{"type":"chat.send","requestId":"{{{JsonField(blockedFrame, "requestId")}}}","success":true,"payload":{"message":{"id":"m-3","channelId":"ch-1"},"moderationState":"pending"}}""");
+    secondSocket.Receive($$$"""{"type":"chat.message.moderated","payload":{"messageId":"m-3","channelId":"ch-1","clientMessageId":"{{{blocked.ClientMessageId}}}","moderationState":"blocked"}}""");
+    Check("a moderated blocked decision moves the held message to removed",
+        blocked.State == OutgoingChatState.Removed && blocked.ModerationState == "blocked");
+    secondSocket.Receive("""{"type":"chat.message.moderated","payload":{"messageId":"m-x","channelId":"ch-1","clientMessageId":"cm-3","moderationState":"allowed"}}""");
+    secondSocket.Receive("""{"type":"chat.message.moderated","payload":{"messageId":"m-y","channelId":"ch-1","clientMessageId":"not-ours","moderationState":"allowed"}}""");
+    Check("a moderated decision leaves a refused send refused, and one for an unknown message changes nothing",
+        lost.State == OutgoingChatState.Refused && lost.MessageId == null && blocked.State == OutgoingChatState.Removed);
 
     firstSocket.Receive("""{"type":"chat.message","payload":{"id":"m-9","channelId":"ch-1"}}""");
     Check("the detached session's events no longer arrive", received.Count == 0);
@@ -802,8 +1050,11 @@ await RewardsTests.RunAsync(Check);
 await AnalyticsTests.RunAsync(Check);
 await IdentityTests.RunAsync(Check);
 await P2PSessionsTests.RunAsync(Check);
+await SessionRequestTests.RunAsync(Check);
 PeerConnectionsTests.Run(Check);
 failures.AddRange(JsonCodecTests.Run());
+GuidanceTests.Run(Check);
+await GuidanceTests.RunEnvironmentAsync(Check);
 
 // Quirk deliver-on-host-main: the Unity package's realtime socket delivers on
 // the main thread by default, and only the explicit opt-out leaves events on the

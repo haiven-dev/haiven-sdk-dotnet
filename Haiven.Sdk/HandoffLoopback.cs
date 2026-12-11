@@ -65,6 +65,7 @@ namespace Haiven.Sdk
             {
                 throw new HandoffException(
                     "The sign-in callback port " + redirectUri.Port + " could not be opened; is another copy of the game running?",
+                    Haiven.Wire.SdkErrorCode.RedirectPortInUse,
                     error);
             }
             return new LoopbackHandoffListener(redirectUri, listener);

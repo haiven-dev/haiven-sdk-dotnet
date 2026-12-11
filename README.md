@@ -3,6 +3,210 @@
 Normative client behaviour (session lifecycle, recovery, open vocabularies, REST, handoff) is specified in
 the Haiven SDK client specification.
 
+## Install
+
+Install the compiled NuGet packages from a release, or build against the
+source. Files ending in `-source` are source; everything else is a
+ready-to-use binary.
+
+### Install the binary
+
+Download `haiven-dotnet-0.1.0-preview.2.tar.gz`, the compiled NuGet packages, and its
+checksum file, `SHA256SUMS.binaries`, from the
+[.NET SDK release](https://github.com/haiven-dev/haiven-sdk-dotnet/releases/tag/v0.1.0-preview.2).
+From your project folder, verify and extract the archive, then install the core package
+from the extracted folder as a local NuGet feed:
+
+```sh
+curl -fsSLO https://github.com/haiven-dev/haiven-sdk-dotnet/releases/download/v0.1.0-preview.2/haiven-dotnet-0.1.0-preview.2.tar.gz
+curl -fsSLO https://github.com/haiven-dev/haiven-sdk-dotnet/releases/download/v0.1.0-preview.2/SHA256SUMS.binaries
+sha256sum --ignore-missing -c SHA256SUMS.binaries
+tar -xzf haiven-dotnet-0.1.0-preview.2.tar.gz
+dotnet add package Haiven.Sdk --version 0.1.0-preview.2 --source ./haiven-dotnet-portable
+```
+
+On macOS, verify with `shasum -a 256 --ignore-missing -c SHA256SUMS.binaries`.
+The folder also holds `Haiven.Sdk.SystemTextJson`, the optional
+System.Text.Json codec.
+
+### Install from source
+
+To build against source, clone the public release tag into your project
+folder and add a project reference.
+
+```sh
+git clone --depth 1 --branch v0.1.0-preview.2 https://github.com/haiven-dev/haiven-sdk-dotnet.git
+dotnet add reference ./haiven-sdk-dotnet/Haiven.Sdk/Haiven.Sdk.csproj
+```
+
+## Quickstart
+
+Install `Haiven.Sdk` as shown under [Install](#install). The core never opens
+a browser or makes an HTTP request by itself, so a plain .NET host supplies
+three small adapters: `SystemBrowser`, `HttpHandoffExchange` and
+`HttpRestTransport` at the end of this `Program.cs`. The URLs are https://haiven.gg.
+Ask the Haiven app owner for your public integration id and a channel id, and
+register the redirect URI on the integration exactly, port included. Use the IP
+literal `127.0.0.1`, not `localhost`.
+
+```csharp
+using System;
+using System.Diagnostics;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Haiven.Sdk;
+using Haiven.Sdk.Rest;
+
+var http = new HttpClient();
+var redirectUri = new Uri("http://127.0.0.1:47615/haiven/callback");
+
+// Sign in. The SDK reuses a saved credential, or binds the redirect and opens
+// Haiven's sign-in page. The core still needs the browser and HTTP adapters below.
+var credential = await HandoffSignIn.StartAsync(
+    new Uri("https://haiven.gg/connect/game"),
+    new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+    "your-public-integration-id",
+    redirectUri,
+    new SystemBrowser(),
+    new HttpHandoffExchange(http),
+    new ImmediateHandoffDispatcher());
+string Token() => credential.AccessToken;
+
+// One REST call.
+var rest = new RestApi(new HttpRestTransport(http, new Uri("https://haiven.gg/v0/"), Token));
+var tags = await rest.GetAppsTagsAsync();
+Console.WriteLine($"{tags?.Count ?? 0} public tags");
+
+// One realtime message: queued until the session has authenticated.
+var chat = new HaivenChat();
+chat.OutgoingChanged += message => Console.WriteLine($"chat send: {message.State}");
+var socket = new SystemNetSocket(); // raises events on a background thread
+var session = new HaivenSessionCore(socket, Token);
+chat.Attach(session);
+session.Authenticated += () => Console.WriteLine("realtime ready");
+await socket.ConnectAsync(new Uri("wss://haiven.gg/v0/ws"));
+session.Opened(); // sends the auth frame
+chat.Send("your-channel-id", "gg");
+Console.ReadLine(); // keep the process, and the socket, alive
+
+sealed class SystemBrowser : IHandoffBrowser
+{
+    public void Open(Uri uri) => Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+}
+
+sealed class HttpHandoffExchange : IHandoffHttpTransport
+{
+    private readonly HttpClient http;
+    public HttpHandoffExchange(HttpClient http) => this.http = http;
+
+    public async Task<HandoffExchangeResponse> ExchangeAsync(
+        Uri exchangeUri, HandoffExchangeRequest request, CancellationToken cancellationToken)
+    {
+        using var body = new StringContent(request.ToFormBody(), Encoding.UTF8, "application/x-www-form-urlencoded");
+        using var response = await http.PostAsync(exchangeUri, body, cancellationToken);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new HandoffException($"Handoff exchange failed with HTTP {(int)response.StatusCode}.");
+        return HandoffExchangeResponse.ParseJson(text);
+    }
+}
+
+sealed class HttpRestTransport : IRestApiTransport
+{
+    private readonly HttpClient http;
+    private readonly Uri baseUri;
+    private readonly Func<string> token;
+
+    public HttpRestTransport(HttpClient http, Uri baseUri, Func<string> token)
+    {
+        this.http = http;
+        this.baseUri = baseUri;
+        this.token = token;
+    }
+
+    public Uri Url(string path) => new Uri(baseUri, path.TrimStart('/'));
+
+    public async Task<string?> SendAsync(RestRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(new HttpMethod(request.Method), Url(request.Path));
+        var accessToken = token();
+        if (!string.IsNullOrEmpty(accessToken))
+            message.Headers.Authorization = new("Bearer", accessToken);
+        if (request.Body != null)
+            message.Content = new StringContent(request.Body, Encoding.UTF8, request.ContentType ?? "application/json");
+        using var response = await http.SendAsync(message, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new HaivenRestException((int)response.StatusCode, body);
+        return body.Length == 0 ? null : body;
+    }
+}
+```
+
+- Omitting the token store uses memory for that call only, so the next launch
+  signs in again. To keep players signed in, pass the same
+  `IHandoffCredentialStore` each time, backed by the platform's secure storage.
+- `Authenticated` is the ready signal; an open socket is not. Sends made before
+  it are queued, not lost.
+- `SystemNetSocket` raises its events on a background thread. A game marshals
+  them to its main thread, for example through `SynchronizationContextSocket`.
+- There is no refresh token. After a REST `401` or a WebSocket `auth.expired`,
+  call `StartAsync` again with `replace:` set to that end reason.
+- Revoking signs the player out of all games, not one game.
+- Unity projects use the Unity package's adapters (`UnityHandoffBrowser`,
+  `UnityRestApiTransport`, `UnitySocket`) instead of these three.
+
+### Config and error guidance
+
+Instead of four URLs, a game keeps the `environment` value from the config it
+downloads in Studio at https://haiven.gg, plus its integration.
+`HaivenConfig` derives the REST, realtime, sign-in and exchange URLs from that
+config, and `apiBaseUrl` overrides them for a mirror or proxy. `HaivenConfig.Load()` reads the `haiven.json` file
+Studio's config download carries (`environment`, `integration_id`,
+`redirect_uri`, `app_id`, `api_base_url`; other keys are ignored):
+
+```csharp
+var config = HaivenConfig.Load("haiven.json");
+var credential = await HandoffSignIn.StartAsync(
+    config, new SystemBrowser(), new HttpHandoffExchange(http), new ImmediateHandoffDispatcher());
+var socketUrl = config.RealtimeUri;
+var session = new HaivenSessionCore(socket, () => credential.AccessToken) { Environment = config.Environment };
+```
+
+The configuration is checked when it is constructed, with no network request.
+A problem throws `HaivenSdkException`, whose `Code` is an SDK error code such
+as `config_missing_integration_id`, `config_environment_unknown`,
+`environment_not_available`, `redirect_uri_localhost` or
+`config_invalid_base_url`.
+
+Every error the SDK hands a game carries `Guidance`: a stable `Id`, a
+`NextStep`, a `DocsUrl`, and an `Action` (`fix-config`, `sign-in-again`,
+`retry`, `report` or `wait`, the `ErrorGuidanceAction` constants).
+`HaivenRestException.Guidance` covers the error code, or the HTTP status when
+there is no body, and `HaivenRestException.Reason` is the refusal's additive
+reason when the server sent one. A frame with an `Error` has
+`ServerFrame.Guidance`, a session closed with a reason has
+`HaivenSessionCore.CloseGuidance`, and `HandoffException` has `Code` (an
+`SdkErrorCode`, or null when none names the failure) and `Guidance`. A code
+this build does not know keeps its value, gets the `unknown-code` guidance,
+and reports `false` from `HaivenRestException.IsCodeRecognised` or
+`ServerFrame.IsErrorRecognised`. `ErrorGuidance.For(surface, code[, reason])` looks one up
+directly, and `ErrorGuidance.Describe` formats the log line
+`haiven[<code>]: <message> | next: <next step> | <docs URL>`. Branch on the
+code or the guidance id, never on the wording.
+
+`DocsUrl` is in the configured environment's docs wherever the SDK knows that
+environment: `HaivenConfig`'s own errors, and every `HandoffException` (or
+refusal) `HandoffSignIn.StartAsync(config, ...)` raises, including those its
+exchange transport throws. A custom-scheme `HandoffCoordinator` built from
+`config.CreateHandoffOptions()` does the same. Two places learn it
+from the game: set `HaivenSessionCore.Environment = config.Environment` for
+frames and closes, and pass `config.Environment` to
+`new HaivenRestException(status, body, message, environment)` in a REST
+transport. Anything else links to the docs at https://docs.haiven.gg.
+
 ## The question
 
 **Does the outbound envelope's discriminant survive the crossing into C#, and
@@ -66,10 +270,10 @@ three more bindings are written against the same discriminant.
   `Decode…Reply` for its reply), `WsEventRouter.On…` subscribes typed handlers to
   server events, including the OAuth identity-link pair, and `Dispatch` returns
   false for replies and unknown types. `WsTypes` holds the wire types.
-- `Haiven.Sdk.Contracts` — the client contract types (frames, events,
-  payloads), generated by `codegen/emit_contracts.py` into
+- `Haiven.Sdk.Contracts.V0` — the client contract types (frames, events,
+  payloads), one namespace per contract major, generated by `codegen/emit_contracts.py` into
   `codegen/emitted-contracts/` and compiled by path into `Haiven.Sdk` and
-  `Haiven.Sdk.Core`. A presence discriminant such as `WsServerReplyV0.Success`
+  `Haiven.Sdk.Core`. A presence discriminant such as `V0.WsServerReply.Success`
   is `bool?` even though the schema requires it. `Haiven.Sdk/ContractsJson.g.cs`
   (generated by `codegen/emit_cs_json.py`) reads and writes every one of them;
   the generated `WsApi` decoders call it.
@@ -77,6 +281,16 @@ three more bindings are written against the same discriminant.
 - `Haiven.Sdk/Session.cs` — the shared game-engine session state machine. Unity
   and Godot inject their own socket adapters; first-frame authentication,
   pre-auth queuing, frame classification, and same-socket re-auth live here.
+  `RequestAsync` awaits a realtime request the way a REST call is awaited:
+  `await session.RequestAsync(WsTypes.NotificationsList, null, WsApi.DecodeNotificationsListReply)`
+  completes with the decoded reply payload. It follows the request through the
+  session's queueing and resends, faults with `HaivenWsRequestException` (the
+  open `Code`, `IsCodeRecognised`, `Guidance`) on a refusal and with
+  `HaivenWsRequestClosedException` when the session closes or is disposed
+  first, and takes a `CancellationToken` in place of a built-in timeout.
+  Cancelling drops a frame not yet written; one already written is not
+  recalled, but the session never resends it after an expiry or a loss report.
+  `chat.typing` and `chat.channel.active` have no success reply; use `Send`.
 
 ## What has been answered
 
@@ -135,8 +349,9 @@ stores only the returned opaque bearer, token type, and absolute expiry through
 the host's token-store interface. A failed, cancelled, expired, or replayed
 callback cannot reuse the transaction.
 `RestartLogin` clears that store and begins a fresh handoff for metadata expiry,
-REST `401`, or WebSocket `auth.expired`; none of those events enters a web
-refresh-token path. A null `expires_in` (a durable credential) gives a
+REST `401`, WebSocket `auth.expired`, a `1008 credential_revoked` close
+(`CredentialRevoked`), or a handshake refused with `1008 unauthorized`
+(`CredentialRefused`); none of those events enters a web refresh-token path. A null `expires_in` (a durable credential) gives a
 null `ExpiresAt`. A store that also implements `IHandoffCredentialStore.Load`
 lets `Resume()` reuse the saved credential at start, so the browser opens only
 when nothing valid is saved; the included `MemoryHandoffTokenStore` is for
@@ -178,6 +393,10 @@ var sent = chat.Send(channelId, "gg");      // never throws on a network failure
   (an error code, final).
   - **Unknown states:** a moderation state minted after the build reads as
     `Held`, never as visible.
+  - **Held is not final:** when moderation decides a held message later, the
+    server sends its author `chat.message.moderated` with the send's client
+    message id. The chat moves the message to that state and raises
+    `OutgoingChanged`, so keep a held message in the outbox until then.
 - **Typing is best effort**, and is never resent.
 
 **Session chat.** A P2P session owns one moderated chat channel. The game
@@ -189,7 +408,7 @@ of a `HaivenChat`:
 
 ```csharp
 chat.Attach(session);                                 // the session given to p2p.Attach
-await p2p.CreateAsync(options);                       // or p2p.JoinAsync(...)
+await p2p.CreateAsync(options);                       // after session.Authenticated; or p2p.JoinAsync(...)
 var sessionChat = new SessionChatChannelFilter(chat, p2p); // marked open again on resume
 sessionChat.MessageReceived += message => ui.Append(message);
 var sent = sessionChat.Send("gg");                    // sent on p2p.Room.ChatChannelId
@@ -238,8 +457,12 @@ sessionChat.Dispose();                                // when the session ends
 - **An admission without a channel id is refused.** The constructor throws
   `ArgumentException` when `ChatChannelId` is empty, which is what a reply
   from a game service without session chat produces.
-- The filter is in the .NET core and vendored into Unity. Other targets do not
-  have it yet.
+- The filter is in the .NET core and vendored into Unity. JavaScript
+  (`SessionChatChannelFilter`), C++ (`Haiven::FSessionChatChannelFilter`),
+  Unreal (`UHaivenSessionChat`) and Godot GDScript
+  (`HaivenSessionChatChannelFilter`) have the same filter built from the
+  admission's channel id. They have no P2P session controller, so none of them
+  holds sends for a resume. Roblox does not have it yet.
 
 Not here yet:
 - **Catch-up after a reconnect** (`afterMessageId`) and the author's late
@@ -254,16 +477,55 @@ the game service's sessions: one participation in one session, without a
 WebRTC library or a networking stack. Other targets port it against the same
 behaviour; Godot .NET compiles it as is.
 
+Create and join in this order:
+
+1. Build the controller over the game's REST API, built with the environment
+   id from Studio (`new RestApi(transport, null, config.IntegrationId)`).
+2. Create the game socket's `HaivenSessionCore` and `Attach` it. Attaching
+   before `Opened()` is simplest; attaching after it authenticated works too.
+3. Connect the socket and call `session.Opened()`, with the game credential
+   from the sign-in handoff.
+4. Create or join. The call waits for `session.Authenticated` itself, up to
+   `AuthenticationTimeout`, so make it right after `Opened()`.
+5. Call `Tick()` every frame, on the thread that drives the controller.
+6. After a reconnect, attach the new socket's session the same way: the
+   participation resumes on it.
+
 ```csharp
-var p2p = new HaivenP2PSession(new HaivenSessionsClient(rest, gameId));
-p2p.Attach(session, connectionId);          // and again after every reconnect
+var p2p = new HaivenP2PSession(new HaivenSessionsClient(rest));
 p2p.Ended += (reason, code) => game.StopNetworking();
+
+var socket = new SystemNetSocket();
+var session = new HaivenSessionCore(socket, Token);      // Token: the game credential
+p2p.Attach(session);                        // again with each new socket after a reconnect
+await socket.ConnectAsync(config.RealtimeUri); // config: the HaivenConfig rest uses
+session.Opened();                           // sends the first-frame authentication
+
+// Waits for session.Authenticated, up to p2p.AuthenticationTimeout, and throws
+// if the socket is refused, closes, or has not signed in by then.
 var room = await p2p.CreateAsync(new HaivenSessionCreateOptions(maxMembers: 4));
 transport.Start(p2p.Signaling, p2p.IceOptions);   // the game's transport adapter
 p2p.Peers = transport;                      // IHaivenPeerRoster: connected users, drop
 // every frame:
 p2p.Tick();
 ```
+
+- **`CreateAsync` and `JoinAsync` wait for sign-in.** The server binds the
+  participation to the socket's `connectionId`, which only `auth.success`
+  carries (SDK-P2P-1), so nothing is sent before it. On an attached socket
+  that is still authenticating, both calls wait for `Authenticated`, up to
+  `AuthenticationTimeout` (30 seconds by default) or until their
+  `CancellationToken` is cancelled. The example relies on that wait. A wait
+  of your own on `Authenticated` has no deadline unless you give it one: the
+  controller's timeout starts only when `CreateAsync` or `JoinAsync` is called.
+- **`haiven: the game socket has not authenticated`** is the
+  `InvalidOperationException` they throw instead of a request. With no socket
+  attached they throw at once; otherwise when the wait times out, the server
+  refuses the credential, or the socket closes. The message names the cause
+  and what to call first. The controller reads the id from
+  `HaivenSessionCore.ConnectionId`, so `Attach`'s `connectionId` argument is
+  optional; passing it still works. `p2p.Channel?.IsOpen` is true once
+  admission can start, with no `Tick` needed.
 
 - **Signaling** (`HaivenSessionSignaling`) is `p2p.signal` over the game socket:
   each message is acknowledged, resent 1, 2 and 4 seconds apart, deduplicated
@@ -331,6 +593,14 @@ adapters consume. The Unity package lives in [`../unity`](https://github.com/hai
 the Godot .NET flavour in `../godot`; both reference this
 project rather than copying it.
 
+## License
+
+Haiven's source in this repository is licensed under the Apache License,
+Version 2.0 (SPDX `Apache-2.0`). The terms are in [LICENSE](LICENSE), and each
+library project records the SPDX identifier as its
+`PackageLicenseExpression`. Contributions are accepted under that license, as
+[CONTRIBUTING.md](CONTRIBUTING.md) says.
+
 <!-- features:start (generated by codegen/features.py; do not edit) -->
 
 ### Feature coverage
@@ -344,9 +614,12 @@ project rather than copying it.
 | REST | ○ | ○ |
 | Game login handoff | ○ | ○ |
 | P2P sessions | ~ | ~ |
+| Credential lifecycle | ~ | ~ |
+| GUIDE | ~ | ~ |
+| Chat | ○ | ○ |
 | API surface | ~ | ~ |
 | Product | ~ | ~ |
-| Developer experience | — | ~ |
+| Developer experience | ~ | ~ |
 
 ✅ shipped · `↑` inherited from the language SDK this target ships, proven only in that SDK's runner and not inside the engine · `~` partial · `—` absent · `○` not yet proven by any scenario · `⊘` not applicable. A family cell is ✅ only when every counted row is ✅, and `↑` when every counted row is ✅ or `↑`; `MAY` requirements and rows marked optional are not counted. Every row: the full Haiven SDK feature matrix.
 

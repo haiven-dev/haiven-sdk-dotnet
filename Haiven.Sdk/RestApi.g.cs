@@ -32,6 +32,31 @@ namespace Haiven.Sdk.Rest
 		public VerificationSubject? Subject { get; set; }
 	}
 
+	/// <summary>Part of AccessInsights.</summary>
+	public sealed class AccessCounts
+	{
+		public long? Owners { get; set; }
+
+		public long? Purchased { get; set; }
+	}
+
+	/// <summary>Part of AppInsights.</summary>
+	public sealed class AccessInsights
+	{
+		/// <summary>ByCountry lists each country with at least 10 Owners, "" when unknown, most owners first, whose buyers and other owners are each none or at least 10; OtherCountries sums the rest.</summary>
+		public List<CountryAccess>? ByCountry { get; set; }
+
+		/// <summary>Free is whether the game is marked free, in which case nobody needs a grant and Owners is 0.</summary>
+		public bool? Free { get; set; }
+
+		public AccessCounts? OtherCountries { get; set; }
+
+		/// <summary>Owners is players with an unrevoked grant of one of the game's access items; Purchased how many of those bought it.</summary>
+		public long? Owners { get; set; }
+
+		public long? Purchased { get; set; }
+	}
+
 	/// <summary>Returned by GET /users/me/entitlements.</summary>
 	public sealed class AccountEntitlementsResponse
 	{
@@ -39,7 +64,14 @@ namespace Haiven.Sdk.Rest
 
 		public List<EntitlementResponse>? Entitlements { get; set; }
 
+		/// <summary>ProjectionVersion is the entitlement projection version the answer was read at. Only a web bearer gets it: it counts the whole account, so a game would learn of a purchase in another game.</summary>
 		public long? ProjectionVersion { get; set; }
+
+		/// <summary>Revision names the records of a game's answer and is also its ETag. A game compares it only for equality. A web bearer does not get it.</summary>
+		public string? Revision { get; set; }
+
+		/// <summary>Snapshot is the signed offline copy of a game's answer, a JWS with typ haiven-offline+jwt. It is left out while the deployment's offline entitlements snapshot is off, and for a web bearer.</summary>
+		public string? Snapshot { get; set; }
 	}
 
 	/// <summary>Part of UserSettingsData.</summary>
@@ -207,7 +239,7 @@ namespace Haiven.Sdk.Rest
 		public string? Version { get; set; }
 	}
 
-	/// <summary>Part of AnnouncementPage.</summary>
+	/// <summary>Returned by GET /announcements/{announcement_id}. Part of AnnouncementPage.</summary>
 	public sealed class Announcement
 	{
 		public string? Body { get; set; }
@@ -220,6 +252,9 @@ namespace Haiven.Sdk.Rest
 		public string? Id { get; set; }
 
 		public string? PublishedAt { get; set; }
+
+		/// <summary>Read is true once the caller has opened the post, and for posts published before they signed up.</summary>
+		public bool? Read { get; set; }
 
 		public string? Title { get; set; }
 	}
@@ -257,6 +292,8 @@ namespace Haiven.Sdk.Rest
 
 		public string? ReleaseDate { get; set; }
 
+		public string? ReleaseKind { get; set; }
+
 		public string? ShortDescription { get; set; }
 
 		public string? Status { get; set; }
@@ -264,6 +301,28 @@ namespace Haiven.Sdk.Rest
 		public long? SteamId { get; set; }
 
 		public string? UpdatedAt { get; set; }
+	}
+
+	/// <summary>Returned by GET /apps/{app_id}/communities.</summary>
+	public sealed class AppCommunitiesResponse
+	{
+		public List<AppCommunityCard>? Communities { get; set; }
+	}
+
+	/// <summary>Part of AppCommunitiesResponse.</summary>
+	public sealed class AppCommunityCard
+	{
+		public string? CoverUrl { get; set; }
+
+		public string? IconUrl { get; set; }
+
+		public string? Id { get; set; }
+
+		public bool? IsOfficial { get; set; }
+
+		public long? MemberCount { get; set; }
+
+		public string? Name { get; set; }
 	}
 
 	/// <summary>Returned by GET /studios/apps/steam/import.</summary>
@@ -288,6 +347,25 @@ namespace Haiven.Sdk.Rest
 		public List<Movie>? Videos { get; set; }
 	}
 
+	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/insights.</summary>
+	public sealed class AppInsights
+	{
+		/// <summary>Access is who holds the game today, whatever the window.</summary>
+		public AccessInsights? Access { get; set; }
+
+		/// <summary>Days is the window the daily series and the view and play counts cover, ending today.</summary>
+		public long? Days { get; set; }
+
+		public MarkInsights? Follows { get; set; }
+
+		/// <summary>Play is what the game's SDK reported from production builds in the window, across every integration registered to the app.</summary>
+		public PlayInsights? Play { get; set; }
+
+		public ViewInsights? Views { get; set; }
+
+		public WishlistInsights? Wishlist { get; set; }
+	}
+
 	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/media. Part of StoreApp.</summary>
 	public sealed class AppMedia
 	{
@@ -304,7 +382,7 @@ namespace Haiven.Sdk.Rest
 		public List<VideoItem>? Videos { get; set; }
 	}
 
-	/// <summary>Returned by GET /apps.</summary>
+	/// <summary>Returned by GET /apps, GET /users/me/follows, GET /users/me/games, and 1 more.</summary>
 	public sealed class AppPage
 	{
 		public List<StoreCard>? Items { get; set; }
@@ -359,6 +437,16 @@ namespace Haiven.Sdk.Rest
 		public string? Theme { get; set; }
 	}
 
+	/// <summary>Part of ChannelAudience.</summary>
+	public sealed class AudienceSetting
+	{
+		public List<string>? GroupIds { get; set; }
+
+		public string? Mode { get; set; }
+
+		public List<string>? RoleIds { get; set; }
+	}
+
 	/// <summary>Returned by POST /users/me/presence/availability. Sent by POST /users/me/presence/availability. Part of PresenceMessage.</summary>
 	public sealed class Availability
 	{
@@ -386,6 +474,24 @@ namespace Haiven.Sdk.Rest
 	{
 		public const string BasisActiveSubscription = "active_subscription";
 		public const string BasisNoSubscription = "no_subscription";
+	}
+
+	/// <summary>Returned by GET /users/me/block.</summary>
+	public sealed class BlockedUser
+	{
+		public string? AvatarFrame { get; set; }
+
+		public string? BlockedId { get; set; }
+
+		public string? BlockerId { get; set; }
+
+		public string? CreatedAt { get; set; }
+
+		public string? DisplayName { get; set; }
+
+		public string? ProfileImageUrl { get; set; }
+
+		public string? Username { get; set; }
 	}
 
 	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/builds. Part of GetBuildPlatformsByIDResponse.</summary>
@@ -469,6 +575,9 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Part of CommunitiesListResponse.</summary>
 	public sealed class Channel
 	{
+		/// <summary>CanSend is whether the reader may post here, so a client can disable the input.</summary>
+		public bool? CanSend { get; set; }
+
 		public bool? HasUnread { get; set; }
 
 		public string? Id { get; set; }
@@ -476,6 +585,32 @@ namespace Haiven.Sdk.Rest
 		public string? LastReadId { get; set; }
 
 		public string? Name { get; set; }
+	}
+
+	/// <summary>Returned by PUT /chat/communities/{community_id}/channels/{channel_id}/audience. Sent by PUT /chat/communities/{community_id}/channels/{channel_id}/audience. Part of ChannelResponse.</summary>
+	public sealed class ChannelAudience
+	{
+		public AudienceSetting? Send { get; set; }
+
+		public AudienceSetting? View { get; set; }
+	}
+
+	/// <summary>Returned by GET /chat/communities/{community_id}/channels.</summary>
+	public sealed class ChannelResponse
+	{
+		public ChannelAudience? Audience { get; set; }
+
+		public bool? CanSend { get; set; }
+
+		public string? Category { get; set; }
+
+		public string? ChannelType { get; set; }
+
+		public string? Id { get; set; }
+
+		public string? Name { get; set; }
+
+		public long? Position { get; set; }
 	}
 
 	/// <summary>Sent by POST /users/me/rewards/claims.</summary>
@@ -497,6 +632,12 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Returned by GET /chat/communities, POST /chat/communities/discovery/{community_id}/preview, GET /chat/communities/{community_id}.</summary>
 	public sealed class CommunitiesListResponse
 	{
+		/// <summary>ActiveNowCount is how many members are online, away or busy right now; invisible ones are left out.</summary>
+		public long? ActiveNowCount { get; set; }
+
+		/// <summary>AppID is the game the community is about, or null.</summary>
+		public string? AppId { get; set; }
+
 		public List<Channel>? Channels { get; set; }
 
 		public string? CoverUrl { get; set; }
@@ -504,6 +645,14 @@ namespace Haiven.Sdk.Rest
 		public string? IconUrl { get; set; }
 
 		public string? Id { get; set; }
+
+		/// <summary>IsOfficial is true for the community a game points at as its official one (apps.official_community_id).</summary>
+		public bool? IsOfficial { get; set; }
+
+		public string? JoinPolicy { get; set; }
+
+		/// <summary>LastActiveAt is when a public channel last had a visible message; null if none has.</summary>
+		public string? LastActiveAt { get; set; }
 
 		public long? MemberCount { get; set; }
 
@@ -514,6 +663,8 @@ namespace Haiven.Sdk.Rest
 		public string? OwnerId { get; set; }
 
 		public string? OwnerType { get; set; }
+
+		public string? Visibility { get; set; }
 	}
 
 	/// <summary>Returned by GET /chat/communities/{community_id}/groups/{group_id}/members.</summary>
@@ -531,9 +682,32 @@ namespace Haiven.Sdk.Rest
 	{
 		public string? Color { get; set; }
 
+		/// <summary>Icon is the group's emoji, or null when the group has none.</summary>
+		public Emoji? Icon { get; set; }
+
 		public string? Id { get; set; }
 
 		public string? Name { get; set; }
+	}
+
+	/// <summary>Part of CommunityJoinRequestsPage.</summary>
+	public sealed class CommunityJoinRequest
+	{
+		public string? CreatedAt { get; set; }
+
+		public string? Id { get; set; }
+
+		public Summary? User { get; set; }
+	}
+
+	/// <summary>Returned by GET /chat/communities/{community_id}/join-requests.</summary>
+	public sealed class CommunityJoinRequestsPage
+	{
+		public long? Count { get; set; }
+
+		public string? NextCursor { get; set; }
+
+		public List<CommunityJoinRequest>? Requests { get; set; }
 	}
 
 	/// <summary>Returned by GET /chat/communities/{community_id}/members.</summary>
@@ -546,24 +720,45 @@ namespace Haiven.Sdk.Rest
 		public string? NextCursor { get; set; }
 	}
 
-	/// <summary>Returned by POST /chat/communities, PATCH /chat/communities/{community_id}.</summary>
+	/// <summary>Sent by POST /chat/communities/{community_id}/report.</summary>
+	public sealed class CommunityReportRequest
+	{
+		public string? Details { get; set; }
+
+		public string? Reason { get; set; }
+	}
+
+	/// <summary>Returned by POST /chat/communities, PATCH /chat/communities/{community_id}, POST /studios/{studio_id}/apps/{app_id}/community, and 1 more.</summary>
 	public sealed class CommunityResponse
 	{
+		/// <summary>AppID is the game the community is about, or null.</summary>
+		public string? AppId { get; set; }
+
 		public string? CoverUrl { get; set; }
 
 		public string? IconUrl { get; set; }
 
 		public string? Id { get; set; }
 
+		/// <summary>IsOfficial is true for the community a game points at as its official one (apps.official_community_id).</summary>
+		public bool? IsOfficial { get; set; }
+
+		public string? JoinPolicy { get; set; }
+
 		public string? Name { get; set; }
 
 		public string? OwnerUserId { get; set; }
+
+		public string? Visibility { get; set; }
 	}
 
 	/// <summary>Part of ListCommunityMembersResponse.</summary>
 	public sealed class CommunityRoleSummary
 	{
 		public string? Color { get; set; }
+
+		/// <summary>Icon is one of the role editor's icons, or null when the role has none.</summary>
+		public string? Icon { get; set; }
 
 		public string? Id { get; set; }
 
@@ -577,6 +772,8 @@ namespace Haiven.Sdk.Rest
 
 		public double? MessagesPerDay { get; set; }
 
+		public double? PreviousMessagesPerDay { get; set; }
+
 		public long? ReportsCount { get; set; }
 	}
 
@@ -584,6 +781,9 @@ namespace Haiven.Sdk.Rest
 	public sealed class CompleteAppMediaRequest
 	{
 		public List<string>? MediaIDs { get; set; }
+
+		/// <summary>Uploads lists the videos sent in parts. Each is assembled and then promoted with MediaIDs, whether or not its id is listed there too.</summary>
+		public List<CompletedUpload>? Uploads { get; set; }
 
 		public List<string>? VideoThumbnails { get; set; }
 	}
@@ -604,6 +804,16 @@ namespace Haiven.Sdk.Rest
 	public sealed class CompleteUserImageRequest
 	{
 		public string? ImageId { get; set; }
+	}
+
+	/// <summary>Part of CompleteAppMediaRequest.</summary>
+	public sealed class CompletedUpload
+	{
+		public string? MediaId { get; set; }
+
+		public List<UploadedPart>? Parts { get; set; }
+
+		public string? UploadId { get; set; }
 	}
 
 	/// <summary>Sent by POST /auth/confirm-forgot-password.</summary>
@@ -642,6 +852,57 @@ namespace Haiven.Sdk.Rest
 		public VerificationOptions? Options { get; set; }
 
 		public string? SubjectEmail { get; set; }
+	}
+
+	public sealed class ConsumeItemResponse
+	{
+		/// <summary>EventID is the journal entry of the consumption.</summary>
+		public string? EventId { get; set; }
+
+		public string? ItemRef { get; set; }
+
+		/// <summary>Remaining is the balance after the consumption.</summary>
+		public long? Remaining { get; set; }
+
+		/// <summary>Revision is the revision of the game's inventory after the consumption, the value the inventory read answers for the same records.</summary>
+		public string? Revision { get; set; }
+	}
+
+	/// <summary>Part of AccessInsights.</summary>
+	public sealed class CountryAccess
+	{
+		public string? Country { get; set; }
+
+		public long? Owners { get; set; }
+
+		public long? Purchased { get; set; }
+	}
+
+	/// <summary>Part of MarkInsights, WishlistInsights.</summary>
+	public sealed class CountryMarks
+	{
+		public long? Count { get; set; }
+
+		public string? Country { get; set; }
+	}
+
+	/// <summary>Part of PlayInsights.</summary>
+	public sealed class CountryPlay
+	{
+		public string? Country { get; set; }
+
+		public long? Players { get; set; }
+	}
+
+	/// <summary>Part of ViewInsights.</summary>
+	public sealed class CountryViews
+	{
+		/// <summary>Country is an ISO 3166-1 alpha-2 code, or "" for unknown.</summary>
+		public string? Country { get; set; }
+
+		public long? SignedIn { get; set; }
+
+		public long? Views { get; set; }
 	}
 
 	/// <summary>Returned by POST /studios/{studio_id}/apps/{app_id}/media.</summary>
@@ -769,7 +1030,15 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Sent by POST /chat/communities.</summary>
 	public sealed class CreateCommunityRequest
 	{
+		/// <summary>AppID is the published game the community is about, if any.</summary>
+		public string? AppId { get; set; }
+
+		public string? JoinPolicy { get; set; }
+
 		public string? Name { get; set; }
+
+		/// <summary>Visibility is required. JoinPolicy defaults to open for public and invite_only for private.</summary>
+		public string Visibility { get; set; } = null!;
 	}
 
 	/// <summary>Returned by POST /studios/{studio_id}/apps/{app_id}/external-links, POST /studios/{studio_id}/external-links.</summary>
@@ -798,6 +1067,9 @@ namespace Haiven.Sdk.Rest
 	public sealed class CreateGroupRequest
 	{
 		public string? Color { get; set; }
+
+		/// <summary>Icon is the emoji shown beside the names of the group's members: a standard emoji's character, or the id of an emoji the editor owns. On update, leaving it out or sending null keeps the current one and "" removes it.</summary>
+		public string? Icon { get; set; }
 
 		public string? Name { get; set; }
 	}
@@ -840,6 +1112,28 @@ namespace Haiven.Sdk.Rest
 		public string? Id { get; set; }
 
 		public string? PresignedUrl { get; set; }
+	}
+
+	/// <summary>Sent by POST /studios/{studio_id}/apps/{app_id}/items.</summary>
+	public sealed class CreateItemRequest
+	{
+		/// <summary>AssetRef is the item's image, at most 256 characters. It may be left empty.</summary>
+		public string? AssetRef { get; set; }
+
+		/// <summary>Consumable defaults to false. It cannot be changed later.</summary>
+		public bool? Consumable { get; set; }
+
+		/// <summary>ConsumeAccess defaults to server. client needs a consumable item.</summary>
+		public string? ConsumeAccess { get; set; }
+
+		/// <summary>DisplayName is the item's name, 1 to 128 characters.</summary>
+		public string DisplayName { get; set; } = null!;
+
+		/// <summary>GrantAccess defaults to server.</summary>
+		public string? GrantAccess { get; set; }
+
+		/// <summary>Ref is game_item/ followed by lowercase letters, digits and underscores, at most 128 characters. Refs are unique across all games and cannot change.</summary>
+		public string Ref { get; set; } = null!;
 	}
 
 	/// <summary>Sent by POST /games/{game_id}/sessions.</summary>
@@ -901,6 +1195,9 @@ namespace Haiven.Sdk.Rest
 	public sealed class CreateRoleRequest
 	{
 		public string? Color { get; set; }
+
+		/// <summary>Icon is one of the role editor's icons (listed in docs/features/permissions.md), or null or "" for none.</summary>
+		public string? Icon { get; set; }
 
 		public string? Name { get; set; }
 
@@ -1018,6 +1315,9 @@ namespace Haiven.Sdk.Rest
 
 		public string? FileExt { get; set; }
 
+		/// <summary>FileSize in bytes asks for a multipart upload. Without it the video gets one presigned PUT, as before.</summary>
+		public long? FileSize { get; set; }
+
 		public string? Id { get; set; }
 
 		public string? ThumbnailContentType { get; set; }
@@ -1069,7 +1369,19 @@ namespace Haiven.Sdk.Rest
 		public VerificationSubject? Subject { get; set; }
 	}
 
-	/// <summary>Returned by GET /chat/me, POST /chat/me/{user_id}.</summary>
+	/// <summary>Part of MessageEvent, MessageResponse.</summary>
+	public sealed class CustomEmoji
+	{
+		/// <summary>ID is the platform emoji's id, the one its &lt;:name:id&gt; token writes.</summary>
+		public string Id { get; set; } = null!;
+
+		/// <summary>ImageURL is where the emoji's image is drawn from.</summary>
+		public string ImageUrl { get; set; } = null!;
+
+		public string Name { get; set; } = null!;
+	}
+
+	/// <summary>Returned by POST /chat/me/{user_id}.</summary>
 	public sealed class DM
 	{
 		public string? ChannelId { get; set; }
@@ -1079,7 +1391,23 @@ namespace Haiven.Sdk.Rest
 		public bool? ReadOnly { get; set; }
 	}
 
-	/// <summary>Part of DM.</summary>
+	/// <summary>Returned by GET /chat/me.</summary>
+	public sealed class DMListing
+	{
+		public string? ChannelId { get; set; }
+
+		public DMMember? Friend { get; set; }
+
+		/// <summary>HasUnread is whether the newest visible message is past the caller's read marker.</summary>
+		public bool? HasUnread { get; set; }
+
+		/// <summary>LastMessageAt is when the newest visible message was sent; null before the first one.</summary>
+		public string? LastMessageAt { get; set; }
+
+		public bool? ReadOnly { get; set; }
+	}
+
+	/// <summary>Part of DM, DMListing.</summary>
 	public sealed class DMMember
 	{
 		public string? Id { get; set; }
@@ -1087,6 +1415,28 @@ namespace Haiven.Sdk.Rest
 		public string? LeftAt { get; set; }
 
 		public Summary? User { get; set; }
+	}
+
+	/// <summary>Part of MarkInsights, WishlistInsights.</summary>
+	public sealed class DailyCount
+	{
+		public long? Count { get; set; }
+
+		/// <summary>Day is a UTC calendar date.</summary>
+		public string? Day { get; set; }
+	}
+
+	/// <summary>Part of ViewInsights.</summary>
+	public sealed class DailyViews
+	{
+		public string? Day { get; set; }
+
+		public long? SignedIn { get; set; }
+
+		/// <summary>UniqueViewers is the distinct signed-in players that day.</summary>
+		public long? UniqueViewers { get; set; }
+
+		public long? Views { get; set; }
 	}
 
 	/// <summary>Returned by GET /permissions/definitions.</summary>
@@ -1097,6 +1447,19 @@ namespace Haiven.Sdk.Rest
 		public string? Permission { get; set; }
 
 		public string? Scope { get; set; }
+	}
+
+	public sealed class DemoTemplateErrorResponse
+	{
+		public string? Code { get; set; }
+
+		public string? Message { get; set; }
+
+		public string? Reason { get; set; }
+
+		public string? RequestId { get; set; }
+
+		public long? Status { get; set; }
 	}
 
 	/// <summary>Returned by GET /studios.</summary>
@@ -1155,12 +1518,52 @@ namespace Haiven.Sdk.Rest
 		public bool? WeeklyActiveSummary { get; set; }
 	}
 
+	/// <summary>Part of CommunityGroupSummary, GroupResponse, Pack, and 2 more.</summary>
+	public sealed class Emoji
+	{
+		public string? Id { get; set; }
+
+		public string? ImageUrl { get; set; }
+
+		public string? Name { get; set; }
+	}
+
+	/// <summary>Part of RunResult.</summary>
+	public sealed class EngineSnapshot
+	{
+		public string? Adapter { get; set; }
+
+		public string? Category { get; set; }
+
+		public double? Confidence { get; set; }
+
+		public List<string>? MatchedIndicators { get; set; }
+
+		public string? Mode { get; set; }
+
+		public string? Name { get; set; }
+
+		public string? Rationale { get; set; }
+
+		public string? Severity { get; set; }
+
+		public string? SignalSummary { get; set; }
+
+		public string? Version { get; set; }
+	}
+
 	/// <summary>Part of AccountEntitlementsResponse.</summary>
 	public sealed class EntitlementResponse
 	{
 		public string? Code { get; set; }
 
+		/// <summary>FounderNumber is the account's "Founder No.", given in the order accounts became founders. Only the founder entitlement carries it.</summary>
+		public long? FounderNumber { get; set; }
+
 		public string? Kind { get; set; }
+
+		/// <summary>Source is haiven for what Haiven gave the player, and game for an item a game defined or lists for access. A game may grant and spend only its own game records, by the rights its studio set.</summary>
+		public string? Source { get; set; }
 
 		public string? State { get; set; }
 
@@ -1180,6 +1583,9 @@ namespace Haiven.Sdk.Rest
 
 		public string? Id { get; set; }
 
+		/// <summary>IsOfficial marks a game's official community, so an invite to an impostor can't pass for one. Studios never set it.</summary>
+		public bool? IsOfficial { get; set; }
+
 		public long? MemberCount { get; set; }
 
 		public string? Name { get; set; }
@@ -1187,7 +1593,7 @@ namespace Haiven.Sdk.Rest
 		public string? ProfileImageUrl { get; set; }
 	}
 
-	/// <summary>Part of IntegrationResponse, IntegrationSetupResponse, RegisterAppIntegrationRequest.</summary>
+	/// <summary>Part of InstallRequest, InstalledIntegration, IntegrationResponse, and 2 more.</summary>
 	public static class Environment
 	{
 		public const string EnvironmentSandbox = "sandbox";
@@ -1208,6 +1614,7 @@ namespace Haiven.Sdk.Rest
 		public const string ResourceNotFound = "resource_not_found";
 		public const string ResourceAlreadyExists = "resource_already_exists";
 		public const string MediaRejected = "media_rejected";
+		public const string MediaTooLarge = "media_too_large";
 		public const string InvalidFormRequest = "invalid_form_request";
 		public const string MessageNotFound = "message_not_found";
 		public const string RateLimited = "rate_limited";
@@ -1290,6 +1697,9 @@ namespace Haiven.Sdk.Rest
 		public const string UnknownAvailability = "unknown_availability";
 		public const string InvalidStatusEmoji = "invalid_status_emoji";
 		public const string StatusTextTooLong = "status_text_too_long";
+		public const string InvalidEmoji = "invalid_emoji";
+		public const string EmojiNotOwned = "emoji_not_owned";
+		public const string ReactionLimitReached = "reaction_limit_reached";
 		public const string BioTooLong = "bio_too_long";
 		public const string HeadlineTooLong = "headline_too_long";
 		public const string InvalidVisibility = "invalid_visibility";
@@ -1341,7 +1751,6 @@ namespace Haiven.Sdk.Rest
 		public const string RewardNotEligible = "reward_not_eligible";
 		public const string RewardAlreadyClaimed = "reward_already_claimed";
 		public const string RewardClaimConflict = "reward_claim_conflict";
-		public const string RefundInProgress = "refund_in_progress";
 		public const string AppInReview = "app_in_review";
 		public const string EmailRegisteredWithSso = "email_registered_with_sso";
 		public const string EmailRegisteredWithPassword = "email_registered_with_password";
@@ -1351,6 +1760,7 @@ namespace Haiven.Sdk.Rest
 		public const string LastSignInMethod = "last_sign_in_method";
 		public const string JurisdictionRequired = "jurisdiction_required";
 		public const string JurisdictionInvalid = "jurisdiction_invalid";
+		public const string JurisdictionMismatch = "jurisdiction_mismatch";
 		public const string AgeAssuranceUnavailable = "age_assurance_unavailable";
 		public const string AgeVerificationRequired = "age_verification_required";
 		public const string ParentalConsentRequired = "parental_consent_required";
@@ -1371,6 +1781,7 @@ namespace Haiven.Sdk.Rest
 		public const string EmailSendFailed = "email_send_failed";
 		public const string SteamAppNotFound = "steam_app_not_found";
 		public const string InvalidAppName = "invalid_app_name";
+		public const string ReleaseDayRequired = "release_day_required";
 		public const string ClientClosedRequest = "client_closed_request";
 		public const string SessionNotFound = "session_not_found";
 		public const string SessionFull = "session_full";
@@ -1381,6 +1792,39 @@ namespace Haiven.Sdk.Rest
 		public const string SessionUpdateRefused = "session_update_refused";
 		public const string GameAccessRequired = "game_access_required";
 		public const string RelayUnavailable = "relay_unavailable";
+		public const string InvalidJoinPolicy = "invalid_join_policy";
+		public const string CommunityInviteOnly = "community_invite_only";
+		public const string OfficialCommunityMustStayPublic = "official_community_must_stay_public";
+		public const string CommunityOpen = "community_open";
+		public const string AlreadyCommunityMember = "already_community_member";
+		public const string JoinRequestPending = "join_request_pending";
+		public const string AppNotPublished = "app_not_published";
+		public const string AppNotApproved = "app_not_approved";
+		public const string OfficialNameReserved = "official_name_reserved";
+		public const string InvalidChannelAudience = "invalid_channel_audience";
+		public const string StudioOwnerChanged = "studio_owner_changed";
+		public const string OwnerNotEligible = "owner_not_eligible";
+		public const string InvalidReason = "invalid_reason";
+		public const string LastSuperAdmin = "last_super_admin";
+		public const string AdminStudioInvitesDisabled = "admin_studio_invites_disabled";
+		public const string UploadMissing = "upload_missing";
+		public const string UploadContentTypeMismatch = "upload_content_type_mismatch";
+		public const string InsufficientGameItems = "insufficient_game_items";
+		public const string IdempotencyConflict = "idempotency_conflict";
+		public const string ItemNotConsumable = "item_not_consumable";
+	}
+
+	/// <summary>Part of DemoTemplateErrorResponse.</summary>
+	public static class ErrorReason
+	{
+		public const string ReasonIdempotencyConflict = "idempotency_conflict";
+		public const string ReasonTemplateEnvironmentMismatch = "template_environment_mismatch";
+		public const string ReasonTemplateNotFound = "template_not_found";
+		public const string ReasonTemplateReleaseUnavailable = "template_release_unavailable";
+		public const string ReasonTemplateDigestMismatch = "template_digest_mismatch";
+		public const string ReasonTemplateAlreadyInstalled = "template_already_installed";
+		public const string ReasonTemplateReleaseOlder = "template_release_older";
+		public const string ReasonTemplateNotInRelease = "template_not_in_release";
 	}
 
 	public sealed class ErrorResponse
@@ -1388,6 +1832,9 @@ namespace Haiven.Sdk.Rest
 		public string? Code { get; set; }
 
 		public string? Message { get; set; }
+
+		/// <summary>Reason says which of the code's causes this response had. Only invalid_handoff_request sets it, and it is absent otherwise. Branch on code; use reason to name the fix, and accept a value you do not know.</summary>
+		public string? Reason { get; set; }
 
 		public string? RequestId { get; set; }
 
@@ -1438,6 +1885,7 @@ namespace Haiven.Sdk.Rest
 
 		public GameChatBootstrap? Chat { get; set; }
 
+		/// <summary>ExpiresIn is the seconds left on the returned bearer. It is set for a web token and null for a game credential, which is durable and has no fixed expiry. Clients must accept both.</summary>
 		public long? ExpiresIn { get; set; }
 
 		public string? TokenType { get; set; }
@@ -1493,6 +1941,9 @@ namespace Haiven.Sdk.Rest
 
 		public string? ReleaseDate { get; set; }
 
+		/// <summary>ReleaseKind says what ReleaseDate means: tba and coming_soon have no date, year and month are estimates dated the first of their period, and day is the launch date. Only a day that has passed means the game is out.</summary>
+		public string? ReleaseKind { get; set; }
+
 		public string? ShortDescription { get; set; }
 
 		public List<Tag>? Tags { get; set; }
@@ -1511,16 +1962,35 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Returned by POST /auth/sso/result.</summary>
 	public sealed class FederatedResultResponse
 	{
+		/// <summary>AccessToken and RefreshToken are set for a signed_in outcome.</summary>
+		public string? AccessToken { get; set; }
+
 		/// <summary>ContinuationToken carries a signup or link_required outcome to its next request, which redeems it once.</summary>
 		public string? ContinuationToken { get; set; }
 
 		public string? Email { get; set; }
 
-		/// <summary>Outcome says what the client does next. - signed_in: the callback signed the player in and set the refresh cookie. - signup: a new player, who finishes with POST /auth/signup. - link_required: the email belongs to a password account. POST /auth/login with that account's password links the provider and signs in.</summary>
+		/// <summary>Outcome says what the client does next. - signed_in: the player is signed in. AccessToken and RefreshToken are set, and the refresh cookie with them, as POST /auth/login does. - signup: a new player, who finishes with POST /auth/signup. - link_required: the email belongs to a password account. POST /auth/login with that account's password links the provider and signs in.</summary>
 		public string? Outcome { get; set; }
 
 		/// <summary>Provider and Email are the provider's and the email it gave, for a signup or link_required outcome.</summary>
 		public string? Provider { get; set; }
+
+		public string? RefreshToken { get; set; }
+	}
+
+	public sealed class FeedbackRequest
+	{
+		public string? Label { get; set; }
+	}
+
+	public sealed class FeedbackResult
+	{
+		public string? Label { get; set; }
+
+		public string? RunId { get; set; }
+
+		public bool? Saved { get; set; }
 	}
 
 	/// <summary>Part of UserFeedbackRequest.</summary>
@@ -1544,6 +2014,33 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Sent by POST /auth/forgot-password.</summary>
 	public sealed class ForgotPasswordRequest
 	{
+		public string? Username { get; set; }
+	}
+
+	/// <summary>Returned by GET /users/me/friends.</summary>
+	public sealed class FriendListing
+	{
+		public string? AvatarFrame { get; set; }
+
+		public string? CreatedAt { get; set; }
+
+		public string? DisplayName { get; set; }
+
+		public bool? Favorite { get; set; }
+
+		public string? FriendId { get; set; }
+
+		public string? Id { get; set; }
+
+		/// <summary>LastSeenAt is when the friend last appeared to go offline. It is null while they show as online, away or busy, when their presence can't be read, and for anyone who hasn't gone offline since it started being kept.</summary>
+		public string? LastSeenAt { get; set; }
+
+		public PresenceMessage? Presence { get; set; }
+
+		public string? ProfileImageUrl { get; set; }
+
+		public long? SortOrder { get; set; }
+
 		public string? Username { get; set; }
 	}
 
@@ -1619,9 +2116,6 @@ namespace Haiven.Sdk.Rest
 
 		public string? ExpiresAt { get; set; }
 
-		/// <summary>GameID is the game's public App ID.</summary>
-		public long? GameId { get; set; }
-
 		public string? GameTitle { get; set; }
 
 		public string? IntegrationId { get; set; }
@@ -1629,6 +2123,9 @@ namespace Haiven.Sdk.Rest
 		public string? IssuedAt { get; set; }
 
 		public string? RevokedAt { get; set; }
+
+		/// <summary>SignedOutAt is when the account logged out of its games, for a credential issued before then: the game is signed out, not live.</summary>
+		public string? SignedOutAt { get; set; }
 	}
 
 	/// <summary>Returned by GET /users/me/game-credentials.</summary>
@@ -1645,12 +2142,38 @@ namespace Haiven.Sdk.Rest
 		public string? Otp { get; set; }
 	}
 
+	/// <summary>Part of InstallResponse, InstalledTemplateResponse, SyncResponse.</summary>
+	public sealed class GeneratedSettings
+	{
+		public List<string>? Missing { get; set; }
+
+		public string? Path { get; set; }
+
+		public long? SchemaVersion { get; set; }
+
+		public Dictionary<string, IHaivenJsonNode>? Values { get; set; }
+	}
+
 	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/builds/{build_id}.</summary>
 	public sealed class GetBuildPlatformsByIDResponse
 	{
 		public Build? Build { get; set; }
 
 		public List<BuildPlatformResponse>? Platforms { get; set; }
+	}
+
+	public sealed class GrantItemResponse
+	{
+		/// <summary>EventID names the grant: the journal entry of a consumable, the grant of a durable item, or the request itself when the player already held it.</summary>
+		public string? EventId { get; set; }
+
+		public string? ItemRef { get; set; }
+
+		/// <summary>Quantity is the balance after the grant, or 1 for a durable item.</summary>
+		public long? Quantity { get; set; }
+
+		/// <summary>Revision is the revision of the game's inventory after the grant, the value the inventory read answers for the same records.</summary>
+		public string? Revision { get; set; }
 	}
 
 	/// <summary>Returned by GET /chat/communities/{community_id}/groups, POST /chat/communities/{community_id}/groups, PATCH /chat/communities/{community_id}/groups/{group_id}.</summary>
@@ -1661,6 +2184,9 @@ namespace Haiven.Sdk.Rest
 		public string? CommunityId { get; set; }
 
 		public string? CreatedAt { get; set; }
+
+		/// <summary>Icon is the group's emoji, or null when the group has none.</summary>
+		public Emoji? Icon { get; set; }
 
 		public string? Id { get; set; }
 
@@ -1676,6 +2202,7 @@ namespace Haiven.Sdk.Rest
 
 		public GameChatBootstrap? Chat { get; set; }
 
+		/// <summary>ExpiresAt is when the returned bearer expires. It is set for a web token and null for a game credential, which is durable and has no fixed expiry. Clients must accept both.</summary>
 		public string? ExpiresAt { get; set; }
 
 		public string? TokenType { get; set; }
@@ -1739,16 +2266,118 @@ namespace Haiven.Sdk.Rest
 		public List<AnalyticsRejection>? Rejected { get; set; }
 	}
 
+	public sealed class InstallRequest
+	{
+		public string? AppName { get; set; }
+
+		public string? Environment { get; set; }
+
+		public string? ManifestDigest { get; set; }
+
+		public string? SdkRelease { get; set; }
+	}
+
+	public sealed class InstallResponse
+	{
+		public InstalledApp? App { get; set; }
+
+		public InstalledCommunity? Community { get; set; }
+
+		public InstalledIntegration? Integration { get; set; }
+
+		public List<InstalledReward>? Rewards { get; set; }
+
+		public GeneratedSettings? Settings { get; set; }
+
+		public InstalledTemplate? Template { get; set; }
+	}
+
+	/// <summary>Part of InstallResponse, InstalledTemplateResponse.</summary>
+	public sealed class InstalledApp
+	{
+		public string? Id { get; set; }
+
+		public string? Name { get; set; }
+
+		public string? Status { get; set; }
+	}
+
+	/// <summary>Part of InstallResponse, InstalledTemplateResponse.</summary>
+	public sealed class InstalledCommunity
+	{
+		public string? ChannelId { get; set; }
+
+		public string? Id { get; set; }
+	}
+
+	/// <summary>Part of InstallResponse, InstalledTemplateResponse.</summary>
+	public sealed class InstalledIntegration
+	{
+		public string? DisplayName { get; set; }
+
+		public string? Environment { get; set; }
+
+		public string? Id { get; set; }
+
+		public bool? LoginConfigured { get; set; }
+
+		public List<string>? RedirectUris { get; set; }
+	}
+
+	/// <summary>Part of InstallResponse, InstalledTemplateResponse.</summary>
+	public sealed class InstalledReward
+	{
+		public bool? Active { get; set; }
+
+		public string? DisplayName { get; set; }
+
+		public string? Id { get; set; }
+
+		public string? RewardRef { get; set; }
+	}
+
+	/// <summary>Part of InstallResponse, InstalledTemplateResponse, SyncResponse.</summary>
+	public sealed class InstalledTemplate
+	{
+		public string? Id { get; set; }
+
+		public string? ManifestDigest { get; set; }
+
+		public string? SdkRelease { get; set; }
+	}
+
+	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/demo-template.</summary>
+	public sealed class InstalledTemplateResponse
+	{
+		public InstalledApp? App { get; set; }
+
+		public InstalledCommunity? Community { get; set; }
+
+		public string? InstalledAt { get; set; }
+
+		public InstalledIntegration? Integration { get; set; }
+
+		public string? PinnedRelease { get; set; }
+
+		public List<InstalledReward>? Rewards { get; set; }
+
+		public GeneratedSettings? Settings { get; set; }
+
+		public string? SyncedAt { get; set; }
+
+		public InstalledTemplate? Template { get; set; }
+	}
+
 	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/health.</summary>
 	public sealed class IntegrationHealthResponse
 	{
-		/// <summary>SDKs is one entry per platform, SDK and SDK version seen in the retained events, most recently seen first.</summary>
+		/// <summary>SDKs is one entry per platform, SDK and SDK version seen in the retained events or game connections, most recently seen first.</summary>
 		public List<SDKHealthResponse>? Sdks { get; set; }
 
 		public List<ServerKeyUseResponse>? ServerKeys { get; set; }
 	}
 
-	/// <summary>Returned by POST /studios/{studio_id}/apps/{app_id}/integrations, PUT /studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/redirect-uris. Part of IntegrationsResponse.</summary>
+	/// <summary>Returned by POST /studios/{studio_id}/apps/{app_id}/integrations, PUT /studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/redirect-uris, PUT /studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/web-origins. Part of IntegrationsResponse.</summary>
 	public sealed class IntegrationResponse
 	{
 		public string? AppId { get; set; }
@@ -1764,8 +2393,14 @@ namespace Haiven.Sdk.Rest
 		/// <summary>LoginConfigured is true when players can sign in through this integration: the operator configured the login handoff for the id, or the studio set redirect URIs for an integration of this deployment's environment.</summary>
 		public bool? LoginConfigured { get; set; }
 
+		/// <summary>OperatorManaged is true when GAME_AUTH_INTEGRATIONS names the id. A studio cannot replace that id's redirect URIs or web origins.</summary>
+		public bool? OperatorManaged { get; set; }
+
 		/// <summary>RedirectURIs are the redirect URIs the studio lets the login handoff complete to. Operator config for the id, when there is any, is not listed.</summary>
 		public List<string>? RedirectUris { get; set; }
+
+		/// <summary>WebOrigins are the browser origins that may open this integration's WebSocket. Operator config for the id, when there is any, is not listed. Empty, never null.</summary>
+		public List<string>? WebOrigins { get; set; }
 	}
 
 	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/setup.</summary>
@@ -1807,6 +2442,38 @@ namespace Haiven.Sdk.Rest
 		public bool? Play { get; set; }
 	}
 
+	/// <summary>Part of InventoryResponse.</summary>
+	public sealed class InventoryItemResponse
+	{
+		/// <summary>Consumable is whether quantity is a balance the game spends. A durable item has quantity 1.</summary>
+		public bool? Consumable { get; set; }
+
+		/// <summary>ConsumeAccess is who may spend a consumable: the game client, or only the game server. Only a game credential gets it, on a consumable; the SDK spends a consumable offline only when its snapshot says client.</summary>
+		public string? ConsumeAccess { get; set; }
+
+		/// <summary>Kind is the item's kind, such as avatar_frame or game_item. Only a web bearer gets it.</summary>
+		public string? Kind { get; set; }
+
+		public long? Quantity { get; set; }
+
+		public string? Ref { get; set; }
+
+		/// <summary>Source is haiven for what Haiven gave the player, and game for an item a game defined or lists for access. A game may grant and spend only its own game items, by the rights its studio set.</summary>
+		public string? Source { get; set; }
+	}
+
+	/// <summary>Returned by GET /users/me/inventory.</summary>
+	public sealed class InventoryResponse
+	{
+		public List<InventoryItemResponse>? Items { get; set; }
+
+		/// <summary>Revision names the records of a game's answer and is also its ETag. A game compares it only for equality. A web bearer does not get it.</summary>
+		public string? Revision { get; set; }
+
+		/// <summary>Snapshot is the signed offline copy of a game's answer, a JWS with typ haiven-offline+jwt. It is left out while the deployment's offline inventory snapshot is off, and for a web bearer.</summary>
+		public string? Snapshot { get; set; }
+	}
+
 	/// <summary>Sent by POST /games/{game_id}/sessions/{session_id}/invites.</summary>
 	public sealed class InviteRequest
 	{
@@ -1827,6 +2494,8 @@ namespace Haiven.Sdk.Rest
 		public UserInfo? CreatedBy { get; set; }
 
 		public string? ExpiresAt { get; set; }
+
+		public bool? IssuedByPlatform { get; set; }
 
 		public EntityInfo? Studio { get; set; }
 
@@ -1871,6 +2540,48 @@ namespace Haiven.Sdk.Rest
 		public ActorResponse? RevokedBy { get; set; }
 	}
 
+	public sealed class ItemQuantityRequest
+	{
+		/// <summary>Quantity is how many to grant or spend, 1 to 1000000. A grant of a durable item takes 1.</summary>
+		public long Quantity { get; set; }
+	}
+
+	/// <summary>Returned by POST /studios/{studio_id}/apps/{app_id}/items, PATCH /studios/{studio_id}/apps/{app_id}/items/{item_id}. Part of ItemsResponse.</summary>
+	public sealed class ItemResponse
+	{
+		/// <summary>AssetRef is the item's image; empty when none was set.</summary>
+		public string? AssetRef { get; set; }
+
+		/// <summary>Consumable is whether the item has a balance the game spends. It never changes.</summary>
+		public bool? Consumable { get; set; }
+
+		/// <summary>ConsumeAccess is who may spend the item: the game client, or only the game server. Only a consumable item can be client.</summary>
+		public string? ConsumeAccess { get; set; }
+
+		public string? CreatedAt { get; set; }
+
+		public string? DisplayName { get; set; }
+
+		/// <summary>GrantAccess is who may grant the item: the game client, or only the game server.</summary>
+		public string? GrantAccess { get; set; }
+
+		public string? Id { get; set; }
+
+		/// <summary>Kind is game_item for every item a studio defines.</summary>
+		public string? Kind { get; set; }
+
+		/// <summary>Ref is the identifier the game grants and spends the item by. It never changes.</summary>
+		public string? Ref { get; set; }
+
+		public string? UpdatedAt { get; set; }
+	}
+
+	/// <summary>Returned by GET /studios/{studio_id}/apps/{app_id}/items.</summary>
+	public sealed class ItemsResponse
+	{
+		public List<ItemResponse>? Items { get; set; }
+	}
+
 	/// <summary>Sent by POST /games/{game_id}/sessions/{session_id}/members.</summary>
 	public sealed class JoinRequest
 	{
@@ -1910,52 +2621,11 @@ namespace Haiven.Sdk.Rest
 		public VerificationOptions? Options { get; set; }
 	}
 
-	/// <summary>Returned by GET /studios/{studio_id}/apps.</summary>
-	public sealed class ListAppsByStudioRow
+	/// <summary>Returned by GET /public/offline/keys.</summary>
+	public sealed class KeysResponse
 	{
-		public bool? AutoPublish { get; set; }
-
-		public string? CreatedAt { get; set; }
-
-		public string? Id { get; set; }
-
-		public bool? IsEarlyAccess { get; set; }
-
-		public string? LongDescription { get; set; }
-
-		public string? Name { get; set; }
-
-		public long? PublicId { get; set; }
-
-		public string? PublishedAt { get; set; }
-
-		public List<string>? Publishers { get; set; }
-
-		public string? ReleaseDate { get; set; }
-
-		public bool? SdkEnabled { get; set; }
-
-		public string? ShortDescription { get; set; }
-
-		public string? Status { get; set; }
-
-		public long? SteamId { get; set; }
-
-		public string? UpdatedAt { get; set; }
-	}
-
-	/// <summary>Returned by GET /chat/communities/{community_id}/channels.</summary>
-	public sealed class ListCommunityChannelsRow
-	{
-		public string? Category { get; set; }
-
-		public string? ChannelType { get; set; }
-
-		public string? Id { get; set; }
-
-		public string? Name { get; set; }
-
-		public long? Position { get; set; }
+		/// <summary>KeySet is a JWS signed by a Haiven root key over the public signing keys, or null when both offline snapshots are off.</summary>
+		public string? KeySet { get; set; }
 	}
 
 	/// <summary>Part of CommunityMembersPage.</summary>
@@ -1988,6 +2658,12 @@ namespace Haiven.Sdk.Rest
 		public string? Link { get; set; }
 
 		public string? LinkType { get; set; }
+	}
+
+	/// <summary>Returned by GET /users/me/emoji.</summary>
+	public sealed class ListResponse
+	{
+		public List<Pack>? Packs { get; set; }
 	}
 
 	/// <summary>Returned by GET /users/me/sessions.</summary>
@@ -2079,6 +2755,25 @@ namespace Haiven.Sdk.Rest
 		public List<string>? InstructionsIds { get; set; }
 	}
 
+	/// <summary>Part of MarkInsights, WishlistInsights.</summary>
+	public sealed class MarkCounts
+	{
+		public long? Count { get; set; }
+	}
+
+	/// <summary>Part of AppInsights.</summary>
+	public sealed class MarkInsights
+	{
+		/// <summary>ByCountry lists each country with at least 10 of Total, "" when unknown, most first; OtherCountries sums the rest.</summary>
+		public List<CountryMarks>? ByCountry { get; set; }
+
+		public List<DailyCount>? Daily { get; set; }
+
+		public MarkCounts? OtherCountries { get; set; }
+
+		public long? Total { get; set; }
+	}
+
 	/// <summary>Sent by PATCH /studios/{studio_id}/apps/{app_id}/media/order.</summary>
 	public sealed class MediaOrderUpdate
 	{
@@ -2101,6 +2796,9 @@ namespace Haiven.Sdk.Rest
 		public string? Content { get; set; }
 
 		public string? CreatedAt { get; set; }
+
+		/// <summary>CustomEmoji is the platform emoji Content writes as &lt;:name:id&gt;.</summary>
+		public List<CustomEmoji>? CustomEmoji { get; set; }
 
 		public string? Id { get; set; }
 
@@ -2130,11 +2828,17 @@ namespace Haiven.Sdk.Rest
 
 		public string? CreatedAt { get; set; }
 
+		/// <summary>CustomEmoji is the platform emoji Content writes as &lt;:name:id&gt;. A token whose id is not here names an emoji that no longer exists.</summary>
+		public List<CustomEmoji>? CustomEmoji { get; set; }
+
 		public string? Id { get; set; }
 
 		public IHaivenJsonNode? LastReplyTime { get; set; }
 
 		public string? ParentMessageId { get; set; }
+
+		/// <summary>Reactions is each emoji on the message as the reader sees it.</summary>
+		public List<Reaction>? Reactions { get; set; }
 
 		public long? ReplyCount { get; set; }
 
@@ -2230,12 +2934,28 @@ namespace Haiven.Sdk.Rest
 		public PushNotifications? PushNotifications { get; set; }
 	}
 
+	/// <summary>Sent by POST /studios/{studio_id}/apps/{app_id}/community.</summary>
+	public sealed class OfficialCommunityRequest
+	{
+		public string? Name { get; set; }
+	}
+
 	/// <summary>Returned by GET /notifications.</summary>
 	public sealed class OnLoadResponse
 	{
 		public List<Notification>? Notifications { get; set; }
 
 		public List<Notification>? Unread { get; set; }
+	}
+
+	/// <summary>Part of ListResponse.</summary>
+	public sealed class Pack
+	{
+		public List<Emoji>? Emoji { get; set; }
+
+		public string? Id { get; set; }
+
+		public string? Name { get; set; }
 	}
 
 	/// <summary>Returned by POST /users/me/age-gate/parent-link/cancel.</summary>
@@ -2289,6 +3009,7 @@ namespace Haiven.Sdk.Rest
 		public const string AppManageIntegrations = "app.manage_integrations";
 		public const string AppManageServerKeys = "app.manage_server_keys";
 		public const string AppManageRewards = "app.manage_rewards";
+		public const string AppManageItems = "app.manage_items";
 		public const string AppManageRoles = "app.manage_roles";
 	}
 
@@ -2320,6 +3041,33 @@ namespace Haiven.Sdk.Rest
 		public string? UpdatedAt { get; set; }
 	}
 
+	/// <summary>Part of PlayInsights.</summary>
+	public sealed class PlayCounts
+	{
+		public long? Players { get; set; }
+	}
+
+	/// <summary>Part of AppInsights.</summary>
+	public sealed class PlayInsights
+	{
+		public long? ActivePlayers7d { get; set; }
+
+		/// <summary>ByCountry lists each country with at least 10 Players, "" when unknown, most players first; OtherCountries sums the rest. Playtime is not split by country.</summary>
+		public List<CountryPlay>? ByCountry { get; set; }
+
+		public long? Launches { get; set; }
+
+		public PlayCounts? OtherCountries { get; set; }
+
+		/// <summary>Players is distinct signed-in players with a launch, session or playtime event in the window; ActivePlayers7d the same over the last seven days, or the window when it is shorter.</summary>
+		public long? Players { get; set; }
+
+		/// <summary>PlaytimeSeconds sums the playtime events, which is telemetry, never authoritative playtime.</summary>
+		public long? PlaytimeSeconds { get; set; }
+
+		public long? Sessions { get; set; }
+	}
+
 	/// <summary>Part of RewardEligibilityResponse.</summary>
 	public sealed class PlayerStatus
 	{
@@ -2338,7 +3086,7 @@ namespace Haiven.Sdk.Rest
 	{
 	}
 
-	/// <summary>Returned by GET /users/me/presence. Part of ListCommunityMembersResponse, PublicUserProfileResponse, UserRelationship.</summary>
+	/// <summary>Returned by GET /users/me/presence. Part of FriendListing, ListCommunityMembersResponse, PublicUserProfileResponse, and 1 more.</summary>
 	public sealed class PresenceMessage
 	{
 		public Availability? Availability { get; set; }
@@ -2397,6 +3145,12 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Returned by GET /chat/communities/discovery.</summary>
 	public sealed class PublicCommunitiesListResponse
 	{
+		/// <summary>ActiveNowCount is how many members are online, away or busy right now; invisible ones are left out.</summary>
+		public long? ActiveNowCount { get; set; }
+
+		/// <summary>AppID is the game the community is about, or null.</summary>
+		public string? AppId { get; set; }
+
 		public string? CoverUrl { get; set; }
 
 		public string? CreatedAt { get; set; }
@@ -2404,6 +3158,18 @@ namespace Haiven.Sdk.Rest
 		public string? IconUrl { get; set; }
 
 		public string? Id { get; set; }
+
+		/// <summary>IsOfficial is true for the community a game points at as its official one (apps.official_community_id).</summary>
+		public bool? IsOfficial { get; set; }
+
+		/// <summary>JoinPolicy is invite_only for a community that can be neither joined nor previewed from here.</summary>
+		public string? JoinPolicy { get; set; }
+
+		/// <summary>JoinRequested is true once the caller has asked to join, until they may ask again.</summary>
+		public bool? JoinRequested { get; set; }
+
+		/// <summary>LastActiveAt is when a public channel last had a visible message; null if none has.</summary>
+		public string? LastActiveAt { get; set; }
 
 		public long? MemberCount { get; set; }
 
@@ -2422,6 +3188,8 @@ namespace Haiven.Sdk.Rest
 		public string? Name { get; set; }
 
 		public string? ReleaseDate { get; set; }
+
+		public string? ReleaseKind { get; set; }
 
 		public string? ShortDescription { get; set; }
 
@@ -2506,6 +3274,28 @@ namespace Haiven.Sdk.Rest
 		public bool? Messages { get; set; }
 	}
 
+	/// <summary>Part of MessageResponse.</summary>
+	public sealed class Reaction
+	{
+		public long? Count { get; set; }
+
+		public Emoji? Emoji { get; set; }
+
+		/// <summary>Me is whether the reader reacted with this emoji.</summary>
+		public bool? Me { get; set; }
+
+		/// <summary>Users is the first people to react with this emoji, oldest first, at most ten.</summary>
+		public List<Reactor>? Users { get; set; }
+	}
+
+	/// <summary>Part of Reaction.</summary>
+	public sealed class Reactor
+	{
+		public string? DisplayName { get; set; }
+
+		public string? Id { get; set; }
+	}
+
 	/// <summary>Returned by GET /studios/{studio_id}/referrals, GET /users/me/referrals.</summary>
 	public sealed class ReferralResponse
 	{
@@ -2542,6 +3332,23 @@ namespace Haiven.Sdk.Rest
 	public sealed class RemovedFriend
 	{
 		public string? FriendId { get; set; }
+	}
+
+	/// <summary>Sent by POST /studios/{studio_id}/apps/{app_id}/media/parts.</summary>
+	public sealed class RenewAppMediaPartsRequest
+	{
+		public string? MediaId { get; set; }
+
+		public List<long>? PartNumbers { get; set; }
+
+		public string? UploadId { get; set; }
+	}
+
+	/// <summary>Returned by POST /studios/{studio_id}/apps/{app_id}/media/parts.</summary>
+	public sealed class RenewAppMediaPartsResponse
+	{
+		/// <summary>PartURLs has one URL per requested part number, in the same order.</summary>
+		public List<string>? PartUrls { get; set; }
 	}
 
 	/// <summary>Sent by POST /users/me/report.</summary>
@@ -2661,7 +3468,7 @@ namespace Haiven.Sdk.Rest
 		/// <summary>Eligible is true when the account holds an active Haiven subscription.</summary>
 		public bool? Eligible { get; set; }
 
-		/// <summary>ProjectionVersion is the entitlement projection version this answer was read at, the same counter GET /users/me/entitlements returns.</summary>
+		/// <summary>ProjectionVersion is the entitlement projection version this answer was read at, the same counter GET /users/me/entitlements returns. A game credential does not get it: it counts the whole account, so a game would learn of a purchase in another game.</summary>
 		public long? ProjectionVersion { get; set; }
 
 		/// <summary>Statuses are the recognitions the player holds that games may see, such as founder. Empty, never null, when there are none. A status does not make an account eligible.</summary>
@@ -2711,6 +3518,8 @@ namespace Haiven.Sdk.Rest
 		public string? CommunityId { get; set; }
 
 		public string? CreatedAt { get; set; }
+
+		public string? Icon { get; set; }
 
 		public string? Id { get; set; }
 
@@ -2763,18 +3572,51 @@ namespace Haiven.Sdk.Rest
 		public string? UserId { get; set; }
 	}
 
+	public sealed class RunResult
+	{
+		public string? Action { get; set; }
+
+		public double? Confidence { get; set; }
+
+		public bool? DetailsAvailable { get; set; }
+
+		public long? DurationMs { get; set; }
+
+		public List<EngineSnapshot>? Engines { get; set; }
+
+		public string? ErrorCode { get; set; }
+
+		public string? FusedSeverity { get; set; }
+
+		public string? Id { get; set; }
+
+		public string? MatchedRuleId { get; set; }
+
+		public string? PolicySeverity { get; set; }
+
+		public List<string>? ReasonCodes { get; set; }
+
+		public bool? ReviewRequired { get; set; }
+
+		public string? Status { get; set; }
+	}
+
 	/// <summary>Part of IntegrationHealthResponse.</summary>
 	public sealed class SDKHealthResponse
 	{
 		/// <summary>Events24h and Sessions24h count what Haiven received in the last 24 hours.</summary>
 		public long? Events24h { get; set; }
 
-		/// <summary>LastSeenAt is when Haiven last received an event from this build.</summary>
+		/// <summary>LastConnectedAt is when a game session last authenticated over the realtime socket with this build, accurate to the minute; null when none did within the retention.</summary>
+		public string? LastConnectedAt { get; set; }
+
+		/// <summary>LastSeenAt is when Haiven last received an event from this build, or last recorded one of its game sessions authenticating over the realtime socket.</summary>
 		public string? LastSeenAt { get; set; }
 
 		/// <summary>LatestHealth is null when this build sent no sdk.health event.</summary>
 		public HealthReportResponse? LatestHealth { get; set; }
 
+		/// <summary>Platform, SDKName and SDKVersion are empty for a game connection whose auth frame did not declare them. Platform is also empty when the frame declared a value outside the analytics platforms, and SDKName and SDKVersion both are when it declared either over 64 characters. A bare token declares none.</summary>
 		public string? Platform { get; set; }
 
 		public string? SdkName { get; set; }
@@ -2975,6 +3817,17 @@ namespace Haiven.Sdk.Rest
 		public List<string>? RedirectUris { get; set; }
 	}
 
+	/// <summary>Sent by POST /users/me/presence/status.</summary>
+	public sealed class SetStatusRequest
+	{
+		/// <summary>Emoji is a standard emoji's character or the id of an emoji the user owns. Empty for none.</summary>
+		public string? Emoji { get; set; }
+
+		public string? ExpiresAt { get; set; }
+
+		public string? Text { get; set; }
+	}
+
 	/// <summary>Sent by POST /users/me/sign-in-methods/password.</summary>
 	public sealed class SetUpPasswordRequest
 	{
@@ -2982,6 +3835,13 @@ namespace Haiven.Sdk.Rest
 		public string? Email { get; set; }
 
 		public string? Password { get; set; }
+	}
+
+	/// <summary>Sent by PUT /studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/web-origins.</summary>
+	public sealed class SetWebOriginsRequest
+	{
+		/// <summary>WebOrigins are exact origins, at most 10: HTTPS with a host, or HTTP to localhost or 127.0.0.1 with an optional port. No userinfo, path, query, fragment, or wildcard. An empty list removes them all.</summary>
+		public List<string>? WebOrigins { get; set; }
 	}
 
 	/// <summary>Part of StoreFront.</summary>
@@ -2992,7 +3852,7 @@ namespace Haiven.Sdk.Rest
 		/// <summary>Description explains to a player why these games are on the shelf.</summary>
 		public string? Description { get; set; }
 
-		/// <summary>Key names what the shelf is: new_releases (newest first), early_access, or tag (the apps carrying TagID). The same list, paged, is GET /apps with sort=new and the matching filter.</summary>
+		/// <summary>Key names what the shelf is: new_releases (released apps, newest first), early_access, or tag (the apps carrying TagID). The same list, paged, is GET /apps with sort=new and the matching filter.</summary>
 		public string? Key { get; set; }
 
 		public string? TagId { get; set; }
@@ -3050,6 +3910,9 @@ namespace Haiven.Sdk.Rest
 		/// <summary>Jurisdiction is required by the age-assurance gate: k-ID takes an explicit jurisdiction on every age-gate call, so unlike date of birth it cannot be resolved server-side from anything the server already has. Expected as an ISO 3166-1 alpha-2 country code, optionally suffixed with an ISO 3166-2 region (e.g. "US-CA").</summary>
 		public string? Jurisdiction { get; set; }
 
+		/// <summary>JurisdictionConfirmed answers a jurisdiction_mismatch: the player has confirmed the jurisdiction despite their IP's country.</summary>
+		public bool? JurisdictionConfirmed { get; set; }
+
 		public bool? MarketingOptIn { get; set; }
 
 		public string? Password { get; set; }
@@ -3086,10 +3949,11 @@ namespace Haiven.Sdk.Rest
 		public string? RedirectUrl { get; set; }
 	}
 
-	/// <summary>Returned by POST /users/me/presence/status. Sent by POST /users/me/presence/status. Part of PresenceMessage.</summary>
+	/// <summary>Returned by POST /users/me/presence/status. Part of PresenceMessage.</summary>
 	public sealed class Status
 	{
-		public string? Emoji { get; set; }
+		/// <summary>Emoji is null when the status has none.</summary>
+		public Emoji? Emoji { get; set; }
 
 		public string? ExpiresAt { get; set; }
 
@@ -3107,6 +3971,9 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Featured is whether the app is in the store's hero right now.</summary>
 		public bool? Featured { get; set; }
+
+		/// <summary>Following is whether the caller follows the app for its news.</summary>
+		public bool? Following { get; set; }
 
 		public string? Id { get; set; }
 
@@ -3127,6 +3994,9 @@ namespace Haiven.Sdk.Rest
 
 		public string? ReleaseDate { get; set; }
 
+		/// <summary>ReleaseKind says what ReleaseDate means: tba and coming_soon have no date, year and month are estimates dated the first of their period, and day is the launch date. Only a day that has passed means the game is out.</summary>
+		public string? ReleaseKind { get; set; }
+
 		public string? ShortDescription { get; set; }
 
 		public long? SteamId { get; set; }
@@ -3137,8 +4007,11 @@ namespace Haiven.Sdk.Rest
 
 		public List<Tag>? Tags { get; set; }
 
-		/// <summary>Unlisted apps are not yet published. No list, shelf or search shows them, but anyone given the page's URL can open it.</summary>
+		/// <summary>Unlisted apps are not yet published. No list, shelf or search shows them, and only operator-allowlisted drafts have a public page.</summary>
 		public bool? Unlisted { get; set; }
+
+		/// <summary>Wishlisted is whether the app is on the caller's wishlist.</summary>
+		public bool? Wishlisted { get; set; }
 	}
 
 	/// <summary>Part of AppMedia.</summary>
@@ -3182,6 +4055,9 @@ namespace Haiven.Sdk.Rest
 		public string? PublishedAt { get; set; }
 
 		public string? ReleaseDate { get; set; }
+
+		/// <summary>ReleaseKind says what ReleaseDate means: tba and coming_soon have no date, year and month are estimates dated the first of their period, and day is the launch date. Only a day that has passed means the game is out.</summary>
+		public string? ReleaseKind { get; set; }
 
 		public string? ShortDescription { get; set; }
 
@@ -3231,6 +4107,55 @@ namespace Haiven.Sdk.Rest
 		public string? UpdatedAt { get; set; }
 
 		public string? Version { get; set; }
+	}
+
+	/// <summary>Returned by GET /studios/{studio_id}/apps.</summary>
+	public sealed class StudioAppResponse
+	{
+		public bool? AutoPublish { get; set; }
+
+		public string? CreatedAt { get; set; }
+
+		public string? Id { get; set; }
+
+		public bool? IsEarlyAccess { get; set; }
+
+		public string? LongDescription { get; set; }
+
+		public string? Name { get; set; }
+
+		public long? PublicId { get; set; }
+
+		public string? PublishedAt { get; set; }
+
+		public List<string>? Publishers { get; set; }
+
+		public string? ReleaseDate { get; set; }
+
+		public string? ReleaseKind { get; set; }
+
+		public bool? SdkEnabled { get; set; }
+
+		public string? ShortDescription { get; set; }
+
+		public string? Status { get; set; }
+
+		public long? SteamId { get; set; }
+
+		public string? TemplateId { get; set; }
+
+		public string? UpdatedAt { get; set; }
+	}
+
+	/// <summary>Sent by POST /studios/{studio_id}/community.</summary>
+	public sealed class StudioCommunityRequest
+	{
+		public string? JoinPolicy { get; set; }
+
+		public string? Name { get; set; }
+
+		/// <summary>Visibility is required. JoinPolicy defaults to open for public and invite_only for private.</summary>
+		public string Visibility { get; set; } = null!;
 	}
 
 	/// <summary>Part of StudioProfileResponse.</summary>
@@ -3303,6 +4228,13 @@ namespace Haiven.Sdk.Rest
 		public string? Name { get; set; }
 	}
 
+	public sealed class SubmitRequest
+	{
+		public string? Id { get; set; }
+
+		public string? Message { get; set; }
+	}
+
 	/// <summary>Returned by GET /subscriptions/me.</summary>
 	public sealed class SubscriptionState
 	{
@@ -3315,7 +4247,7 @@ namespace Haiven.Sdk.Rest
 		public string? Status { get; set; }
 	}
 
-	/// <summary>Part of CommunitiesListResponse, CommunityGroupMembersPage, DMMember, and 3 more.</summary>
+	/// <summary>Part of CommunitiesListResponse, CommunityGroupMembersPage, CommunityJoinRequest, and 4 more.</summary>
 	public sealed class Summary
 	{
 		public string? AvatarFrame { get; set; }
@@ -3327,6 +4259,44 @@ namespace Haiven.Sdk.Rest
 		public string? ProfileImageUrl { get; set; }
 
 		public string? Username { get; set; }
+	}
+
+	/// <summary>Part of SyncReport.</summary>
+	public sealed class SyncItem
+	{
+		public string? Kind { get; set; }
+
+		public string? Reason { get; set; }
+
+		public string? Ref { get; set; }
+	}
+
+	/// <summary>Part of SyncResponse.</summary>
+	public sealed class SyncReport
+	{
+		public List<SyncItem>? Created { get; set; }
+
+		public List<SyncItem>? Dropped { get; set; }
+
+		public List<SyncItem>? Kept { get; set; }
+
+		public List<SyncItem>? Skipped { get; set; }
+	}
+
+	public sealed class SyncRequest
+	{
+		public string? ManifestDigest { get; set; }
+
+		public string? SdkRelease { get; set; }
+	}
+
+	public sealed class SyncResponse
+	{
+		public SyncReport? Report { get; set; }
+
+		public GeneratedSettings? Settings { get; set; }
+
+		public InstalledTemplate? Template { get; set; }
 	}
 
 	/// <summary>Part of StoreApp.</summary>
@@ -3348,9 +4318,9 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Part of ReportTelemetryErrorRequest.</summary>
 	public sealed class TelemetryAnnotation
 	{
-		public string? Context { get; set; }
+		public string Context { get; set; } = null!;
 
-		public string? Provenance { get; set; }
+		public string Provenance { get; set; } = null!;
 	}
 
 	/// <summary>Part of ReportTelemetryErrorRequest.</summary>
@@ -3363,6 +4333,43 @@ namespace Haiven.Sdk.Rest
 		public string? Operation { get; set; }
 
 		public string? Type { get; set; }
+	}
+
+	public sealed class TemplateAppReviewErrorResponse
+	{
+		public string? Code { get; set; }
+
+		public string? Message { get; set; }
+
+		public string? Reason { get; set; }
+
+		public string? RequestId { get; set; }
+
+		public long? Status { get; set; }
+	}
+
+	/// <summary>Returned by GET /studios/{studio_id}/demo-templates.</summary>
+	public sealed class TemplateList
+	{
+		public string? SdkRelease { get; set; }
+
+		public List<TemplateSummary>? Templates { get; set; }
+	}
+
+	/// <summary>Part of TemplateList.</summary>
+	public sealed class TemplateSummary
+	{
+		public string? AppDefaultName { get; set; }
+
+		public string? DisplayName { get; set; }
+
+		public string? Engine { get; set; }
+
+		public string? Id { get; set; }
+
+		public string? InstalledAppId { get; set; }
+
+		public string? ManifestDigest { get; set; }
 	}
 
 	/// <summary>Sent by POST /users/me/age-gate/verification/trusted-adult.</summary>
@@ -3382,7 +4389,7 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Sent by PATCH /studios/{studio_id}/apps/{app_id}.</summary>
 	public sealed class UpdateAppRequest
 	{
-		/// <summary>AutoPublish takes the app live on its release date once it is approved.</summary>
+		/// <summary>AutoPublish takes the app live on its release day once it is approved. It needs a day release; leaving the day kind clears it.</summary>
 		public bool? AutoPublish { get; set; }
 
 		public bool? IsEarlyAccess { get; set; }
@@ -3394,6 +4401,9 @@ namespace Haiven.Sdk.Rest
 		public List<string>? Publishers { get; set; }
 
 		public string? ReleaseDate { get; set; }
+
+		/// <summary>ReleaseKind and ReleaseDate change together. tba and coming_soon carry no date; year and month are estimates and keep the first of their period, in UTC; day is the launch date. A date sent on its own is a day.</summary>
+		public string? ReleaseKind { get; set; }
 
 		public string? ShortDescription { get; set; }
 
@@ -3416,6 +4426,8 @@ namespace Haiven.Sdk.Rest
 		public List<string>? Publishers { get; set; }
 
 		public string? ReleaseDate { get; set; }
+
+		public string? ReleaseKind { get; set; }
 
 		public string? ShortDescription { get; set; }
 
@@ -3453,7 +4465,15 @@ namespace Haiven.Sdk.Rest
 	/// <summary>Sent by PATCH /chat/communities/{community_id}.</summary>
 	public sealed class UpdateCommunityRequest
 	{
+		/// <summary>AppID links a player's community to a published game, and null unlinks it. Leaving it out keeps the link. A studio's community, or any game's official community, is linked through the studio routes, never here.</summary>
+		public string? AppId { get; set; }
+
+		public string? JoinPolicy { get; set; }
+
 		public string? Name { get; set; }
+
+		/// <summary>Visibility and JoinPolicy can be changed by the owner alone. Private without a join policy makes the community invite only.</summary>
+		public string? Visibility { get; set; }
 	}
 
 	/// <summary>Returned by PATCH /studios/{studio_id}/apps/{app_id}/external-links, PATCH /studios/{studio_id}/external-links.</summary>
@@ -3480,6 +4500,18 @@ namespace Haiven.Sdk.Rest
 		public string? Type { get; set; }
 	}
 
+	/// <summary>Sent by PATCH /studios/{studio_id}/apps/{app_id}/items/{item_id}.</summary>
+	public sealed class UpdateItemRequest
+	{
+		public string? AssetRef { get; set; }
+
+		public string? ConsumeAccess { get; set; }
+
+		public string? DisplayName { get; set; }
+
+		public string? GrantAccess { get; set; }
+	}
+
 	/// <summary>Sent by PATCH /games/{game_id}/sessions/{session_id}.</summary>
 	public sealed class UpdateRequest
 	{
@@ -3502,6 +4534,9 @@ namespace Haiven.Sdk.Rest
 	public sealed class UpdateRoleRequest
 	{
 		public string? Color { get; set; }
+
+		/// <summary>Icon replaces the role's icon; "" removes it, and null or absent leaves it as it is.</summary>
+		public string? Icon { get; set; }
 
 		public string? Name { get; set; }
 
@@ -3578,7 +4613,15 @@ namespace Haiven.Sdk.Rest
 		public string? DisplayName { get; set; }
 	}
 
-	/// <summary>Returned by GET /users/me/block, POST /users/me/block/{user_id}.</summary>
+	/// <summary>Part of CompletedUpload.</summary>
+	public sealed class UploadedPart
+	{
+		public string? Etag { get; set; }
+
+		public long? PartNumber { get; set; }
+	}
+
+	/// <summary>Returned by POST /users/me/block/{user_id}.</summary>
 	public sealed class UserBlock
 	{
 		public string? BlockedId { get; set; }
@@ -3662,7 +4705,7 @@ namespace Haiven.Sdk.Rest
 		public string? Visibility { get; set; }
 	}
 
-	/// <summary>Returned by GET /users/me/friends, POST /users/me/friends/requests/{user_id}, POST /users/me/friends/{relationship_id}/requests/accept.</summary>
+	/// <summary>Returned by POST /users/me/friends/requests/{user_id}, POST /users/me/friends/{relationship_id}/requests/accept.</summary>
 	public sealed class UserRelationship
 	{
 		public string? AvatarFrame { get; set; }
@@ -3759,6 +4802,9 @@ namespace Haiven.Sdk.Rest
 
 		public string? Id { get; set; }
 
+		/// <summary>StreamURL is the HLS playlist, or null until packaging is done. The player falls back to FullPath.</summary>
+		public string? StreamUrl { get; set; }
+
 		public string? ThumbnailID { get; set; }
 
 		public string? ThumbnailPath { get; set; }
@@ -3779,6 +4825,10 @@ namespace Haiven.Sdk.Rest
 
 		public string? Id { get; set; }
 
+		public long? PartSize { get; set; }
+
+		public List<string>? PartUrls { get; set; }
+
 		public string? PresignedUrl { get; set; }
 
 		public string? ThumbnailContentDisposition { get; set; }
@@ -3788,6 +4838,35 @@ namespace Haiven.Sdk.Rest
 		public string? ThumbnailID { get; set; }
 
 		public string? ThumbnailPresignedUrl { get; set; }
+
+		public string? UploadId { get; set; }
+	}
+
+	/// <summary>Part of ViewInsights.</summary>
+	public sealed class ViewCounts
+	{
+		public long? SignedIn { get; set; }
+
+		public long? Views { get; set; }
+	}
+
+	/// <summary>Part of AppInsights.</summary>
+	public sealed class ViewInsights
+	{
+		/// <summary>ByCountry is the window's views by the viewer's country, most viewed first, for each country with at least 10 distinct signed-in viewers; OtherCountries sums the rest. A signed-in viewer's country is their jurisdiction; an anonymous viewer's is their IP address's, or "" when unknown.</summary>
+		public List<CountryViews>? ByCountry { get; set; }
+
+		public List<DailyViews>? Daily { get; set; }
+
+		public ViewCounts? OtherCountries { get; set; }
+
+		/// <summary>SignedIn is the views by a signed-in player.</summary>
+		public long? SignedIn { get; set; }
+
+		public long? Total { get; set; }
+
+		/// <summary>UniqueViewers is how many distinct signed-in players viewed the page in the window. It is not the sum of the days'.</summary>
+		public long? UniqueViewers { get; set; }
 	}
 
 	/// <summary>Returned by POST /hooks/{name}.</summary>
@@ -3802,6 +4881,21 @@ namespace Haiven.Sdk.Rest
 	public sealed class WidgetURLResponse
 	{
 		public string? Url { get; set; }
+	}
+
+	/// <summary>Part of AppInsights.</summary>
+	public sealed class WishlistInsights
+	{
+		/// <summary>ByCountry lists each country with at least 10 of Total, "" when unknown, most first; OtherCountries sums the rest.</summary>
+		public List<CountryMarks>? ByCountry { get; set; }
+
+		public List<DailyCount>? Daily { get; set; }
+
+		public MarkCounts? OtherCountries { get; set; }
+
+		public long? Purchased { get; set; }
+
+		public long? Total { get; set; }
 	}
 
 	public sealed class PostAuthHandoffExchangeBody
@@ -3885,6 +4979,88 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static AccessCounts ReadAccessCounts(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new AccessCounts();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("owners", out member))
+				value.Owners = HaivenJsonRead.NullableInt64(member, "AccessCounts.owners");
+			if (node.TryGetProperty("purchased", out member))
+				value.Purchased = HaivenJsonRead.NullableInt64(member, "AccessCounts.purchased");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, AccessCounts value)
+		{
+			writer.WriteStartObject();
+			if (value.Owners != null)
+			{
+				writer.WritePropertyName("owners");
+				writer.WriteNumber(value.Owners.Value);
+			}
+			if (value.Purchased != null)
+			{
+				writer.WritePropertyName("purchased");
+				writer.WriteNumber(value.Purchased.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static AccessInsights ReadAccessInsights(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new AccessInsights();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("byCountry", out member))
+				value.ByCountry = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CountryAccess>(member, "AccessInsights.byCountry", (node, path) => ReadCountryAccess(node, path));
+			if (node.TryGetProperty("free", out member))
+				value.Free = HaivenJsonRead.NullableBoolean(member, "AccessInsights.free");
+			if (node.TryGetProperty("otherCountries", out member))
+				value.OtherCountries = HaivenJsonRead.IsNull(member) ? null : ReadAccessCounts(member, "AccessInsights.otherCountries");
+			if (node.TryGetProperty("owners", out member))
+				value.Owners = HaivenJsonRead.NullableInt64(member, "AccessInsights.owners");
+			if (node.TryGetProperty("purchased", out member))
+				value.Purchased = HaivenJsonRead.NullableInt64(member, "AccessInsights.purchased");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, AccessInsights value)
+		{
+			writer.WriteStartObject();
+			if (value.ByCountry != null)
+			{
+				writer.WritePropertyName("byCountry");
+				writer.WriteStartArray();
+				foreach (var item0 in value.ByCountry)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Free != null)
+			{
+				writer.WritePropertyName("free");
+				writer.WriteBoolean(value.Free.Value);
+			}
+			if (value.OtherCountries != null)
+			{
+				writer.WritePropertyName("otherCountries");
+				RestJson.Write(writer, value.OtherCountries);
+			}
+			if (value.Owners != null)
+			{
+				writer.WritePropertyName("owners");
+				writer.WriteNumber(value.Owners.Value);
+			}
+			if (value.Purchased != null)
+			{
+				writer.WritePropertyName("purchased");
+				writer.WriteNumber(value.Purchased.Value);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static AccountEntitlementsResponse ReadAccountEntitlementsResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -3896,6 +5072,10 @@ namespace Haiven.Sdk.Rest
 				value.Entitlements = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<EntitlementResponse>(member, "AccountEntitlementsResponse.entitlements", (node, path) => ReadEntitlementResponse(node, path));
 			if (node.TryGetProperty("projectionVersion", out member))
 				value.ProjectionVersion = HaivenJsonRead.NullableInt64(member, "AccountEntitlementsResponse.projectionVersion");
+			if (node.TryGetProperty("revision", out member))
+				value.Revision = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AccountEntitlementsResponse.revision");
+			if (node.TryGetProperty("snapshot", out member))
+				value.Snapshot = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AccountEntitlementsResponse.snapshot");
 			return value;
 		}
 
@@ -3921,6 +5101,16 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("projectionVersion");
 				writer.WriteNumber(value.ProjectionVersion.Value);
+			}
+			if (value.Revision != null)
+			{
+				writer.WritePropertyName("revision");
+				writer.WriteString(value.Revision);
+			}
+			if (value.Snapshot != null)
+			{
+				writer.WritePropertyName("snapshot");
+				writer.WriteString(value.Snapshot);
 			}
 			writer.WriteEndObject();
 		}
@@ -4476,6 +5666,8 @@ namespace Haiven.Sdk.Rest
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Announcement.id");
 			if (node.TryGetProperty("publishedAt", out member))
 				value.PublishedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Announcement.publishedAt");
+			if (node.TryGetProperty("read", out member))
+				value.Read = HaivenJsonRead.NullableBoolean(member, "Announcement.read");
 			if (node.TryGetProperty("title", out member))
 				value.Title = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Announcement.title");
 			return value;
@@ -4508,6 +5700,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("publishedAt");
 				writer.WriteString(value.PublishedAt);
+			}
+			if (value.Read != null)
+			{
+				writer.WritePropertyName("read");
+				writer.WriteBoolean(value.Read.Value);
 			}
 			if (value.Title != null)
 			{
@@ -4577,6 +5774,8 @@ namespace Haiven.Sdk.Rest
 				value.Publishers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "App.publishers", (node, path) => HaivenJsonRead.String(node, path));
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "App.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "App.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "App.shortDescription");
 			if (node.TryGetProperty("status", out member))
@@ -4651,6 +5850,11 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
 			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
+			}
 			if (value.ShortDescription != null)
 			{
 				writer.WritePropertyName("shortDescription");
@@ -4670,6 +5874,88 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("updatedAt");
 				writer.WriteString(value.UpdatedAt);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static AppCommunitiesResponse ReadAppCommunitiesResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new AppCommunitiesResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("communities", out member))
+				value.Communities = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<AppCommunityCard>(member, "AppCommunitiesResponse.communities", (node, path) => ReadAppCommunityCard(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, AppCommunitiesResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Communities != null)
+			{
+				writer.WritePropertyName("communities");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Communities)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static AppCommunityCard ReadAppCommunityCard(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new AppCommunityCard();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("coverUrl", out member))
+				value.CoverUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AppCommunityCard.coverUrl");
+			if (node.TryGetProperty("iconUrl", out member))
+				value.IconUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AppCommunityCard.iconUrl");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AppCommunityCard.id");
+			if (node.TryGetProperty("isOfficial", out member))
+				value.IsOfficial = HaivenJsonRead.NullableBoolean(member, "AppCommunityCard.isOfficial");
+			if (node.TryGetProperty("memberCount", out member))
+				value.MemberCount = HaivenJsonRead.NullableInt64(member, "AppCommunityCard.memberCount");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AppCommunityCard.name");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, AppCommunityCard value)
+		{
+			writer.WriteStartObject();
+			if (value.CoverUrl != null)
+			{
+				writer.WritePropertyName("coverUrl");
+				writer.WriteString(value.CoverUrl);
+			}
+			if (value.IconUrl != null)
+			{
+				writer.WritePropertyName("iconUrl");
+				writer.WriteString(value.IconUrl);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.IsOfficial != null)
+			{
+				writer.WritePropertyName("isOfficial");
+				writer.WriteBoolean(value.IsOfficial.Value);
+			}
+			if (value.MemberCount != null)
+			{
+				writer.WritePropertyName("memberCount");
+				writer.WriteNumber(value.MemberCount.Value);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
 			}
 			writer.WriteEndObject();
 		}
@@ -4762,6 +6048,62 @@ namespace Haiven.Sdk.Rest
 					RestJson.Write(writer, item0);
 				}
 				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static AppInsights ReadAppInsights(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new AppInsights();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("access", out member))
+				value.Access = HaivenJsonRead.IsNull(member) ? null : ReadAccessInsights(member, "AppInsights.access");
+			if (node.TryGetProperty("days", out member))
+				value.Days = HaivenJsonRead.NullableInt64(member, "AppInsights.days");
+			if (node.TryGetProperty("follows", out member))
+				value.Follows = HaivenJsonRead.IsNull(member) ? null : ReadMarkInsights(member, "AppInsights.follows");
+			if (node.TryGetProperty("play", out member))
+				value.Play = HaivenJsonRead.IsNull(member) ? null : ReadPlayInsights(member, "AppInsights.play");
+			if (node.TryGetProperty("views", out member))
+				value.Views = HaivenJsonRead.IsNull(member) ? null : ReadViewInsights(member, "AppInsights.views");
+			if (node.TryGetProperty("wishlist", out member))
+				value.Wishlist = HaivenJsonRead.IsNull(member) ? null : ReadWishlistInsights(member, "AppInsights.wishlist");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, AppInsights value)
+		{
+			writer.WriteStartObject();
+			if (value.Access != null)
+			{
+				writer.WritePropertyName("access");
+				RestJson.Write(writer, value.Access);
+			}
+			if (value.Days != null)
+			{
+				writer.WritePropertyName("days");
+				writer.WriteNumber(value.Days.Value);
+			}
+			if (value.Follows != null)
+			{
+				writer.WritePropertyName("follows");
+				RestJson.Write(writer, value.Follows);
+			}
+			if (value.Play != null)
+			{
+				writer.WritePropertyName("play");
+				RestJson.Write(writer, value.Play);
+			}
+			if (value.Views != null)
+			{
+				writer.WritePropertyName("views");
+				RestJson.Write(writer, value.Views);
+			}
+			if (value.Wishlist != null)
+			{
+				writer.WritePropertyName("wishlist");
+				RestJson.Write(writer, value.Wishlist);
 			}
 			writer.WriteEndObject();
 		}
@@ -5028,6 +6370,51 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static AudienceSetting ReadAudienceSetting(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new AudienceSetting();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("groupIds", out member))
+				value.GroupIds = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "AudienceSetting.groupIds", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("mode", out member))
+				value.Mode = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "AudienceSetting.mode");
+			if (node.TryGetProperty("roleIds", out member))
+				value.RoleIds = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "AudienceSetting.roleIds", (node, path) => HaivenJsonRead.String(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, AudienceSetting value)
+		{
+			writer.WriteStartObject();
+			if (value.GroupIds != null)
+			{
+				writer.WritePropertyName("groupIds");
+				writer.WriteStartArray();
+				foreach (var item0 in value.GroupIds)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Mode != null)
+			{
+				writer.WritePropertyName("mode");
+				writer.WriteString(value.Mode);
+			}
+			if (value.RoleIds != null)
+			{
+				writer.WritePropertyName("roleIds");
+				writer.WriteStartArray();
+				foreach (var item0 in value.RoleIds)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static Availability ReadAvailability(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -5106,6 +6493,69 @@ namespace Haiven.Sdk.Rest
 					RestJson.Write(writer, item0);
 				}
 				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static BlockedUser ReadBlockedUser(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new BlockedUser();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("avatarFrame", out member))
+				value.AvatarFrame = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.avatarFrame");
+			if (node.TryGetProperty("blockedId", out member))
+				value.BlockedId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.blockedId");
+			if (node.TryGetProperty("blockerId", out member))
+				value.BlockerId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.blockerId");
+			if (node.TryGetProperty("createdAt", out member))
+				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.createdAt");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.displayName");
+			if (node.TryGetProperty("profileImageUrl", out member))
+				value.ProfileImageUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.profileImageUrl");
+			if (node.TryGetProperty("username", out member))
+				value.Username = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "BlockedUser.username");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, BlockedUser value)
+		{
+			writer.WriteStartObject();
+			if (value.AvatarFrame != null)
+			{
+				writer.WritePropertyName("avatarFrame");
+				writer.WriteString(value.AvatarFrame);
+			}
+			if (value.BlockedId != null)
+			{
+				writer.WritePropertyName("blockedId");
+				writer.WriteString(value.BlockedId);
+			}
+			if (value.BlockerId != null)
+			{
+				writer.WritePropertyName("blockerId");
+				writer.WriteString(value.BlockerId);
+			}
+			if (value.CreatedAt != null)
+			{
+				writer.WritePropertyName("createdAt");
+				writer.WriteString(value.CreatedAt);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.ProfileImageUrl != null)
+			{
+				writer.WritePropertyName("profileImageUrl");
+				writer.WriteString(value.ProfileImageUrl);
+			}
+			if (value.Username != null)
+			{
+				writer.WritePropertyName("username");
+				writer.WriteString(value.Username);
 			}
 			writer.WriteEndObject();
 		}
@@ -5399,6 +6849,8 @@ namespace Haiven.Sdk.Rest
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new Channel();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("canSend", out member))
+				value.CanSend = HaivenJsonRead.NullableBoolean(member, "Channel.canSend");
 			if (node.TryGetProperty("hasUnread", out member))
 				value.HasUnread = HaivenJsonRead.NullableBoolean(member, "Channel.hasUnread");
 			if (node.TryGetProperty("id", out member))
@@ -5413,6 +6865,11 @@ namespace Haiven.Sdk.Rest
 		internal static void Write(IHaivenJsonWriter writer, Channel value)
 		{
 			writer.WriteStartObject();
+			if (value.CanSend != null)
+			{
+				writer.WritePropertyName("canSend");
+				writer.WriteBoolean(value.CanSend.Value);
+			}
 			if (value.HasUnread != null)
 			{
 				writer.WritePropertyName("hasUnread");
@@ -5432,6 +6889,97 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("name");
 				writer.WriteString(value.Name);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChannelAudience ReadChannelAudience(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChannelAudience();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("send", out member))
+				value.Send = HaivenJsonRead.IsNull(member) ? null : ReadAudienceSetting(member, "ChannelAudience.send");
+			if (node.TryGetProperty("view", out member))
+				value.View = HaivenJsonRead.IsNull(member) ? null : ReadAudienceSetting(member, "ChannelAudience.view");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChannelAudience value)
+		{
+			writer.WriteStartObject();
+			if (value.Send != null)
+			{
+				writer.WritePropertyName("send");
+				RestJson.Write(writer, value.Send);
+			}
+			if (value.View != null)
+			{
+				writer.WritePropertyName("view");
+				RestJson.Write(writer, value.View);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ChannelResponse ReadChannelResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ChannelResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("audience", out member))
+				value.Audience = HaivenJsonRead.IsNull(member) ? null : ReadChannelAudience(member, "ChannelResponse.audience");
+			if (node.TryGetProperty("canSend", out member))
+				value.CanSend = HaivenJsonRead.NullableBoolean(member, "ChannelResponse.canSend");
+			if (node.TryGetProperty("category", out member))
+				value.Category = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ChannelResponse.category");
+			if (node.TryGetProperty("channelType", out member))
+				value.ChannelType = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ChannelResponse.channelType");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ChannelResponse.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ChannelResponse.name");
+			if (node.TryGetProperty("position", out member))
+				value.Position = HaivenJsonRead.NullableInt64(member, "ChannelResponse.position");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ChannelResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Audience != null)
+			{
+				writer.WritePropertyName("audience");
+				RestJson.Write(writer, value.Audience);
+			}
+			if (value.CanSend != null)
+			{
+				writer.WritePropertyName("canSend");
+				writer.WriteBoolean(value.CanSend.Value);
+			}
+			if (value.Category != null)
+			{
+				writer.WritePropertyName("category");
+				writer.WriteString(value.Category);
+			}
+			if (value.ChannelType != null)
+			{
+				writer.WritePropertyName("channelType");
+				writer.WriteString(value.ChannelType);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.Position != null)
+			{
+				writer.WritePropertyName("position");
+				writer.WriteNumber(value.Position.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -5483,6 +7031,10 @@ namespace Haiven.Sdk.Rest
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new CommunitiesListResponse();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("activeNowCount", out member))
+				value.ActiveNowCount = HaivenJsonRead.NullableInt64(member, "CommunitiesListResponse.activeNowCount");
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.appId");
 			if (node.TryGetProperty("channels", out member))
 				value.Channels = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<Channel>(member, "CommunitiesListResponse.channels", (node, path) => ReadChannel(node, path));
 			if (node.TryGetProperty("coverUrl", out member))
@@ -5491,6 +7043,12 @@ namespace Haiven.Sdk.Rest
 				value.IconUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.iconUrl");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.id");
+			if (node.TryGetProperty("isOfficial", out member))
+				value.IsOfficial = HaivenJsonRead.NullableBoolean(member, "CommunitiesListResponse.isOfficial");
+			if (node.TryGetProperty("joinPolicy", out member))
+				value.JoinPolicy = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.joinPolicy");
+			if (node.TryGetProperty("lastActiveAt", out member))
+				value.LastActiveAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.lastActiveAt");
 			if (node.TryGetProperty("memberCount", out member))
 				value.MemberCount = HaivenJsonRead.NullableInt64(member, "CommunitiesListResponse.memberCount");
 			if (node.TryGetProperty("name", out member))
@@ -5501,12 +7059,24 @@ namespace Haiven.Sdk.Rest
 				value.OwnerId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.ownerId");
 			if (node.TryGetProperty("ownerType", out member))
 				value.OwnerType = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.ownerType");
+			if (node.TryGetProperty("visibility", out member))
+				value.Visibility = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunitiesListResponse.visibility");
 			return value;
 		}
 
 		internal static void Write(IHaivenJsonWriter writer, CommunitiesListResponse value)
 		{
 			writer.WriteStartObject();
+			if (value.ActiveNowCount != null)
+			{
+				writer.WritePropertyName("activeNowCount");
+				writer.WriteNumber(value.ActiveNowCount.Value);
+			}
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteString(value.AppId);
+			}
 			if (value.Channels != null)
 			{
 				writer.WritePropertyName("channels");
@@ -5532,6 +7102,21 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("id");
 				writer.WriteString(value.Id);
 			}
+			if (value.IsOfficial != null)
+			{
+				writer.WritePropertyName("isOfficial");
+				writer.WriteBoolean(value.IsOfficial.Value);
+			}
+			if (value.JoinPolicy != null)
+			{
+				writer.WritePropertyName("joinPolicy");
+				writer.WriteString(value.JoinPolicy);
+			}
+			if (value.LastActiveAt != null)
+			{
+				writer.WritePropertyName("lastActiveAt");
+				writer.WriteString(value.LastActiveAt);
+			}
 			if (value.MemberCount != null)
 			{
 				writer.WritePropertyName("memberCount");
@@ -5556,6 +7141,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("ownerType");
 				writer.WriteString(value.OwnerType);
+			}
+			if (value.Visibility != null)
+			{
+				writer.WritePropertyName("visibility");
+				writer.WriteString(value.Visibility);
 			}
 			writer.WriteEndObject();
 		}
@@ -5607,6 +7197,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("color", out member))
 				value.Color = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityGroupSummary.color");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : ReadEmoji(member, "CommunityGroupSummary.icon");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityGroupSummary.id");
 			if (node.TryGetProperty("name", out member))
@@ -5622,6 +7214,11 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("color");
 				writer.WriteString(value.Color);
 			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				RestJson.Write(writer, value.Icon);
+			}
 			if (value.Id != null)
 			{
 				writer.WritePropertyName("id");
@@ -5631,6 +7228,81 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("name");
 				writer.WriteString(value.Name);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CommunityJoinRequest ReadCommunityJoinRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CommunityJoinRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("createdAt", out member))
+				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityJoinRequest.createdAt");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityJoinRequest.id");
+			if (node.TryGetProperty("user", out member))
+				value.User = HaivenJsonRead.IsNull(member) ? null : ReadSummary(member, "CommunityJoinRequest.user");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CommunityJoinRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.CreatedAt != null)
+			{
+				writer.WritePropertyName("createdAt");
+				writer.WriteString(value.CreatedAt);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.User != null)
+			{
+				writer.WritePropertyName("user");
+				RestJson.Write(writer, value.User);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CommunityJoinRequestsPage ReadCommunityJoinRequestsPage(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CommunityJoinRequestsPage();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("count", out member))
+				value.Count = HaivenJsonRead.NullableInt64(member, "CommunityJoinRequestsPage.count");
+			if (node.TryGetProperty("nextCursor", out member))
+				value.NextCursor = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityJoinRequestsPage.nextCursor");
+			if (node.TryGetProperty("requests", out member))
+				value.Requests = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CommunityJoinRequest>(member, "CommunityJoinRequestsPage.requests", (node, path) => ReadCommunityJoinRequest(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CommunityJoinRequestsPage value)
+		{
+			writer.WriteStartObject();
+			if (value.Count != null)
+			{
+				writer.WritePropertyName("count");
+				writer.WriteNumber(value.Count.Value);
+			}
+			if (value.NextCursor != null)
+			{
+				writer.WritePropertyName("nextCursor");
+				writer.WriteString(value.NextCursor);
+			}
+			if (value.Requests != null)
+			{
+				writer.WritePropertyName("requests");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Requests)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
 			}
 			writer.WriteEndObject();
 		}
@@ -5675,27 +7347,68 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static CommunityReportRequest ReadCommunityReportRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CommunityReportRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("details", out member))
+				value.Details = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityReportRequest.details");
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityReportRequest.reason");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CommunityReportRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.Details != null)
+			{
+				writer.WritePropertyName("details");
+				writer.WriteString(value.Details);
+			}
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static CommunityResponse ReadCommunityResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new CommunityResponse();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.appId");
 			if (node.TryGetProperty("coverUrl", out member))
 				value.CoverUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.coverUrl");
 			if (node.TryGetProperty("iconUrl", out member))
 				value.IconUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.iconUrl");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.id");
+			if (node.TryGetProperty("isOfficial", out member))
+				value.IsOfficial = HaivenJsonRead.NullableBoolean(member, "CommunityResponse.isOfficial");
+			if (node.TryGetProperty("joinPolicy", out member))
+				value.JoinPolicy = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.joinPolicy");
 			if (node.TryGetProperty("name", out member))
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.name");
 			if (node.TryGetProperty("ownerUserId", out member))
 				value.OwnerUserId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.ownerUserId");
+			if (node.TryGetProperty("visibility", out member))
+				value.Visibility = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityResponse.visibility");
 			return value;
 		}
 
 		internal static void Write(IHaivenJsonWriter writer, CommunityResponse value)
 		{
 			writer.WriteStartObject();
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteString(value.AppId);
+			}
 			if (value.CoverUrl != null)
 			{
 				writer.WritePropertyName("coverUrl");
@@ -5711,6 +7424,16 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("id");
 				writer.WriteString(value.Id);
 			}
+			if (value.IsOfficial != null)
+			{
+				writer.WritePropertyName("isOfficial");
+				writer.WriteBoolean(value.IsOfficial.Value);
+			}
+			if (value.JoinPolicy != null)
+			{
+				writer.WritePropertyName("joinPolicy");
+				writer.WriteString(value.JoinPolicy);
+			}
 			if (value.Name != null)
 			{
 				writer.WritePropertyName("name");
@@ -5720,6 +7443,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("ownerUserId");
 				writer.WriteString(value.OwnerUserId);
+			}
+			if (value.Visibility != null)
+			{
+				writer.WritePropertyName("visibility");
+				writer.WriteString(value.Visibility);
 			}
 			writer.WriteEndObject();
 		}
@@ -5731,6 +7459,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("color", out member))
 				value.Color = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityRoleSummary.color");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityRoleSummary.icon");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityRoleSummary.id");
 			if (node.TryGetProperty("name", out member))
@@ -5745,6 +7475,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("color");
 				writer.WriteString(value.Color);
+			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				writer.WriteString(value.Icon);
 			}
 			if (value.Id != null)
 			{
@@ -5768,6 +7503,8 @@ namespace Haiven.Sdk.Rest
 				value.LastActiveAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CommunityStatsResponse.lastActiveAt");
 			if (node.TryGetProperty("messagesPerDay", out member))
 				value.MessagesPerDay = HaivenJsonRead.NullableDouble(member, "CommunityStatsResponse.messagesPerDay");
+			if (node.TryGetProperty("previousMessagesPerDay", out member))
+				value.PreviousMessagesPerDay = HaivenJsonRead.NullableDouble(member, "CommunityStatsResponse.previousMessagesPerDay");
 			if (node.TryGetProperty("reportsCount", out member))
 				value.ReportsCount = HaivenJsonRead.NullableInt64(member, "CommunityStatsResponse.reportsCount");
 			return value;
@@ -5786,6 +7523,11 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("messagesPerDay");
 				writer.WriteNumber(value.MessagesPerDay.Value);
 			}
+			if (value.PreviousMessagesPerDay != null)
+			{
+				writer.WritePropertyName("previousMessagesPerDay");
+				writer.WriteNumber(value.PreviousMessagesPerDay.Value);
+			}
 			if (value.ReportsCount != null)
 			{
 				writer.WritePropertyName("reportsCount");
@@ -5801,6 +7543,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("mediaIDs", out member))
 				value.MediaIDs = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "CompleteAppMediaRequest.mediaIDs", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("uploads", out member))
+				value.Uploads = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CompletedUpload>(member, "CompleteAppMediaRequest.uploads", (node, path) => ReadCompletedUpload(node, path));
 			if (node.TryGetProperty("videoThumbnails", out member))
 				value.VideoThumbnails = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "CompleteAppMediaRequest.videoThumbnails", (node, path) => HaivenJsonRead.String(node, path));
 			return value;
@@ -5816,6 +7560,16 @@ namespace Haiven.Sdk.Rest
 				foreach (var item0 in value.MediaIDs)
 				{
 					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Uploads != null)
+			{
+				writer.WritePropertyName("uploads");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Uploads)
+				{
+					RestJson.Write(writer, item0);
 				}
 				writer.WriteEndArray();
 			}
@@ -5891,6 +7645,46 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("imageId");
 				writer.WriteString(value.ImageId);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CompletedUpload ReadCompletedUpload(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CompletedUpload();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("mediaId", out member))
+				value.MediaId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CompletedUpload.mediaId");
+			if (node.TryGetProperty("parts", out member))
+				value.Parts = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<UploadedPart>(member, "CompletedUpload.parts", (node, path) => ReadUploadedPart(node, path));
+			if (node.TryGetProperty("uploadId", out member))
+				value.UploadId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CompletedUpload.uploadId");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CompletedUpload value)
+		{
+			writer.WriteStartObject();
+			if (value.MediaId != null)
+			{
+				writer.WritePropertyName("mediaId");
+				writer.WriteString(value.MediaId);
+			}
+			if (value.Parts != null)
+			{
+				writer.WritePropertyName("parts");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Parts)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.UploadId != null)
+			{
+				writer.WritePropertyName("uploadId");
+				writer.WriteString(value.UploadId);
 			}
 			writer.WriteEndObject();
 		}
@@ -5996,6 +7790,174 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("subjectEmail");
 				writer.WriteString(value.SubjectEmail);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ConsumeItemResponse ReadConsumeItemResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ConsumeItemResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("eventId", out member))
+				value.EventId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ConsumeItemResponse.eventId");
+			if (node.TryGetProperty("itemRef", out member))
+				value.ItemRef = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ConsumeItemResponse.itemRef");
+			if (node.TryGetProperty("remaining", out member))
+				value.Remaining = HaivenJsonRead.NullableInt64(member, "ConsumeItemResponse.remaining");
+			if (node.TryGetProperty("revision", out member))
+				value.Revision = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ConsumeItemResponse.revision");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ConsumeItemResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.EventId != null)
+			{
+				writer.WritePropertyName("eventId");
+				writer.WriteString(value.EventId);
+			}
+			if (value.ItemRef != null)
+			{
+				writer.WritePropertyName("itemRef");
+				writer.WriteString(value.ItemRef);
+			}
+			if (value.Remaining != null)
+			{
+				writer.WritePropertyName("remaining");
+				writer.WriteNumber(value.Remaining.Value);
+			}
+			if (value.Revision != null)
+			{
+				writer.WritePropertyName("revision");
+				writer.WriteString(value.Revision);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CountryAccess ReadCountryAccess(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CountryAccess();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("country", out member))
+				value.Country = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CountryAccess.country");
+			if (node.TryGetProperty("owners", out member))
+				value.Owners = HaivenJsonRead.NullableInt64(member, "CountryAccess.owners");
+			if (node.TryGetProperty("purchased", out member))
+				value.Purchased = HaivenJsonRead.NullableInt64(member, "CountryAccess.purchased");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CountryAccess value)
+		{
+			writer.WriteStartObject();
+			if (value.Country != null)
+			{
+				writer.WritePropertyName("country");
+				writer.WriteString(value.Country);
+			}
+			if (value.Owners != null)
+			{
+				writer.WritePropertyName("owners");
+				writer.WriteNumber(value.Owners.Value);
+			}
+			if (value.Purchased != null)
+			{
+				writer.WritePropertyName("purchased");
+				writer.WriteNumber(value.Purchased.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CountryMarks ReadCountryMarks(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CountryMarks();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("count", out member))
+				value.Count = HaivenJsonRead.NullableInt64(member, "CountryMarks.count");
+			if (node.TryGetProperty("country", out member))
+				value.Country = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CountryMarks.country");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CountryMarks value)
+		{
+			writer.WriteStartObject();
+			if (value.Count != null)
+			{
+				writer.WritePropertyName("count");
+				writer.WriteNumber(value.Count.Value);
+			}
+			if (value.Country != null)
+			{
+				writer.WritePropertyName("country");
+				writer.WriteString(value.Country);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CountryPlay ReadCountryPlay(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CountryPlay();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("country", out member))
+				value.Country = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CountryPlay.country");
+			if (node.TryGetProperty("players", out member))
+				value.Players = HaivenJsonRead.NullableInt64(member, "CountryPlay.players");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CountryPlay value)
+		{
+			writer.WriteStartObject();
+			if (value.Country != null)
+			{
+				writer.WritePropertyName("country");
+				writer.WriteString(value.Country);
+			}
+			if (value.Players != null)
+			{
+				writer.WritePropertyName("players");
+				writer.WriteNumber(value.Players.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CountryViews ReadCountryViews(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CountryViews();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("country", out member))
+				value.Country = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CountryViews.country");
+			if (node.TryGetProperty("signedIn", out member))
+				value.SignedIn = HaivenJsonRead.NullableInt64(member, "CountryViews.signedIn");
+			if (node.TryGetProperty("views", out member))
+				value.Views = HaivenJsonRead.NullableInt64(member, "CountryViews.views");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CountryViews value)
+		{
+			writer.WriteStartObject();
+			if (value.Country != null)
+			{
+				writer.WritePropertyName("country");
+				writer.WriteString(value.Country);
+			}
+			if (value.SignedIn != null)
+			{
+				writer.WritePropertyName("signedIn");
+				writer.WriteNumber(value.SignedIn.Value);
+			}
+			if (value.Views != null)
+			{
+				writer.WritePropertyName("views");
+				writer.WriteNumber(value.Views.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -6467,18 +8429,41 @@ namespace Haiven.Sdk.Rest
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new CreateCommunityRequest();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateCommunityRequest.appId");
+			if (node.TryGetProperty("joinPolicy", out member))
+				value.JoinPolicy = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateCommunityRequest.joinPolicy");
 			if (node.TryGetProperty("name", out member))
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateCommunityRequest.name");
+			if (node.TryGetProperty("visibility", out member))
+				value.Visibility = HaivenJsonRead.String(member, "CreateCommunityRequest.visibility");
+			else
+				throw HaivenJsonRead.Missing("CreateCommunityRequest.visibility");
 			return value;
 		}
 
 		internal static void Write(IHaivenJsonWriter writer, CreateCommunityRequest value)
 		{
 			writer.WriteStartObject();
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteString(value.AppId);
+			}
+			if (value.JoinPolicy != null)
+			{
+				writer.WritePropertyName("joinPolicy");
+				writer.WriteString(value.JoinPolicy);
+			}
 			if (value.Name != null)
 			{
 				writer.WritePropertyName("name");
 				writer.WriteString(value.Name);
+			}
+			if (value.Visibility != null)
+			{
+				writer.WritePropertyName("visibility");
+				writer.WriteString(value.Visibility);
 			}
 			writer.WriteEndObject();
 		}
@@ -6567,6 +8552,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("color", out member))
 				value.Color = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateGroupRequest.color");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateGroupRequest.icon");
 			if (node.TryGetProperty("name", out member))
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateGroupRequest.name");
 			return value;
@@ -6579,6 +8566,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("color");
 				writer.WriteString(value.Color);
+			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				writer.WriteString(value.Icon);
 			}
 			if (value.Name != null)
 			{
@@ -6724,6 +8716,66 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("presignedUrl");
 				writer.WriteString(value.PresignedUrl);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static CreateItemRequest ReadCreateItemRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CreateItemRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("assetRef", out member))
+				value.AssetRef = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateItemRequest.assetRef");
+			if (node.TryGetProperty("consumable", out member))
+				value.Consumable = HaivenJsonRead.NullableBoolean(member, "CreateItemRequest.consumable");
+			if (node.TryGetProperty("consumeAccess", out member))
+				value.ConsumeAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateItemRequest.consumeAccess");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.String(member, "CreateItemRequest.displayName");
+			else
+				throw HaivenJsonRead.Missing("CreateItemRequest.displayName");
+			if (node.TryGetProperty("grantAccess", out member))
+				value.GrantAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateItemRequest.grantAccess");
+			if (node.TryGetProperty("ref", out member))
+				value.Ref = HaivenJsonRead.String(member, "CreateItemRequest.ref");
+			else
+				throw HaivenJsonRead.Missing("CreateItemRequest.ref");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CreateItemRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.AssetRef != null)
+			{
+				writer.WritePropertyName("assetRef");
+				writer.WriteString(value.AssetRef);
+			}
+			if (value.Consumable != null)
+			{
+				writer.WritePropertyName("consumable");
+				writer.WriteBoolean(value.Consumable.Value);
+			}
+			if (value.ConsumeAccess != null)
+			{
+				writer.WritePropertyName("consumeAccess");
+				writer.WriteString(value.ConsumeAccess);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.GrantAccess != null)
+			{
+				writer.WritePropertyName("grantAccess");
+				writer.WriteString(value.GrantAccess);
+			}
+			if (value.Ref != null)
+			{
+				writer.WritePropertyName("ref");
+				writer.WriteString(value.Ref);
 			}
 			writer.WriteEndObject();
 		}
@@ -6909,6 +8961,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("color", out member))
 				value.Color = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateRoleRequest.color");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateRoleRequest.icon");
 			if (node.TryGetProperty("name", out member))
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateRoleRequest.name");
 			if (node.TryGetProperty("permissions", out member))
@@ -6923,6 +8977,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("color");
 				writer.WriteString(value.Color);
+			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				writer.WriteString(value.Icon);
 			}
 			if (value.Name != null)
 			{
@@ -7315,6 +9374,8 @@ namespace Haiven.Sdk.Rest
 				value.DisplayOrder = HaivenJsonRead.NullableInt64(member, "CreateVideoMedia.displayOrder");
 			if (node.TryGetProperty("fileExt", out member))
 				value.FileExt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateVideoMedia.fileExt");
+			if (node.TryGetProperty("fileSize", out member))
+				value.FileSize = HaivenJsonRead.NullableInt64(member, "CreateVideoMedia.fileSize");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "CreateVideoMedia.id");
 			if (node.TryGetProperty("thumbnailContentType", out member))
@@ -7343,6 +9404,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("fileExt");
 				writer.WriteString(value.FileExt);
+			}
+			if (value.FileSize != null)
+			{
+				writer.WritePropertyName("fileSize");
+				writer.WriteNumber(value.FileSize.Value);
 			}
 			if (value.Id != null)
 			{
@@ -7507,6 +9573,47 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static CustomEmoji ReadCustomEmoji(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new CustomEmoji();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.String(member, "CustomEmoji.id");
+			else
+				throw HaivenJsonRead.Missing("CustomEmoji.id");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.String(member, "CustomEmoji.imageUrl");
+			else
+				throw HaivenJsonRead.Missing("CustomEmoji.imageUrl");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.String(member, "CustomEmoji.name");
+			else
+				throw HaivenJsonRead.Missing("CustomEmoji.name");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, CustomEmoji value)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static DM ReadDM(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -7533,6 +9640,55 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("friend");
 				RestJson.Write(writer, value.Friend);
+			}
+			if (value.ReadOnly != null)
+			{
+				writer.WritePropertyName("readOnly");
+				writer.WriteBoolean(value.ReadOnly.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static DMListing ReadDMListing(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new DMListing();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("channelId", out member))
+				value.ChannelId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DMListing.channelId");
+			if (node.TryGetProperty("friend", out member))
+				value.Friend = HaivenJsonRead.IsNull(member) ? null : ReadDMMember(member, "DMListing.friend");
+			if (node.TryGetProperty("hasUnread", out member))
+				value.HasUnread = HaivenJsonRead.NullableBoolean(member, "DMListing.hasUnread");
+			if (node.TryGetProperty("lastMessageAt", out member))
+				value.LastMessageAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DMListing.lastMessageAt");
+			if (node.TryGetProperty("readOnly", out member))
+				value.ReadOnly = HaivenJsonRead.NullableBoolean(member, "DMListing.readOnly");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, DMListing value)
+		{
+			writer.WriteStartObject();
+			if (value.ChannelId != null)
+			{
+				writer.WritePropertyName("channelId");
+				writer.WriteString(value.ChannelId);
+			}
+			if (value.Friend != null)
+			{
+				writer.WritePropertyName("friend");
+				RestJson.Write(writer, value.Friend);
+			}
+			if (value.HasUnread != null)
+			{
+				writer.WritePropertyName("hasUnread");
+				writer.WriteBoolean(value.HasUnread.Value);
+			}
+			if (value.LastMessageAt != null)
+			{
+				writer.WritePropertyName("lastMessageAt");
+				writer.WriteString(value.LastMessageAt);
 			}
 			if (value.ReadOnly != null)
 			{
@@ -7577,6 +9733,76 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static DailyCount ReadDailyCount(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new DailyCount();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("count", out member))
+				value.Count = HaivenJsonRead.NullableInt64(member, "DailyCount.count");
+			if (node.TryGetProperty("day", out member))
+				value.Day = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DailyCount.day");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, DailyCount value)
+		{
+			writer.WriteStartObject();
+			if (value.Count != null)
+			{
+				writer.WritePropertyName("count");
+				writer.WriteNumber(value.Count.Value);
+			}
+			if (value.Day != null)
+			{
+				writer.WritePropertyName("day");
+				writer.WriteString(value.Day);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static DailyViews ReadDailyViews(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new DailyViews();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("day", out member))
+				value.Day = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DailyViews.day");
+			if (node.TryGetProperty("signedIn", out member))
+				value.SignedIn = HaivenJsonRead.NullableInt64(member, "DailyViews.signedIn");
+			if (node.TryGetProperty("uniqueViewers", out member))
+				value.UniqueViewers = HaivenJsonRead.NullableInt64(member, "DailyViews.uniqueViewers");
+			if (node.TryGetProperty("views", out member))
+				value.Views = HaivenJsonRead.NullableInt64(member, "DailyViews.views");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, DailyViews value)
+		{
+			writer.WriteStartObject();
+			if (value.Day != null)
+			{
+				writer.WritePropertyName("day");
+				writer.WriteString(value.Day);
+			}
+			if (value.SignedIn != null)
+			{
+				writer.WritePropertyName("signedIn");
+				writer.WriteNumber(value.SignedIn.Value);
+			}
+			if (value.UniqueViewers != null)
+			{
+				writer.WritePropertyName("uniqueViewers");
+				writer.WriteNumber(value.UniqueViewers.Value);
+			}
+			if (value.Views != null)
+			{
+				writer.WritePropertyName("views");
+				writer.WriteNumber(value.Views.Value);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static Definition ReadDefinition(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -7608,6 +9834,55 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("scope");
 				writer.WriteString(value.Scope);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static DemoTemplateErrorResponse ReadDemoTemplateErrorResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new DemoTemplateErrorResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("code", out member))
+				value.Code = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DemoTemplateErrorResponse.code");
+			if (node.TryGetProperty("message", out member))
+				value.Message = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DemoTemplateErrorResponse.message");
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DemoTemplateErrorResponse.reason");
+			if (node.TryGetProperty("requestId", out member))
+				value.RequestId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "DemoTemplateErrorResponse.requestId");
+			if (node.TryGetProperty("status", out member))
+				value.Status = HaivenJsonRead.NullableInt64(member, "DemoTemplateErrorResponse.status");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, DemoTemplateErrorResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Code != null)
+			{
+				writer.WritePropertyName("code");
+				writer.WriteString(value.Code);
+			}
+			if (value.Message != null)
+			{
+				writer.WritePropertyName("message");
+				writer.WriteString(value.Message);
+			}
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
+			}
+			if (value.RequestId != null)
+			{
+				writer.WritePropertyName("requestId");
+				writer.WriteString(value.RequestId);
+			}
+			if (value.Status != null)
+			{
+				writer.WritePropertyName("status");
+				writer.WriteNumber(value.Status.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -7808,6 +10083,130 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static Emoji ReadEmoji(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new Emoji();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Emoji.id");
+			if (node.TryGetProperty("imageUrl", out member))
+				value.ImageUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Emoji.imageUrl");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Emoji.name");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, Emoji value)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.ImageUrl != null)
+			{
+				writer.WritePropertyName("imageUrl");
+				writer.WriteString(value.ImageUrl);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static EngineSnapshot ReadEngineSnapshot(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new EngineSnapshot();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("adapter", out member))
+				value.Adapter = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.adapter");
+			if (node.TryGetProperty("category", out member))
+				value.Category = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.category");
+			if (node.TryGetProperty("confidence", out member))
+				value.Confidence = HaivenJsonRead.NullableDouble(member, "EngineSnapshot.confidence");
+			if (node.TryGetProperty("matchedIndicators", out member))
+				value.MatchedIndicators = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "EngineSnapshot.matchedIndicators", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("mode", out member))
+				value.Mode = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.mode");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.name");
+			if (node.TryGetProperty("rationale", out member))
+				value.Rationale = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.rationale");
+			if (node.TryGetProperty("severity", out member))
+				value.Severity = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.severity");
+			if (node.TryGetProperty("signalSummary", out member))
+				value.SignalSummary = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.signalSummary");
+			if (node.TryGetProperty("version", out member))
+				value.Version = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EngineSnapshot.version");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, EngineSnapshot value)
+		{
+			writer.WriteStartObject();
+			if (value.Adapter != null)
+			{
+				writer.WritePropertyName("adapter");
+				writer.WriteString(value.Adapter);
+			}
+			if (value.Category != null)
+			{
+				writer.WritePropertyName("category");
+				writer.WriteString(value.Category);
+			}
+			if (value.Confidence != null)
+			{
+				writer.WritePropertyName("confidence");
+				writer.WriteNumber(value.Confidence.Value);
+			}
+			if (value.MatchedIndicators != null)
+			{
+				writer.WritePropertyName("matchedIndicators");
+				writer.WriteStartArray();
+				foreach (var item0 in value.MatchedIndicators)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Mode != null)
+			{
+				writer.WritePropertyName("mode");
+				writer.WriteString(value.Mode);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.Rationale != null)
+			{
+				writer.WritePropertyName("rationale");
+				writer.WriteString(value.Rationale);
+			}
+			if (value.Severity != null)
+			{
+				writer.WritePropertyName("severity");
+				writer.WriteString(value.Severity);
+			}
+			if (value.SignalSummary != null)
+			{
+				writer.WritePropertyName("signalSummary");
+				writer.WriteString(value.SignalSummary);
+			}
+			if (value.Version != null)
+			{
+				writer.WritePropertyName("version");
+				writer.WriteString(value.Version);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static EntitlementResponse ReadEntitlementResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -7815,8 +10214,12 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("code", out member))
 				value.Code = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EntitlementResponse.code");
+			if (node.TryGetProperty("founderNumber", out member))
+				value.FounderNumber = HaivenJsonRead.NullableInt64(member, "EntitlementResponse.founderNumber");
 			if (node.TryGetProperty("kind", out member))
 				value.Kind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EntitlementResponse.kind");
+			if (node.TryGetProperty("source", out member))
+				value.Source = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EntitlementResponse.source");
 			if (node.TryGetProperty("state", out member))
 				value.State = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EntitlementResponse.state");
 			if (node.TryGetProperty("validFrom", out member))
@@ -7834,10 +10237,20 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("code");
 				writer.WriteString(value.Code);
 			}
+			if (value.FounderNumber != null)
+			{
+				writer.WritePropertyName("founderNumber");
+				writer.WriteNumber(value.FounderNumber.Value);
+			}
 			if (value.Kind != null)
 			{
 				writer.WritePropertyName("kind");
 				writer.WriteString(value.Kind);
+			}
+			if (value.Source != null)
+			{
+				writer.WritePropertyName("source");
+				writer.WriteString(value.Source);
 			}
 			if (value.State != null)
 			{
@@ -7870,6 +10283,8 @@ namespace Haiven.Sdk.Rest
 				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EntityInfo.createdAt");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "EntityInfo.id");
+			if (node.TryGetProperty("isOfficial", out member))
+				value.IsOfficial = HaivenJsonRead.NullableBoolean(member, "EntityInfo.isOfficial");
 			if (node.TryGetProperty("memberCount", out member))
 				value.MemberCount = HaivenJsonRead.NullableInt64(member, "EntityInfo.memberCount");
 			if (node.TryGetProperty("name", out member))
@@ -7902,6 +10317,11 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("id");
 				writer.WriteString(value.Id);
 			}
+			if (value.IsOfficial != null)
+			{
+				writer.WritePropertyName("isOfficial");
+				writer.WriteBoolean(value.IsOfficial.Value);
+			}
 			if (value.MemberCount != null)
 			{
 				writer.WritePropertyName("memberCount");
@@ -7929,6 +10349,8 @@ namespace Haiven.Sdk.Rest
 				value.Code = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ErrorResponse.code");
 			if (node.TryGetProperty("message", out member))
 				value.Message = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ErrorResponse.message");
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ErrorResponse.reason");
 			if (node.TryGetProperty("requestId", out member))
 				value.RequestId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ErrorResponse.requestId");
 			if (node.TryGetProperty("status", out member))
@@ -7948,6 +10370,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("message");
 				writer.WriteString(value.Message);
+			}
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
 			}
 			if (value.RequestId != null)
 			{
@@ -8247,6 +10674,8 @@ namespace Haiven.Sdk.Rest
 				value.PublishedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeaturedApp.publishedAt");
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeaturedApp.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeaturedApp.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeaturedApp.shortDescription");
 			if (node.TryGetProperty("tags", out member))
@@ -8296,6 +10725,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
+			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
 			}
 			if (value.ShortDescription != null)
 			{
@@ -8348,6 +10782,8 @@ namespace Haiven.Sdk.Rest
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new FederatedResultResponse();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("accessToken", out member))
+				value.AccessToken = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FederatedResultResponse.accessToken");
 			if (node.TryGetProperty("continuationToken", out member))
 				value.ContinuationToken = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FederatedResultResponse.continuationToken");
 			if (node.TryGetProperty("email", out member))
@@ -8356,12 +10792,19 @@ namespace Haiven.Sdk.Rest
 				value.Outcome = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FederatedResultResponse.outcome");
 			if (node.TryGetProperty("provider", out member))
 				value.Provider = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FederatedResultResponse.provider");
+			if (node.TryGetProperty("refreshToken", out member))
+				value.RefreshToken = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FederatedResultResponse.refreshToken");
 			return value;
 		}
 
 		internal static void Write(IHaivenJsonWriter writer, FederatedResultResponse value)
 		{
 			writer.WriteStartObject();
+			if (value.AccessToken != null)
+			{
+				writer.WritePropertyName("accessToken");
+				writer.WriteString(value.AccessToken);
+			}
 			if (value.ContinuationToken != null)
 			{
 				writer.WritePropertyName("continuationToken");
@@ -8381,6 +10824,67 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("provider");
 				writer.WriteString(value.Provider);
+			}
+			if (value.RefreshToken != null)
+			{
+				writer.WritePropertyName("refreshToken");
+				writer.WriteString(value.RefreshToken);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static FeedbackRequest ReadFeedbackRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new FeedbackRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("label", out member))
+				value.Label = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeedbackRequest.label");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, FeedbackRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.Label != null)
+			{
+				writer.WritePropertyName("label");
+				writer.WriteString(value.Label);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static FeedbackResult ReadFeedbackResult(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new FeedbackResult();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("label", out member))
+				value.Label = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeedbackResult.label");
+			if (node.TryGetProperty("runId", out member))
+				value.RunId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FeedbackResult.runId");
+			if (node.TryGetProperty("saved", out member))
+				value.Saved = HaivenJsonRead.NullableBoolean(member, "FeedbackResult.saved");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, FeedbackResult value)
+		{
+			writer.WriteStartObject();
+			if (value.Label != null)
+			{
+				writer.WritePropertyName("label");
+				writer.WriteString(value.Label);
+			}
+			if (value.RunId != null)
+			{
+				writer.WritePropertyName("runId");
+				writer.WriteString(value.RunId);
+			}
+			if (value.Saved != null)
+			{
+				writer.WritePropertyName("saved");
+				writer.WriteBoolean(value.Saved.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -8466,6 +10970,97 @@ namespace Haiven.Sdk.Rest
 		internal static void Write(IHaivenJsonWriter writer, ForgotPasswordRequest value)
 		{
 			writer.WriteStartObject();
+			if (value.Username != null)
+			{
+				writer.WritePropertyName("username");
+				writer.WriteString(value.Username);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static FriendListing ReadFriendListing(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new FriendListing();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("avatarFrame", out member))
+				value.AvatarFrame = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.avatarFrame");
+			if (node.TryGetProperty("createdAt", out member))
+				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.createdAt");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.displayName");
+			if (node.TryGetProperty("favorite", out member))
+				value.Favorite = HaivenJsonRead.NullableBoolean(member, "FriendListing.favorite");
+			if (node.TryGetProperty("friendId", out member))
+				value.FriendId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.friendId");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.id");
+			if (node.TryGetProperty("lastSeenAt", out member))
+				value.LastSeenAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.lastSeenAt");
+			if (node.TryGetProperty("presence", out member))
+				value.Presence = HaivenJsonRead.IsNull(member) ? null : ReadPresenceMessage(member, "FriendListing.presence");
+			if (node.TryGetProperty("profileImageUrl", out member))
+				value.ProfileImageUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.profileImageUrl");
+			if (node.TryGetProperty("sortOrder", out member))
+				value.SortOrder = HaivenJsonRead.NullableInt64(member, "FriendListing.sortOrder");
+			if (node.TryGetProperty("username", out member))
+				value.Username = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "FriendListing.username");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, FriendListing value)
+		{
+			writer.WriteStartObject();
+			if (value.AvatarFrame != null)
+			{
+				writer.WritePropertyName("avatarFrame");
+				writer.WriteString(value.AvatarFrame);
+			}
+			if (value.CreatedAt != null)
+			{
+				writer.WritePropertyName("createdAt");
+				writer.WriteString(value.CreatedAt);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.Favorite != null)
+			{
+				writer.WritePropertyName("favorite");
+				writer.WriteBoolean(value.Favorite.Value);
+			}
+			if (value.FriendId != null)
+			{
+				writer.WritePropertyName("friendId");
+				writer.WriteString(value.FriendId);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.LastSeenAt != null)
+			{
+				writer.WritePropertyName("lastSeenAt");
+				writer.WriteString(value.LastSeenAt);
+			}
+			if (value.Presence != null)
+			{
+				writer.WritePropertyName("presence");
+				RestJson.Write(writer, value.Presence);
+			}
+			if (value.ProfileImageUrl != null)
+			{
+				writer.WritePropertyName("profileImageUrl");
+				writer.WriteString(value.ProfileImageUrl);
+			}
+			if (value.SortOrder != null)
+			{
+				writer.WritePropertyName("sortOrder");
+				writer.WriteNumber(value.SortOrder.Value);
+			}
 			if (value.Username != null)
 			{
 				writer.WritePropertyName("username");
@@ -8698,8 +11293,6 @@ namespace Haiven.Sdk.Rest
 				value.CredentialId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GameCredentialResponse.credentialId");
 			if (node.TryGetProperty("expiresAt", out member))
 				value.ExpiresAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GameCredentialResponse.expiresAt");
-			if (node.TryGetProperty("gameId", out member))
-				value.GameId = HaivenJsonRead.NullableInt64(member, "GameCredentialResponse.gameId");
 			if (node.TryGetProperty("gameTitle", out member))
 				value.GameTitle = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GameCredentialResponse.gameTitle");
 			if (node.TryGetProperty("integrationId", out member))
@@ -8708,6 +11301,8 @@ namespace Haiven.Sdk.Rest
 				value.IssuedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GameCredentialResponse.issuedAt");
 			if (node.TryGetProperty("revokedAt", out member))
 				value.RevokedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GameCredentialResponse.revokedAt");
+			if (node.TryGetProperty("signedOutAt", out member))
+				value.SignedOutAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GameCredentialResponse.signedOutAt");
 			return value;
 		}
 
@@ -8723,11 +11318,6 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("expiresAt");
 				writer.WriteString(value.ExpiresAt);
-			}
-			if (value.GameId != null)
-			{
-				writer.WritePropertyName("gameId");
-				writer.WriteNumber(value.GameId.Value);
 			}
 			if (value.GameTitle != null)
 			{
@@ -8748,6 +11338,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("revokedAt");
 				writer.WriteString(value.RevokedAt);
+			}
+			if (value.SignedOutAt != null)
+			{
+				writer.WritePropertyName("signedOutAt");
+				writer.WriteString(value.SignedOutAt);
 			}
 			writer.WriteEndObject();
 		}
@@ -8806,6 +11401,59 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static GeneratedSettings ReadGeneratedSettings(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new GeneratedSettings();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("missing", out member))
+				value.Missing = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "GeneratedSettings.missing", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("path", out member))
+				value.Path = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GeneratedSettings.path");
+			if (node.TryGetProperty("schemaVersion", out member))
+				value.SchemaVersion = HaivenJsonRead.NullableInt64(member, "GeneratedSettings.schemaVersion");
+			if (node.TryGetProperty("values", out member))
+				value.Values = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.Map<IHaivenJsonNode>(member, "GeneratedSettings.values", (node, path) => node);
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, GeneratedSettings value)
+		{
+			writer.WriteStartObject();
+			if (value.Missing != null)
+			{
+				writer.WritePropertyName("missing");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Missing)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Path != null)
+			{
+				writer.WritePropertyName("path");
+				writer.WriteString(value.Path);
+			}
+			if (value.SchemaVersion != null)
+			{
+				writer.WritePropertyName("schemaVersion");
+				writer.WriteNumber(value.SchemaVersion.Value);
+			}
+			if (value.Values != null)
+			{
+				writer.WritePropertyName("values");
+				writer.WriteStartObject();
+				foreach (var entry0 in value.Values)
+				{
+					writer.WritePropertyName(entry0.Key);
+					writer.WriteNode(entry0.Value);
+				}
+				writer.WriteEndObject();
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static GetBuildPlatformsByIDResponse ReadGetBuildPlatformsByIDResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -8839,6 +11487,48 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static GrantItemResponse ReadGrantItemResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new GrantItemResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("eventId", out member))
+				value.EventId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GrantItemResponse.eventId");
+			if (node.TryGetProperty("itemRef", out member))
+				value.ItemRef = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GrantItemResponse.itemRef");
+			if (node.TryGetProperty("quantity", out member))
+				value.Quantity = HaivenJsonRead.NullableInt64(member, "GrantItemResponse.quantity");
+			if (node.TryGetProperty("revision", out member))
+				value.Revision = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GrantItemResponse.revision");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, GrantItemResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.EventId != null)
+			{
+				writer.WritePropertyName("eventId");
+				writer.WriteString(value.EventId);
+			}
+			if (value.ItemRef != null)
+			{
+				writer.WritePropertyName("itemRef");
+				writer.WriteString(value.ItemRef);
+			}
+			if (value.Quantity != null)
+			{
+				writer.WritePropertyName("quantity");
+				writer.WriteNumber(value.Quantity.Value);
+			}
+			if (value.Revision != null)
+			{
+				writer.WritePropertyName("revision");
+				writer.WriteString(value.Revision);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static GroupResponse ReadGroupResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -8850,6 +11540,8 @@ namespace Haiven.Sdk.Rest
 				value.CommunityId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GroupResponse.communityId");
 			if (node.TryGetProperty("createdAt", out member))
 				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GroupResponse.createdAt");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : ReadEmoji(member, "GroupResponse.icon");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "GroupResponse.id");
 			if (node.TryGetProperty("name", out member))
@@ -8876,6 +11568,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("createdAt");
 				writer.WriteString(value.CreatedAt);
+			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				RestJson.Write(writer, value.Icon);
 			}
 			if (value.Id != null)
 			{
@@ -9143,6 +11840,385 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static InstallRequest ReadInstallRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstallRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("appName", out member))
+				value.AppName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstallRequest.appName");
+			if (node.TryGetProperty("environment", out member))
+				value.Environment = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstallRequest.environment");
+			if (node.TryGetProperty("manifestDigest", out member))
+				value.ManifestDigest = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstallRequest.manifestDigest");
+			if (node.TryGetProperty("sdkRelease", out member))
+				value.SdkRelease = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstallRequest.sdkRelease");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstallRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.AppName != null)
+			{
+				writer.WritePropertyName("appName");
+				writer.WriteString(value.AppName);
+			}
+			if (value.Environment != null)
+			{
+				writer.WritePropertyName("environment");
+				writer.WriteString(value.Environment);
+			}
+			if (value.ManifestDigest != null)
+			{
+				writer.WritePropertyName("manifestDigest");
+				writer.WriteString(value.ManifestDigest);
+			}
+			if (value.SdkRelease != null)
+			{
+				writer.WritePropertyName("sdkRelease");
+				writer.WriteString(value.SdkRelease);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstallResponse ReadInstallResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstallResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("app", out member))
+				value.App = HaivenJsonRead.IsNull(member) ? null : ReadInstalledApp(member, "InstallResponse.app");
+			if (node.TryGetProperty("community", out member))
+				value.Community = HaivenJsonRead.IsNull(member) ? null : ReadInstalledCommunity(member, "InstallResponse.community");
+			if (node.TryGetProperty("integration", out member))
+				value.Integration = HaivenJsonRead.IsNull(member) ? null : ReadInstalledIntegration(member, "InstallResponse.integration");
+			if (node.TryGetProperty("rewards", out member))
+				value.Rewards = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<InstalledReward>(member, "InstallResponse.rewards", (node, path) => ReadInstalledReward(node, path));
+			if (node.TryGetProperty("settings", out member))
+				value.Settings = HaivenJsonRead.IsNull(member) ? null : ReadGeneratedSettings(member, "InstallResponse.settings");
+			if (node.TryGetProperty("template", out member))
+				value.Template = HaivenJsonRead.IsNull(member) ? null : ReadInstalledTemplate(member, "InstallResponse.template");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstallResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.App != null)
+			{
+				writer.WritePropertyName("app");
+				RestJson.Write(writer, value.App);
+			}
+			if (value.Community != null)
+			{
+				writer.WritePropertyName("community");
+				RestJson.Write(writer, value.Community);
+			}
+			if (value.Integration != null)
+			{
+				writer.WritePropertyName("integration");
+				RestJson.Write(writer, value.Integration);
+			}
+			if (value.Rewards != null)
+			{
+				writer.WritePropertyName("rewards");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Rewards)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Settings != null)
+			{
+				writer.WritePropertyName("settings");
+				RestJson.Write(writer, value.Settings);
+			}
+			if (value.Template != null)
+			{
+				writer.WritePropertyName("template");
+				RestJson.Write(writer, value.Template);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstalledApp ReadInstalledApp(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstalledApp();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledApp.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledApp.name");
+			if (node.TryGetProperty("status", out member))
+				value.Status = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledApp.status");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstalledApp value)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.Status != null)
+			{
+				writer.WritePropertyName("status");
+				writer.WriteString(value.Status);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstalledCommunity ReadInstalledCommunity(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstalledCommunity();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("channelId", out member))
+				value.ChannelId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledCommunity.channelId");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledCommunity.id");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstalledCommunity value)
+		{
+			writer.WriteStartObject();
+			if (value.ChannelId != null)
+			{
+				writer.WritePropertyName("channelId");
+				writer.WriteString(value.ChannelId);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstalledIntegration ReadInstalledIntegration(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstalledIntegration();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledIntegration.displayName");
+			if (node.TryGetProperty("environment", out member))
+				value.Environment = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledIntegration.environment");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledIntegration.id");
+			if (node.TryGetProperty("loginConfigured", out member))
+				value.LoginConfigured = HaivenJsonRead.NullableBoolean(member, "InstalledIntegration.loginConfigured");
+			if (node.TryGetProperty("redirectUris", out member))
+				value.RedirectUris = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "InstalledIntegration.redirectUris", (node, path) => HaivenJsonRead.String(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstalledIntegration value)
+		{
+			writer.WriteStartObject();
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.Environment != null)
+			{
+				writer.WritePropertyName("environment");
+				writer.WriteString(value.Environment);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.LoginConfigured != null)
+			{
+				writer.WritePropertyName("loginConfigured");
+				writer.WriteBoolean(value.LoginConfigured.Value);
+			}
+			if (value.RedirectUris != null)
+			{
+				writer.WritePropertyName("redirectUris");
+				writer.WriteStartArray();
+				foreach (var item0 in value.RedirectUris)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstalledReward ReadInstalledReward(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstalledReward();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("active", out member))
+				value.Active = HaivenJsonRead.NullableBoolean(member, "InstalledReward.active");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledReward.displayName");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledReward.id");
+			if (node.TryGetProperty("rewardRef", out member))
+				value.RewardRef = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledReward.rewardRef");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstalledReward value)
+		{
+			writer.WriteStartObject();
+			if (value.Active != null)
+			{
+				writer.WritePropertyName("active");
+				writer.WriteBoolean(value.Active.Value);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.RewardRef != null)
+			{
+				writer.WritePropertyName("rewardRef");
+				writer.WriteString(value.RewardRef);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstalledTemplate ReadInstalledTemplate(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstalledTemplate();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledTemplate.id");
+			if (node.TryGetProperty("manifestDigest", out member))
+				value.ManifestDigest = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledTemplate.manifestDigest");
+			if (node.TryGetProperty("sdkRelease", out member))
+				value.SdkRelease = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledTemplate.sdkRelease");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstalledTemplate value)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.ManifestDigest != null)
+			{
+				writer.WritePropertyName("manifestDigest");
+				writer.WriteString(value.ManifestDigest);
+			}
+			if (value.SdkRelease != null)
+			{
+				writer.WritePropertyName("sdkRelease");
+				writer.WriteString(value.SdkRelease);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InstalledTemplateResponse ReadInstalledTemplateResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InstalledTemplateResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("app", out member))
+				value.App = HaivenJsonRead.IsNull(member) ? null : ReadInstalledApp(member, "InstalledTemplateResponse.app");
+			if (node.TryGetProperty("community", out member))
+				value.Community = HaivenJsonRead.IsNull(member) ? null : ReadInstalledCommunity(member, "InstalledTemplateResponse.community");
+			if (node.TryGetProperty("installedAt", out member))
+				value.InstalledAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledTemplateResponse.installedAt");
+			if (node.TryGetProperty("integration", out member))
+				value.Integration = HaivenJsonRead.IsNull(member) ? null : ReadInstalledIntegration(member, "InstalledTemplateResponse.integration");
+			if (node.TryGetProperty("pinnedRelease", out member))
+				value.PinnedRelease = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledTemplateResponse.pinnedRelease");
+			if (node.TryGetProperty("rewards", out member))
+				value.Rewards = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<InstalledReward>(member, "InstalledTemplateResponse.rewards", (node, path) => ReadInstalledReward(node, path));
+			if (node.TryGetProperty("settings", out member))
+				value.Settings = HaivenJsonRead.IsNull(member) ? null : ReadGeneratedSettings(member, "InstalledTemplateResponse.settings");
+			if (node.TryGetProperty("syncedAt", out member))
+				value.SyncedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InstalledTemplateResponse.syncedAt");
+			if (node.TryGetProperty("template", out member))
+				value.Template = HaivenJsonRead.IsNull(member) ? null : ReadInstalledTemplate(member, "InstalledTemplateResponse.template");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InstalledTemplateResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.App != null)
+			{
+				writer.WritePropertyName("app");
+				RestJson.Write(writer, value.App);
+			}
+			if (value.Community != null)
+			{
+				writer.WritePropertyName("community");
+				RestJson.Write(writer, value.Community);
+			}
+			if (value.InstalledAt != null)
+			{
+				writer.WritePropertyName("installedAt");
+				writer.WriteString(value.InstalledAt);
+			}
+			if (value.Integration != null)
+			{
+				writer.WritePropertyName("integration");
+				RestJson.Write(writer, value.Integration);
+			}
+			if (value.PinnedRelease != null)
+			{
+				writer.WritePropertyName("pinnedRelease");
+				writer.WriteString(value.PinnedRelease);
+			}
+			if (value.Rewards != null)
+			{
+				writer.WritePropertyName("rewards");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Rewards)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Settings != null)
+			{
+				writer.WritePropertyName("settings");
+				RestJson.Write(writer, value.Settings);
+			}
+			if (value.SyncedAt != null)
+			{
+				writer.WritePropertyName("syncedAt");
+				writer.WriteString(value.SyncedAt);
+			}
+			if (value.Template != null)
+			{
+				writer.WritePropertyName("template");
+				RestJson.Write(writer, value.Template);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static IntegrationHealthResponse ReadIntegrationHealthResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -9198,8 +12274,12 @@ namespace Haiven.Sdk.Rest
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "IntegrationResponse.id");
 			if (node.TryGetProperty("loginConfigured", out member))
 				value.LoginConfigured = HaivenJsonRead.NullableBoolean(member, "IntegrationResponse.loginConfigured");
+			if (node.TryGetProperty("operatorManaged", out member))
+				value.OperatorManaged = HaivenJsonRead.NullableBoolean(member, "IntegrationResponse.operatorManaged");
 			if (node.TryGetProperty("redirectUris", out member))
 				value.RedirectUris = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "IntegrationResponse.redirectUris", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("webOrigins", out member))
+				value.WebOrigins = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "IntegrationResponse.webOrigins", (node, path) => HaivenJsonRead.String(node, path));
 			return value;
 		}
 
@@ -9236,11 +12316,26 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("loginConfigured");
 				writer.WriteBoolean(value.LoginConfigured.Value);
 			}
+			if (value.OperatorManaged != null)
+			{
+				writer.WritePropertyName("operatorManaged");
+				writer.WriteBoolean(value.OperatorManaged.Value);
+			}
 			if (value.RedirectUris != null)
 			{
 				writer.WritePropertyName("redirectUris");
 				writer.WriteStartArray();
 				foreach (var item0 in value.RedirectUris)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.WebOrigins != null)
+			{
+				writer.WritePropertyName("webOrigins");
+				writer.WriteStartArray();
+				foreach (var item0 in value.WebOrigins)
 				{
 					writer.WriteString(item0);
 				}
@@ -9380,6 +12475,102 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static InventoryItemResponse ReadInventoryItemResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InventoryItemResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("consumable", out member))
+				value.Consumable = HaivenJsonRead.NullableBoolean(member, "InventoryItemResponse.consumable");
+			if (node.TryGetProperty("consumeAccess", out member))
+				value.ConsumeAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InventoryItemResponse.consumeAccess");
+			if (node.TryGetProperty("kind", out member))
+				value.Kind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InventoryItemResponse.kind");
+			if (node.TryGetProperty("quantity", out member))
+				value.Quantity = HaivenJsonRead.NullableInt64(member, "InventoryItemResponse.quantity");
+			if (node.TryGetProperty("ref", out member))
+				value.Ref = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InventoryItemResponse.ref");
+			if (node.TryGetProperty("source", out member))
+				value.Source = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InventoryItemResponse.source");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InventoryItemResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Consumable != null)
+			{
+				writer.WritePropertyName("consumable");
+				writer.WriteBoolean(value.Consumable.Value);
+			}
+			if (value.ConsumeAccess != null)
+			{
+				writer.WritePropertyName("consumeAccess");
+				writer.WriteString(value.ConsumeAccess);
+			}
+			if (value.Kind != null)
+			{
+				writer.WritePropertyName("kind");
+				writer.WriteString(value.Kind);
+			}
+			if (value.Quantity != null)
+			{
+				writer.WritePropertyName("quantity");
+				writer.WriteNumber(value.Quantity.Value);
+			}
+			if (value.Ref != null)
+			{
+				writer.WritePropertyName("ref");
+				writer.WriteString(value.Ref);
+			}
+			if (value.Source != null)
+			{
+				writer.WritePropertyName("source");
+				writer.WriteString(value.Source);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static InventoryResponse ReadInventoryResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new InventoryResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("items", out member))
+				value.Items = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<InventoryItemResponse>(member, "InventoryResponse.items", (node, path) => ReadInventoryItemResponse(node, path));
+			if (node.TryGetProperty("revision", out member))
+				value.Revision = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InventoryResponse.revision");
+			if (node.TryGetProperty("snapshot", out member))
+				value.Snapshot = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InventoryResponse.snapshot");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, InventoryResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Items != null)
+			{
+				writer.WritePropertyName("items");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Items)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Revision != null)
+			{
+				writer.WritePropertyName("revision");
+				writer.WriteString(value.Revision);
+			}
+			if (value.Snapshot != null)
+			{
+				writer.WritePropertyName("snapshot");
+				writer.WriteString(value.Snapshot);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static InviteRequest ReadInviteRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -9418,6 +12609,8 @@ namespace Haiven.Sdk.Rest
 				value.CreatedBy = HaivenJsonRead.IsNull(member) ? null : ReadUserInfo(member, "InviteResponse.createdBy");
 			if (node.TryGetProperty("expiresAt", out member))
 				value.ExpiresAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "InviteResponse.expiresAt");
+			if (node.TryGetProperty("issuedByPlatform", out member))
+				value.IssuedByPlatform = HaivenJsonRead.NullableBoolean(member, "InviteResponse.issuedByPlatform");
 			if (node.TryGetProperty("studio", out member))
 				value.Studio = HaivenJsonRead.IsNull(member) ? null : ReadEntityInfo(member, "InviteResponse.studio");
 			if (node.TryGetProperty("target", out member))
@@ -9466,6 +12659,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("expiresAt");
 				writer.WriteString(value.ExpiresAt);
+			}
+			if (value.IssuedByPlatform != null)
+			{
+				writer.WritePropertyName("issuedByPlatform");
+				writer.WriteBoolean(value.IssuedByPlatform.Value);
 			}
 			if (value.Studio != null)
 			{
@@ -9591,6 +12789,136 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("revokedBy");
 				RestJson.Write(writer, value.RevokedBy);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ItemQuantityRequest ReadItemQuantityRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ItemQuantityRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("quantity", out member))
+				value.Quantity = HaivenJsonRead.Int64(member, "ItemQuantityRequest.quantity");
+			else
+				throw HaivenJsonRead.Missing("ItemQuantityRequest.quantity");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ItemQuantityRequest value)
+		{
+			writer.WriteStartObject();
+			writer.WritePropertyName("quantity");
+			writer.WriteNumber(value.Quantity);
+			writer.WriteEndObject();
+		}
+
+		internal static ItemResponse ReadItemResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ItemResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("assetRef", out member))
+				value.AssetRef = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.assetRef");
+			if (node.TryGetProperty("consumable", out member))
+				value.Consumable = HaivenJsonRead.NullableBoolean(member, "ItemResponse.consumable");
+			if (node.TryGetProperty("consumeAccess", out member))
+				value.ConsumeAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.consumeAccess");
+			if (node.TryGetProperty("createdAt", out member))
+				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.createdAt");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.displayName");
+			if (node.TryGetProperty("grantAccess", out member))
+				value.GrantAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.grantAccess");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.id");
+			if (node.TryGetProperty("kind", out member))
+				value.Kind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.kind");
+			if (node.TryGetProperty("ref", out member))
+				value.Ref = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.ref");
+			if (node.TryGetProperty("updatedAt", out member))
+				value.UpdatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ItemResponse.updatedAt");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ItemResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.AssetRef != null)
+			{
+				writer.WritePropertyName("assetRef");
+				writer.WriteString(value.AssetRef);
+			}
+			if (value.Consumable != null)
+			{
+				writer.WritePropertyName("consumable");
+				writer.WriteBoolean(value.Consumable.Value);
+			}
+			if (value.ConsumeAccess != null)
+			{
+				writer.WritePropertyName("consumeAccess");
+				writer.WriteString(value.ConsumeAccess);
+			}
+			if (value.CreatedAt != null)
+			{
+				writer.WritePropertyName("createdAt");
+				writer.WriteString(value.CreatedAt);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.GrantAccess != null)
+			{
+				writer.WritePropertyName("grantAccess");
+				writer.WriteString(value.GrantAccess);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Kind != null)
+			{
+				writer.WritePropertyName("kind");
+				writer.WriteString(value.Kind);
+			}
+			if (value.Ref != null)
+			{
+				writer.WritePropertyName("ref");
+				writer.WriteString(value.Ref);
+			}
+			if (value.UpdatedAt != null)
+			{
+				writer.WritePropertyName("updatedAt");
+				writer.WriteString(value.UpdatedAt);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ItemsResponse ReadItemsResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ItemsResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("items", out member))
+				value.Items = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<ItemResponse>(member, "ItemsResponse.items", (node, path) => ReadItemResponse(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ItemsResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Items != null)
+			{
+				writer.WritePropertyName("items");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Items)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
 			}
 			writer.WriteEndObject();
 		}
@@ -9728,175 +13056,23 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
-		internal static ListAppsByStudioRow ReadListAppsByStudioRow(IHaivenJsonNode node, string path)
+		internal static KeysResponse ReadKeysResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ListAppsByStudioRow();
+			var value = new KeysResponse();
 			IHaivenJsonNode member;
-			if (node.TryGetProperty("autoPublish", out member))
-				value.AutoPublish = HaivenJsonRead.NullableBoolean(member, "ListAppsByStudioRow.autoPublish");
-			if (node.TryGetProperty("createdAt", out member))
-				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.createdAt");
-			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.id");
-			if (node.TryGetProperty("isEarlyAccess", out member))
-				value.IsEarlyAccess = HaivenJsonRead.NullableBoolean(member, "ListAppsByStudioRow.isEarlyAccess");
-			if (node.TryGetProperty("longDescription", out member))
-				value.LongDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.longDescription");
-			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.name");
-			if (node.TryGetProperty("publicId", out member))
-				value.PublicId = HaivenJsonRead.NullableInt64(member, "ListAppsByStudioRow.publicId");
-			if (node.TryGetProperty("publishedAt", out member))
-				value.PublishedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.publishedAt");
-			if (node.TryGetProperty("publishers", out member))
-				value.Publishers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "ListAppsByStudioRow.publishers", (node, path) => HaivenJsonRead.String(node, path));
-			if (node.TryGetProperty("releaseDate", out member))
-				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.releaseDate");
-			if (node.TryGetProperty("sdkEnabled", out member))
-				value.SdkEnabled = HaivenJsonRead.NullableBoolean(member, "ListAppsByStudioRow.sdkEnabled");
-			if (node.TryGetProperty("shortDescription", out member))
-				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.shortDescription");
-			if (node.TryGetProperty("status", out member))
-				value.Status = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.status");
-			if (node.TryGetProperty("steamId", out member))
-				value.SteamId = HaivenJsonRead.NullableInt64(member, "ListAppsByStudioRow.steamId");
-			if (node.TryGetProperty("updatedAt", out member))
-				value.UpdatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListAppsByStudioRow.updatedAt");
+			if (node.TryGetProperty("keySet", out member))
+				value.KeySet = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "KeysResponse.keySet");
 			return value;
 		}
 
-		internal static void Write(IHaivenJsonWriter writer, ListAppsByStudioRow value)
+		internal static void Write(IHaivenJsonWriter writer, KeysResponse value)
 		{
 			writer.WriteStartObject();
-			if (value.AutoPublish != null)
+			if (value.KeySet != null)
 			{
-				writer.WritePropertyName("autoPublish");
-				writer.WriteBoolean(value.AutoPublish.Value);
-			}
-			if (value.CreatedAt != null)
-			{
-				writer.WritePropertyName("createdAt");
-				writer.WriteString(value.CreatedAt);
-			}
-			if (value.Id != null)
-			{
-				writer.WritePropertyName("id");
-				writer.WriteString(value.Id);
-			}
-			if (value.IsEarlyAccess != null)
-			{
-				writer.WritePropertyName("isEarlyAccess");
-				writer.WriteBoolean(value.IsEarlyAccess.Value);
-			}
-			if (value.LongDescription != null)
-			{
-				writer.WritePropertyName("longDescription");
-				writer.WriteString(value.LongDescription);
-			}
-			if (value.Name != null)
-			{
-				writer.WritePropertyName("name");
-				writer.WriteString(value.Name);
-			}
-			if (value.PublicId != null)
-			{
-				writer.WritePropertyName("publicId");
-				writer.WriteNumber(value.PublicId.Value);
-			}
-			if (value.PublishedAt != null)
-			{
-				writer.WritePropertyName("publishedAt");
-				writer.WriteString(value.PublishedAt);
-			}
-			if (value.Publishers != null)
-			{
-				writer.WritePropertyName("publishers");
-				writer.WriteStartArray();
-				foreach (var item0 in value.Publishers)
-				{
-					writer.WriteString(item0);
-				}
-				writer.WriteEndArray();
-			}
-			if (value.ReleaseDate != null)
-			{
-				writer.WritePropertyName("releaseDate");
-				writer.WriteString(value.ReleaseDate);
-			}
-			if (value.SdkEnabled != null)
-			{
-				writer.WritePropertyName("sdkEnabled");
-				writer.WriteBoolean(value.SdkEnabled.Value);
-			}
-			if (value.ShortDescription != null)
-			{
-				writer.WritePropertyName("shortDescription");
-				writer.WriteString(value.ShortDescription);
-			}
-			if (value.Status != null)
-			{
-				writer.WritePropertyName("status");
-				writer.WriteString(value.Status);
-			}
-			if (value.SteamId != null)
-			{
-				writer.WritePropertyName("steamId");
-				writer.WriteNumber(value.SteamId.Value);
-			}
-			if (value.UpdatedAt != null)
-			{
-				writer.WritePropertyName("updatedAt");
-				writer.WriteString(value.UpdatedAt);
-			}
-			writer.WriteEndObject();
-		}
-
-		internal static ListCommunityChannelsRow ReadListCommunityChannelsRow(IHaivenJsonNode node, string path)
-		{
-			HaivenJsonRead.ExpectObject(node, path);
-			var value = new ListCommunityChannelsRow();
-			IHaivenJsonNode member;
-			if (node.TryGetProperty("category", out member))
-				value.Category = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListCommunityChannelsRow.category");
-			if (node.TryGetProperty("channelType", out member))
-				value.ChannelType = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListCommunityChannelsRow.channelType");
-			if (node.TryGetProperty("id", out member))
-				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListCommunityChannelsRow.id");
-			if (node.TryGetProperty("name", out member))
-				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "ListCommunityChannelsRow.name");
-			if (node.TryGetProperty("position", out member))
-				value.Position = HaivenJsonRead.NullableInt64(member, "ListCommunityChannelsRow.position");
-			return value;
-		}
-
-		internal static void Write(IHaivenJsonWriter writer, ListCommunityChannelsRow value)
-		{
-			writer.WriteStartObject();
-			if (value.Category != null)
-			{
-				writer.WritePropertyName("category");
-				writer.WriteString(value.Category);
-			}
-			if (value.ChannelType != null)
-			{
-				writer.WritePropertyName("channelType");
-				writer.WriteString(value.ChannelType);
-			}
-			if (value.Id != null)
-			{
-				writer.WritePropertyName("id");
-				writer.WriteString(value.Id);
-			}
-			if (value.Name != null)
-			{
-				writer.WritePropertyName("name");
-				writer.WriteString(value.Name);
-			}
-			if (value.Position != null)
-			{
-				writer.WritePropertyName("position");
-				writer.WriteNumber(value.Position.Value);
+				writer.WritePropertyName("keySet");
+				writer.WriteString(value.KeySet);
 			}
 			writer.WriteEndObject();
 		}
@@ -10019,6 +13195,32 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("linkType");
 				writer.WriteString(value.LinkType);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ListResponse ReadListResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ListResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("packs", out member))
+				value.Packs = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<Pack>(member, "ListResponse.packs", (node, path) => ReadPack(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ListResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Packs != null)
+			{
+				writer.WritePropertyName("packs");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Packs)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
 			}
 			writer.WriteEndObject();
 		}
@@ -10341,6 +13543,79 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static MarkCounts ReadMarkCounts(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new MarkCounts();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("count", out member))
+				value.Count = HaivenJsonRead.NullableInt64(member, "MarkCounts.count");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, MarkCounts value)
+		{
+			writer.WriteStartObject();
+			if (value.Count != null)
+			{
+				writer.WritePropertyName("count");
+				writer.WriteNumber(value.Count.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static MarkInsights ReadMarkInsights(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new MarkInsights();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("byCountry", out member))
+				value.ByCountry = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CountryMarks>(member, "MarkInsights.byCountry", (node, path) => ReadCountryMarks(node, path));
+			if (node.TryGetProperty("daily", out member))
+				value.Daily = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<DailyCount>(member, "MarkInsights.daily", (node, path) => ReadDailyCount(node, path));
+			if (node.TryGetProperty("otherCountries", out member))
+				value.OtherCountries = HaivenJsonRead.IsNull(member) ? null : ReadMarkCounts(member, "MarkInsights.otherCountries");
+			if (node.TryGetProperty("total", out member))
+				value.Total = HaivenJsonRead.NullableInt64(member, "MarkInsights.total");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, MarkInsights value)
+		{
+			writer.WriteStartObject();
+			if (value.ByCountry != null)
+			{
+				writer.WritePropertyName("byCountry");
+				writer.WriteStartArray();
+				foreach (var item0 in value.ByCountry)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Daily != null)
+			{
+				writer.WritePropertyName("daily");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Daily)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.OtherCountries != null)
+			{
+				writer.WritePropertyName("otherCountries");
+				RestJson.Write(writer, value.OtherCountries);
+			}
+			if (value.Total != null)
+			{
+				writer.WritePropertyName("total");
+				writer.WriteNumber(value.Total.Value);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static MediaOrderUpdate ReadMediaOrderUpdate(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -10386,6 +13661,8 @@ namespace Haiven.Sdk.Rest
 				value.Content = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageEvent.content");
 			if (node.TryGetProperty("createdAt", out member))
 				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageEvent.createdAt");
+			if (node.TryGetProperty("customEmoji", out member))
+				value.CustomEmoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CustomEmoji>(member, "MessageEvent.customEmoji", (node, path) => ReadCustomEmoji(node, path));
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageEvent.id");
 			if (node.TryGetProperty("parentMessageId", out member))
@@ -10427,6 +13704,16 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("createdAt");
 				writer.WriteString(value.CreatedAt);
+			}
+			if (value.CustomEmoji != null)
+			{
+				writer.WritePropertyName("customEmoji");
+				writer.WriteStartArray();
+				foreach (var item0 in value.CustomEmoji)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
 			}
 			if (value.Id != null)
 			{
@@ -10489,12 +13776,16 @@ namespace Haiven.Sdk.Rest
 				value.Content = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageResponse.content");
 			if (node.TryGetProperty("createdAt", out member))
 				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageResponse.createdAt");
+			if (node.TryGetProperty("customEmoji", out member))
+				value.CustomEmoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CustomEmoji>(member, "MessageResponse.customEmoji", (node, path) => ReadCustomEmoji(node, path));
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageResponse.id");
 			if (node.TryGetProperty("lastReplyTime", out member))
 				value.LastReplyTime = HaivenJsonRead.IsNull(member) ? null : member;
 			if (node.TryGetProperty("parentMessageId", out member))
 				value.ParentMessageId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "MessageResponse.parentMessageId");
+			if (node.TryGetProperty("reactions", out member))
+				value.Reactions = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<Reaction>(member, "MessageResponse.reactions", (node, path) => ReadReaction(node, path));
 			if (node.TryGetProperty("replyCount", out member))
 				value.ReplyCount = HaivenJsonRead.NullableInt64(member, "MessageResponse.replyCount");
 			if (node.TryGetProperty("updatedAt", out member))
@@ -10532,6 +13823,16 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("createdAt");
 				writer.WriteString(value.CreatedAt);
 			}
+			if (value.CustomEmoji != null)
+			{
+				writer.WritePropertyName("customEmoji");
+				writer.WriteStartArray();
+				foreach (var item0 in value.CustomEmoji)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
 			if (value.Id != null)
 			{
 				writer.WritePropertyName("id");
@@ -10546,6 +13847,16 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("parentMessageId");
 				writer.WriteString(value.ParentMessageId);
+			}
+			if (value.Reactions != null)
+			{
+				writer.WritePropertyName("reactions");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Reactions)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
 			}
 			if (value.ReplyCount != null)
 			{
@@ -10834,6 +14145,27 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static OfficialCommunityRequest ReadOfficialCommunityRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new OfficialCommunityRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "OfficialCommunityRequest.name");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, OfficialCommunityRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static OnLoadResponse ReadOnLoadResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -10868,6 +14200,46 @@ namespace Haiven.Sdk.Rest
 					RestJson.Write(writer, item0);
 				}
 				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static Pack ReadPack(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new Pack();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("emoji", out member))
+				value.Emoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<Emoji>(member, "Pack.emoji", (node, path) => ReadEmoji(node, path));
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Pack.id");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Pack.name");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, Pack value)
+		{
+			writer.WriteStartObject();
+			if (value.Emoji != null)
+			{
+				writer.WritePropertyName("emoji");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Emoji)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
 			}
 			writer.WriteEndObject();
 		}
@@ -11064,6 +14436,95 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("updatedAt");
 				writer.WriteString(value.UpdatedAt);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static PlayCounts ReadPlayCounts(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new PlayCounts();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("players", out member))
+				value.Players = HaivenJsonRead.NullableInt64(member, "PlayCounts.players");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, PlayCounts value)
+		{
+			writer.WriteStartObject();
+			if (value.Players != null)
+			{
+				writer.WritePropertyName("players");
+				writer.WriteNumber(value.Players.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static PlayInsights ReadPlayInsights(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new PlayInsights();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("activePlayers7d", out member))
+				value.ActivePlayers7d = HaivenJsonRead.NullableInt64(member, "PlayInsights.activePlayers7d");
+			if (node.TryGetProperty("byCountry", out member))
+				value.ByCountry = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CountryPlay>(member, "PlayInsights.byCountry", (node, path) => ReadCountryPlay(node, path));
+			if (node.TryGetProperty("launches", out member))
+				value.Launches = HaivenJsonRead.NullableInt64(member, "PlayInsights.launches");
+			if (node.TryGetProperty("otherCountries", out member))
+				value.OtherCountries = HaivenJsonRead.IsNull(member) ? null : ReadPlayCounts(member, "PlayInsights.otherCountries");
+			if (node.TryGetProperty("players", out member))
+				value.Players = HaivenJsonRead.NullableInt64(member, "PlayInsights.players");
+			if (node.TryGetProperty("playtimeSeconds", out member))
+				value.PlaytimeSeconds = HaivenJsonRead.NullableInt64(member, "PlayInsights.playtimeSeconds");
+			if (node.TryGetProperty("sessions", out member))
+				value.Sessions = HaivenJsonRead.NullableInt64(member, "PlayInsights.sessions");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, PlayInsights value)
+		{
+			writer.WriteStartObject();
+			if (value.ActivePlayers7d != null)
+			{
+				writer.WritePropertyName("activePlayers7d");
+				writer.WriteNumber(value.ActivePlayers7d.Value);
+			}
+			if (value.ByCountry != null)
+			{
+				writer.WritePropertyName("byCountry");
+				writer.WriteStartArray();
+				foreach (var item0 in value.ByCountry)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Launches != null)
+			{
+				writer.WritePropertyName("launches");
+				writer.WriteNumber(value.Launches.Value);
+			}
+			if (value.OtherCountries != null)
+			{
+				writer.WritePropertyName("otherCountries");
+				RestJson.Write(writer, value.OtherCountries);
+			}
+			if (value.Players != null)
+			{
+				writer.WritePropertyName("players");
+				writer.WriteNumber(value.Players.Value);
+			}
+			if (value.PlaytimeSeconds != null)
+			{
+				writer.WritePropertyName("playtimeSeconds");
+				writer.WriteNumber(value.PlaytimeSeconds.Value);
+			}
+			if (value.Sessions != null)
+			{
+				writer.WritePropertyName("sessions");
+				writer.WriteNumber(value.Sessions.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -11317,6 +14778,10 @@ namespace Haiven.Sdk.Rest
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new PublicCommunitiesListResponse();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("activeNowCount", out member))
+				value.ActiveNowCount = HaivenJsonRead.NullableInt64(member, "PublicCommunitiesListResponse.activeNowCount");
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicCommunitiesListResponse.appId");
 			if (node.TryGetProperty("coverUrl", out member))
 				value.CoverUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicCommunitiesListResponse.coverUrl");
 			if (node.TryGetProperty("createdAt", out member))
@@ -11325,6 +14790,14 @@ namespace Haiven.Sdk.Rest
 				value.IconUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicCommunitiesListResponse.iconUrl");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicCommunitiesListResponse.id");
+			if (node.TryGetProperty("isOfficial", out member))
+				value.IsOfficial = HaivenJsonRead.NullableBoolean(member, "PublicCommunitiesListResponse.isOfficial");
+			if (node.TryGetProperty("joinPolicy", out member))
+				value.JoinPolicy = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicCommunitiesListResponse.joinPolicy");
+			if (node.TryGetProperty("joinRequested", out member))
+				value.JoinRequested = HaivenJsonRead.NullableBoolean(member, "PublicCommunitiesListResponse.joinRequested");
+			if (node.TryGetProperty("lastActiveAt", out member))
+				value.LastActiveAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicCommunitiesListResponse.lastActiveAt");
 			if (node.TryGetProperty("memberCount", out member))
 				value.MemberCount = HaivenJsonRead.NullableInt64(member, "PublicCommunitiesListResponse.memberCount");
 			if (node.TryGetProperty("name", out member))
@@ -11335,6 +14808,16 @@ namespace Haiven.Sdk.Rest
 		internal static void Write(IHaivenJsonWriter writer, PublicCommunitiesListResponse value)
 		{
 			writer.WriteStartObject();
+			if (value.ActiveNowCount != null)
+			{
+				writer.WritePropertyName("activeNowCount");
+				writer.WriteNumber(value.ActiveNowCount.Value);
+			}
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteString(value.AppId);
+			}
 			if (value.CoverUrl != null)
 			{
 				writer.WritePropertyName("coverUrl");
@@ -11354,6 +14837,26 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("id");
 				writer.WriteString(value.Id);
+			}
+			if (value.IsOfficial != null)
+			{
+				writer.WritePropertyName("isOfficial");
+				writer.WriteBoolean(value.IsOfficial.Value);
+			}
+			if (value.JoinPolicy != null)
+			{
+				writer.WritePropertyName("joinPolicy");
+				writer.WriteString(value.JoinPolicy);
+			}
+			if (value.JoinRequested != null)
+			{
+				writer.WritePropertyName("joinRequested");
+				writer.WriteBoolean(value.JoinRequested.Value);
+			}
+			if (value.LastActiveAt != null)
+			{
+				writer.WritePropertyName("lastActiveAt");
+				writer.WriteString(value.LastActiveAt);
 			}
 			if (value.MemberCount != null)
 			{
@@ -11383,6 +14886,8 @@ namespace Haiven.Sdk.Rest
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicStudioApp.name");
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicStudioApp.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicStudioApp.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "PublicStudioApp.shortDescription");
 			if (node.TryGetProperty("squareImageUrl", out member))
@@ -11419,6 +14924,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
+			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
 			}
 			if (value.ShortDescription != null)
 			{
@@ -11719,6 +15229,81 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static Reaction ReadReaction(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new Reaction();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("count", out member))
+				value.Count = HaivenJsonRead.NullableInt64(member, "Reaction.count");
+			if (node.TryGetProperty("emoji", out member))
+				value.Emoji = HaivenJsonRead.IsNull(member) ? null : ReadEmoji(member, "Reaction.emoji");
+			if (node.TryGetProperty("me", out member))
+				value.Me = HaivenJsonRead.NullableBoolean(member, "Reaction.me");
+			if (node.TryGetProperty("users", out member))
+				value.Users = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<Reactor>(member, "Reaction.users", (node, path) => ReadReactor(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, Reaction value)
+		{
+			writer.WriteStartObject();
+			if (value.Count != null)
+			{
+				writer.WritePropertyName("count");
+				writer.WriteNumber(value.Count.Value);
+			}
+			if (value.Emoji != null)
+			{
+				writer.WritePropertyName("emoji");
+				RestJson.Write(writer, value.Emoji);
+			}
+			if (value.Me != null)
+			{
+				writer.WritePropertyName("me");
+				writer.WriteBoolean(value.Me.Value);
+			}
+			if (value.Users != null)
+			{
+				writer.WritePropertyName("users");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Users)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static Reactor ReadReactor(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new Reactor();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Reactor.displayName");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Reactor.id");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, Reactor value)
+		{
+			writer.WriteStartObject();
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static ReferralResponse ReadReferralResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -11813,6 +15398,72 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("friendId");
 				writer.WriteString(value.FriendId);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static RenewAppMediaPartsRequest ReadRenewAppMediaPartsRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new RenewAppMediaPartsRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("mediaId", out member))
+				value.MediaId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RenewAppMediaPartsRequest.mediaId");
+			if (node.TryGetProperty("partNumbers", out member))
+				value.PartNumbers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<long>(member, "RenewAppMediaPartsRequest.partNumbers", (node, path) => HaivenJsonRead.Int64(node, path));
+			if (node.TryGetProperty("uploadId", out member))
+				value.UploadId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RenewAppMediaPartsRequest.uploadId");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, RenewAppMediaPartsRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.MediaId != null)
+			{
+				writer.WritePropertyName("mediaId");
+				writer.WriteString(value.MediaId);
+			}
+			if (value.PartNumbers != null)
+			{
+				writer.WritePropertyName("partNumbers");
+				writer.WriteStartArray();
+				foreach (var item0 in value.PartNumbers)
+				{
+					writer.WriteNumber(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.UploadId != null)
+			{
+				writer.WritePropertyName("uploadId");
+				writer.WriteString(value.UploadId);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static RenewAppMediaPartsResponse ReadRenewAppMediaPartsResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new RenewAppMediaPartsResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("partUrls", out member))
+				value.PartUrls = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "RenewAppMediaPartsResponse.partUrls", (node, path) => HaivenJsonRead.String(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, RenewAppMediaPartsResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.PartUrls != null)
+			{
+				writer.WritePropertyName("partUrls");
+				writer.WriteStartArray();
+				foreach (var item0 in value.PartUrls)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
 			}
 			writer.WriteEndObject();
 		}
@@ -12362,6 +16013,8 @@ namespace Haiven.Sdk.Rest
 				value.CommunityId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Role.communityId");
 			if (node.TryGetProperty("createdAt", out member))
 				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Role.createdAt");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Role.icon");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Role.id");
 			if (node.TryGetProperty("isSystem", out member))
@@ -12399,6 +16052,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("createdAt");
 				writer.WriteString(value.CreatedAt);
+			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				writer.WriteString(value.Icon);
 			}
 			if (value.Id != null)
 			{
@@ -12582,6 +16240,121 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static RunResult ReadRunResult(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new RunResult();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("action", out member))
+				value.Action = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.action");
+			if (node.TryGetProperty("confidence", out member))
+				value.Confidence = HaivenJsonRead.NullableDouble(member, "RunResult.confidence");
+			if (node.TryGetProperty("detailsAvailable", out member))
+				value.DetailsAvailable = HaivenJsonRead.NullableBoolean(member, "RunResult.detailsAvailable");
+			if (node.TryGetProperty("durationMs", out member))
+				value.DurationMs = HaivenJsonRead.NullableInt64(member, "RunResult.durationMs");
+			if (node.TryGetProperty("engines", out member))
+				value.Engines = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<EngineSnapshot>(member, "RunResult.engines", (node, path) => ReadEngineSnapshot(node, path));
+			if (node.TryGetProperty("errorCode", out member))
+				value.ErrorCode = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.errorCode");
+			if (node.TryGetProperty("fusedSeverity", out member))
+				value.FusedSeverity = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.fusedSeverity");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.id");
+			if (node.TryGetProperty("matchedRuleId", out member))
+				value.MatchedRuleId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.matchedRuleId");
+			if (node.TryGetProperty("policySeverity", out member))
+				value.PolicySeverity = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.policySeverity");
+			if (node.TryGetProperty("reasonCodes", out member))
+				value.ReasonCodes = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "RunResult.reasonCodes", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("reviewRequired", out member))
+				value.ReviewRequired = HaivenJsonRead.NullableBoolean(member, "RunResult.reviewRequired");
+			if (node.TryGetProperty("status", out member))
+				value.Status = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "RunResult.status");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, RunResult value)
+		{
+			writer.WriteStartObject();
+			if (value.Action != null)
+			{
+				writer.WritePropertyName("action");
+				writer.WriteString(value.Action);
+			}
+			if (value.Confidence != null)
+			{
+				writer.WritePropertyName("confidence");
+				writer.WriteNumber(value.Confidence.Value);
+			}
+			if (value.DetailsAvailable != null)
+			{
+				writer.WritePropertyName("detailsAvailable");
+				writer.WriteBoolean(value.DetailsAvailable.Value);
+			}
+			if (value.DurationMs != null)
+			{
+				writer.WritePropertyName("durationMs");
+				writer.WriteNumber(value.DurationMs.Value);
+			}
+			if (value.Engines != null)
+			{
+				writer.WritePropertyName("engines");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Engines)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.ErrorCode != null)
+			{
+				writer.WritePropertyName("errorCode");
+				writer.WriteString(value.ErrorCode);
+			}
+			if (value.FusedSeverity != null)
+			{
+				writer.WritePropertyName("fusedSeverity");
+				writer.WriteString(value.FusedSeverity);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.MatchedRuleId != null)
+			{
+				writer.WritePropertyName("matchedRuleId");
+				writer.WriteString(value.MatchedRuleId);
+			}
+			if (value.PolicySeverity != null)
+			{
+				writer.WritePropertyName("policySeverity");
+				writer.WriteString(value.PolicySeverity);
+			}
+			if (value.ReasonCodes != null)
+			{
+				writer.WritePropertyName("reasonCodes");
+				writer.WriteStartArray();
+				foreach (var item0 in value.ReasonCodes)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.ReviewRequired != null)
+			{
+				writer.WritePropertyName("reviewRequired");
+				writer.WriteBoolean(value.ReviewRequired.Value);
+			}
+			if (value.Status != null)
+			{
+				writer.WritePropertyName("status");
+				writer.WriteString(value.Status);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static SDKHealthResponse ReadSDKHealthResponse(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -12589,6 +16362,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("events24h", out member))
 				value.Events24h = HaivenJsonRead.NullableInt64(member, "SDKHealthResponse.events24h");
+			if (node.TryGetProperty("lastConnectedAt", out member))
+				value.LastConnectedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SDKHealthResponse.lastConnectedAt");
 			if (node.TryGetProperty("lastSeenAt", out member))
 				value.LastSeenAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SDKHealthResponse.lastSeenAt");
 			if (node.TryGetProperty("latestHealth", out member))
@@ -12611,6 +16386,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("events24h");
 				writer.WriteNumber(value.Events24h.Value);
+			}
+			if (value.LastConnectedAt != null)
+			{
+				writer.WritePropertyName("lastConnectedAt");
+				writer.WriteString(value.LastConnectedAt);
 			}
 			if (value.LastSeenAt != null)
 			{
@@ -13311,6 +17091,41 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static SetStatusRequest ReadSetStatusRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetStatusRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("emoji", out member))
+				value.Emoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SetStatusRequest.emoji");
+			if (node.TryGetProperty("expiresAt", out member))
+				value.ExpiresAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SetStatusRequest.expiresAt");
+			if (node.TryGetProperty("text", out member))
+				value.Text = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SetStatusRequest.text");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetStatusRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.Emoji != null)
+			{
+				writer.WritePropertyName("emoji");
+				writer.WriteString(value.Emoji);
+			}
+			if (value.ExpiresAt != null)
+			{
+				writer.WritePropertyName("expiresAt");
+				writer.WriteString(value.ExpiresAt);
+			}
+			if (value.Text != null)
+			{
+				writer.WritePropertyName("text");
+				writer.WriteString(value.Text);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static SetUpPasswordRequest ReadSetUpPasswordRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -13335,6 +17150,32 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("password");
 				writer.WriteString(value.Password);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SetWebOriginsRequest ReadSetWebOriginsRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SetWebOriginsRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("webOrigins", out member))
+				value.WebOrigins = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "SetWebOriginsRequest.webOrigins", (node, path) => HaivenJsonRead.String(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SetWebOriginsRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.WebOrigins != null)
+			{
+				writer.WritePropertyName("webOrigins");
+				writer.WriteStartArray();
+				foreach (var item0 in value.WebOrigins)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
 			}
 			writer.WriteEndObject();
 		}
@@ -13520,6 +17361,8 @@ namespace Haiven.Sdk.Rest
 				value.EulaVersion = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SignupRequest.eulaVersion");
 			if (node.TryGetProperty("jurisdiction", out member))
 				value.Jurisdiction = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SignupRequest.jurisdiction");
+			if (node.TryGetProperty("jurisdictionConfirmed", out member))
+				value.JurisdictionConfirmed = HaivenJsonRead.NullableBoolean(member, "SignupRequest.jurisdictionConfirmed");
 			if (node.TryGetProperty("marketingOptIn", out member))
 				value.MarketingOptIn = HaivenJsonRead.NullableBoolean(member, "SignupRequest.marketingOptIn");
 			if (node.TryGetProperty("password", out member))
@@ -13565,6 +17408,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("jurisdiction");
 				writer.WriteString(value.Jurisdiction);
+			}
+			if (value.JurisdictionConfirmed != null)
+			{
+				writer.WritePropertyName("jurisdictionConfirmed");
+				writer.WriteBoolean(value.JurisdictionConfirmed.Value);
 			}
 			if (value.MarketingOptIn != null)
 			{
@@ -13684,7 +17532,7 @@ namespace Haiven.Sdk.Rest
 			var value = new Status();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("emoji", out member))
-				value.Emoji = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Status.emoji");
+				value.Emoji = HaivenJsonRead.IsNull(member) ? null : ReadEmoji(member, "Status.emoji");
 			if (node.TryGetProperty("expiresAt", out member))
 				value.ExpiresAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "Status.expiresAt");
 			if (node.TryGetProperty("text", out member))
@@ -13698,7 +17546,7 @@ namespace Haiven.Sdk.Rest
 			if (value.Emoji != null)
 			{
 				writer.WritePropertyName("emoji");
-				writer.WriteString(value.Emoji);
+				RestJson.Write(writer, value.Emoji);
 			}
 			if (value.ExpiresAt != null)
 			{
@@ -13724,6 +17572,8 @@ namespace Haiven.Sdk.Rest
 				value.Art = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreApp.art");
 			if (node.TryGetProperty("featured", out member))
 				value.Featured = HaivenJsonRead.NullableBoolean(member, "StoreApp.featured");
+			if (node.TryGetProperty("following", out member))
+				value.Following = HaivenJsonRead.NullableBoolean(member, "StoreApp.following");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreApp.id");
 			if (node.TryGetProperty("isEarlyAccess", out member))
@@ -13742,6 +17592,8 @@ namespace Haiven.Sdk.Rest
 				value.Publishers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "StoreApp.publishers", (node, path) => HaivenJsonRead.String(node, path));
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreApp.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreApp.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreApp.shortDescription");
 			if (node.TryGetProperty("steamId", out member))
@@ -13754,6 +17606,8 @@ namespace Haiven.Sdk.Rest
 				value.Tags = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<Tag>(member, "StoreApp.tags", (node, path) => ReadTag(node, path));
 			if (node.TryGetProperty("unlisted", out member))
 				value.Unlisted = HaivenJsonRead.NullableBoolean(member, "StoreApp.unlisted");
+			if (node.TryGetProperty("wishlisted", out member))
+				value.Wishlisted = HaivenJsonRead.NullableBoolean(member, "StoreApp.wishlisted");
 			return value;
 		}
 
@@ -13774,6 +17628,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("featured");
 				writer.WriteBoolean(value.Featured.Value);
+			}
+			if (value.Following != null)
+			{
+				writer.WritePropertyName("following");
+				writer.WriteBoolean(value.Following.Value);
 			}
 			if (value.Id != null)
 			{
@@ -13830,6 +17689,11 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
 			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
+			}
 			if (value.ShortDescription != null)
 			{
 				writer.WritePropertyName("shortDescription");
@@ -13870,6 +17734,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("unlisted");
 				writer.WriteBoolean(value.Unlisted.Value);
+			}
+			if (value.Wishlisted != null)
+			{
+				writer.WritePropertyName("wishlisted");
+				writer.WriteBoolean(value.Wishlisted.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -13970,6 +17839,8 @@ namespace Haiven.Sdk.Rest
 				value.PublishedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreCard.publishedAt");
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreCard.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreCard.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StoreCard.shortDescription");
 			if (node.TryGetProperty("tags", out member))
@@ -14014,6 +17885,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
+			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
 			}
 			if (value.ShortDescription != null)
 			{
@@ -14186,6 +18062,181 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("version");
 				writer.WriteString(value.Version);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static StudioAppResponse ReadStudioAppResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new StudioAppResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("autoPublish", out member))
+				value.AutoPublish = HaivenJsonRead.NullableBoolean(member, "StudioAppResponse.autoPublish");
+			if (node.TryGetProperty("createdAt", out member))
+				value.CreatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.createdAt");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.id");
+			if (node.TryGetProperty("isEarlyAccess", out member))
+				value.IsEarlyAccess = HaivenJsonRead.NullableBoolean(member, "StudioAppResponse.isEarlyAccess");
+			if (node.TryGetProperty("longDescription", out member))
+				value.LongDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.longDescription");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.name");
+			if (node.TryGetProperty("publicId", out member))
+				value.PublicId = HaivenJsonRead.NullableInt64(member, "StudioAppResponse.publicId");
+			if (node.TryGetProperty("publishedAt", out member))
+				value.PublishedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.publishedAt");
+			if (node.TryGetProperty("publishers", out member))
+				value.Publishers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "StudioAppResponse.publishers", (node, path) => HaivenJsonRead.String(node, path));
+			if (node.TryGetProperty("releaseDate", out member))
+				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.releaseKind");
+			if (node.TryGetProperty("sdkEnabled", out member))
+				value.SdkEnabled = HaivenJsonRead.NullableBoolean(member, "StudioAppResponse.sdkEnabled");
+			if (node.TryGetProperty("shortDescription", out member))
+				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.shortDescription");
+			if (node.TryGetProperty("status", out member))
+				value.Status = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.status");
+			if (node.TryGetProperty("steamId", out member))
+				value.SteamId = HaivenJsonRead.NullableInt64(member, "StudioAppResponse.steamId");
+			if (node.TryGetProperty("templateId", out member))
+				value.TemplateId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.templateId");
+			if (node.TryGetProperty("updatedAt", out member))
+				value.UpdatedAt = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioAppResponse.updatedAt");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, StudioAppResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.AutoPublish != null)
+			{
+				writer.WritePropertyName("autoPublish");
+				writer.WriteBoolean(value.AutoPublish.Value);
+			}
+			if (value.CreatedAt != null)
+			{
+				writer.WritePropertyName("createdAt");
+				writer.WriteString(value.CreatedAt);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.IsEarlyAccess != null)
+			{
+				writer.WritePropertyName("isEarlyAccess");
+				writer.WriteBoolean(value.IsEarlyAccess.Value);
+			}
+			if (value.LongDescription != null)
+			{
+				writer.WritePropertyName("longDescription");
+				writer.WriteString(value.LongDescription);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.PublicId != null)
+			{
+				writer.WritePropertyName("publicId");
+				writer.WriteNumber(value.PublicId.Value);
+			}
+			if (value.PublishedAt != null)
+			{
+				writer.WritePropertyName("publishedAt");
+				writer.WriteString(value.PublishedAt);
+			}
+			if (value.Publishers != null)
+			{
+				writer.WritePropertyName("publishers");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Publishers)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.ReleaseDate != null)
+			{
+				writer.WritePropertyName("releaseDate");
+				writer.WriteString(value.ReleaseDate);
+			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
+			}
+			if (value.SdkEnabled != null)
+			{
+				writer.WritePropertyName("sdkEnabled");
+				writer.WriteBoolean(value.SdkEnabled.Value);
+			}
+			if (value.ShortDescription != null)
+			{
+				writer.WritePropertyName("shortDescription");
+				writer.WriteString(value.ShortDescription);
+			}
+			if (value.Status != null)
+			{
+				writer.WritePropertyName("status");
+				writer.WriteString(value.Status);
+			}
+			if (value.SteamId != null)
+			{
+				writer.WritePropertyName("steamId");
+				writer.WriteNumber(value.SteamId.Value);
+			}
+			if (value.TemplateId != null)
+			{
+				writer.WritePropertyName("templateId");
+				writer.WriteString(value.TemplateId);
+			}
+			if (value.UpdatedAt != null)
+			{
+				writer.WritePropertyName("updatedAt");
+				writer.WriteString(value.UpdatedAt);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static StudioCommunityRequest ReadStudioCommunityRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new StudioCommunityRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("joinPolicy", out member))
+				value.JoinPolicy = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioCommunityRequest.joinPolicy");
+			if (node.TryGetProperty("name", out member))
+				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "StudioCommunityRequest.name");
+			if (node.TryGetProperty("visibility", out member))
+				value.Visibility = HaivenJsonRead.String(member, "StudioCommunityRequest.visibility");
+			else
+				throw HaivenJsonRead.Missing("StudioCommunityRequest.visibility");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, StudioCommunityRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.JoinPolicy != null)
+			{
+				writer.WritePropertyName("joinPolicy");
+				writer.WriteString(value.JoinPolicy);
+			}
+			if (value.Name != null)
+			{
+				writer.WritePropertyName("name");
+				writer.WriteString(value.Name);
+			}
+			if (value.Visibility != null)
+			{
+				writer.WritePropertyName("visibility");
+				writer.WriteString(value.Visibility);
 			}
 			writer.WriteEndObject();
 		}
@@ -14451,6 +18502,34 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static SubmitRequest ReadSubmitRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SubmitRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SubmitRequest.id");
+			if (node.TryGetProperty("message", out member))
+				value.Message = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SubmitRequest.message");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SubmitRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.Message != null)
+			{
+				writer.WritePropertyName("message");
+				writer.WriteString(value.Message);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static SubscriptionState ReadSubscriptionState(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -14542,6 +18621,166 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static SyncItem ReadSyncItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SyncItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("kind", out member))
+				value.Kind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SyncItem.kind");
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SyncItem.reason");
+			if (node.TryGetProperty("ref", out member))
+				value.Ref = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SyncItem.ref");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SyncItem value)
+		{
+			writer.WriteStartObject();
+			if (value.Kind != null)
+			{
+				writer.WritePropertyName("kind");
+				writer.WriteString(value.Kind);
+			}
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
+			}
+			if (value.Ref != null)
+			{
+				writer.WritePropertyName("ref");
+				writer.WriteString(value.Ref);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SyncReport ReadSyncReport(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SyncReport();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("created", out member))
+				value.Created = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<SyncItem>(member, "SyncReport.created", (node, path) => ReadSyncItem(node, path));
+			if (node.TryGetProperty("dropped", out member))
+				value.Dropped = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<SyncItem>(member, "SyncReport.dropped", (node, path) => ReadSyncItem(node, path));
+			if (node.TryGetProperty("kept", out member))
+				value.Kept = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<SyncItem>(member, "SyncReport.kept", (node, path) => ReadSyncItem(node, path));
+			if (node.TryGetProperty("skipped", out member))
+				value.Skipped = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<SyncItem>(member, "SyncReport.skipped", (node, path) => ReadSyncItem(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SyncReport value)
+		{
+			writer.WriteStartObject();
+			if (value.Created != null)
+			{
+				writer.WritePropertyName("created");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Created)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Dropped != null)
+			{
+				writer.WritePropertyName("dropped");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Dropped)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Kept != null)
+			{
+				writer.WritePropertyName("kept");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Kept)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Skipped != null)
+			{
+				writer.WritePropertyName("skipped");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Skipped)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SyncRequest ReadSyncRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SyncRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("manifestDigest", out member))
+				value.ManifestDigest = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SyncRequest.manifestDigest");
+			if (node.TryGetProperty("sdkRelease", out member))
+				value.SdkRelease = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "SyncRequest.sdkRelease");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SyncRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.ManifestDigest != null)
+			{
+				writer.WritePropertyName("manifestDigest");
+				writer.WriteString(value.ManifestDigest);
+			}
+			if (value.SdkRelease != null)
+			{
+				writer.WritePropertyName("sdkRelease");
+				writer.WriteString(value.SdkRelease);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SyncResponse ReadSyncResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SyncResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("report", out member))
+				value.Report = HaivenJsonRead.IsNull(member) ? null : ReadSyncReport(member, "SyncResponse.report");
+			if (node.TryGetProperty("settings", out member))
+				value.Settings = HaivenJsonRead.IsNull(member) ? null : ReadGeneratedSettings(member, "SyncResponse.settings");
+			if (node.TryGetProperty("template", out member))
+				value.Template = HaivenJsonRead.IsNull(member) ? null : ReadInstalledTemplate(member, "SyncResponse.template");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SyncResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Report != null)
+			{
+				writer.WritePropertyName("report");
+				RestJson.Write(writer, value.Report);
+			}
+			if (value.Settings != null)
+			{
+				writer.WritePropertyName("settings");
+				RestJson.Write(writer, value.Settings);
+			}
+			if (value.Template != null)
+			{
+				writer.WritePropertyName("template");
+				RestJson.Write(writer, value.Template);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static SystemRequirements ReadSystemRequirements(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -14604,9 +18843,13 @@ namespace Haiven.Sdk.Rest
 			var value = new TelemetryAnnotation();
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("context", out member))
-				value.Context = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TelemetryAnnotation.context");
+				value.Context = HaivenJsonRead.String(member, "TelemetryAnnotation.context");
+			else
+				throw HaivenJsonRead.Missing("TelemetryAnnotation.context");
 			if (node.TryGetProperty("provenance", out member))
-				value.Provenance = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TelemetryAnnotation.provenance");
+				value.Provenance = HaivenJsonRead.String(member, "TelemetryAnnotation.provenance");
+			else
+				throw HaivenJsonRead.Missing("TelemetryAnnotation.provenance");
 			return value;
 		}
 
@@ -14664,6 +18907,144 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("type");
 				writer.WriteString(value.Type);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static TemplateAppReviewErrorResponse ReadTemplateAppReviewErrorResponse(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new TemplateAppReviewErrorResponse();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("code", out member))
+				value.Code = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateAppReviewErrorResponse.code");
+			if (node.TryGetProperty("message", out member))
+				value.Message = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateAppReviewErrorResponse.message");
+			if (node.TryGetProperty("reason", out member))
+				value.Reason = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateAppReviewErrorResponse.reason");
+			if (node.TryGetProperty("requestId", out member))
+				value.RequestId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateAppReviewErrorResponse.requestId");
+			if (node.TryGetProperty("status", out member))
+				value.Status = HaivenJsonRead.NullableInt64(member, "TemplateAppReviewErrorResponse.status");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, TemplateAppReviewErrorResponse value)
+		{
+			writer.WriteStartObject();
+			if (value.Code != null)
+			{
+				writer.WritePropertyName("code");
+				writer.WriteString(value.Code);
+			}
+			if (value.Message != null)
+			{
+				writer.WritePropertyName("message");
+				writer.WriteString(value.Message);
+			}
+			if (value.Reason != null)
+			{
+				writer.WritePropertyName("reason");
+				writer.WriteString(value.Reason);
+			}
+			if (value.RequestId != null)
+			{
+				writer.WritePropertyName("requestId");
+				writer.WriteString(value.RequestId);
+			}
+			if (value.Status != null)
+			{
+				writer.WritePropertyName("status");
+				writer.WriteNumber(value.Status.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static TemplateList ReadTemplateList(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new TemplateList();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("sdkRelease", out member))
+				value.SdkRelease = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateList.sdkRelease");
+			if (node.TryGetProperty("templates", out member))
+				value.Templates = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<TemplateSummary>(member, "TemplateList.templates", (node, path) => ReadTemplateSummary(node, path));
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, TemplateList value)
+		{
+			writer.WriteStartObject();
+			if (value.SdkRelease != null)
+			{
+				writer.WritePropertyName("sdkRelease");
+				writer.WriteString(value.SdkRelease);
+			}
+			if (value.Templates != null)
+			{
+				writer.WritePropertyName("templates");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Templates)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static TemplateSummary ReadTemplateSummary(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new TemplateSummary();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("appDefaultName", out member))
+				value.AppDefaultName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateSummary.appDefaultName");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateSummary.displayName");
+			if (node.TryGetProperty("engine", out member))
+				value.Engine = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateSummary.engine");
+			if (node.TryGetProperty("id", out member))
+				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateSummary.id");
+			if (node.TryGetProperty("installedAppId", out member))
+				value.InstalledAppId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateSummary.installedAppId");
+			if (node.TryGetProperty("manifestDigest", out member))
+				value.ManifestDigest = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "TemplateSummary.manifestDigest");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, TemplateSummary value)
+		{
+			writer.WriteStartObject();
+			if (value.AppDefaultName != null)
+			{
+				writer.WritePropertyName("appDefaultName");
+				writer.WriteString(value.AppDefaultName);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.Engine != null)
+			{
+				writer.WritePropertyName("engine");
+				writer.WriteString(value.Engine);
+			}
+			if (value.Id != null)
+			{
+				writer.WritePropertyName("id");
+				writer.WriteString(value.Id);
+			}
+			if (value.InstalledAppId != null)
+			{
+				writer.WritePropertyName("installedAppId");
+				writer.WriteString(value.InstalledAppId);
+			}
+			if (value.ManifestDigest != null)
+			{
+				writer.WritePropertyName("manifestDigest");
+				writer.WriteString(value.ManifestDigest);
 			}
 			writer.WriteEndObject();
 		}
@@ -14734,6 +19115,8 @@ namespace Haiven.Sdk.Rest
 				value.Publishers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "UpdateAppRequest.publishers", (node, path) => HaivenJsonRead.String(node, path));
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateAppRequest.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateAppRequest.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateAppRequest.shortDescription");
 			if (node.TryGetProperty("steamId", out member))
@@ -14779,6 +19162,11 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
 			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
+			}
 			if (value.ShortDescription != null)
 			{
 				writer.WritePropertyName("shortDescription");
@@ -14811,6 +19199,8 @@ namespace Haiven.Sdk.Rest
 				value.Publishers = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "UpdateAppRow.publishers", (node, path) => HaivenJsonRead.String(node, path));
 			if (node.TryGetProperty("releaseDate", out member))
 				value.ReleaseDate = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateAppRow.releaseDate");
+			if (node.TryGetProperty("releaseKind", out member))
+				value.ReleaseKind = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateAppRow.releaseKind");
 			if (node.TryGetProperty("shortDescription", out member))
 				value.ShortDescription = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateAppRow.shortDescription");
 			if (node.TryGetProperty("status", out member))
@@ -14862,6 +19252,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("releaseDate");
 				writer.WriteString(value.ReleaseDate);
+			}
+			if (value.ReleaseKind != null)
+			{
+				writer.WritePropertyName("releaseKind");
+				writer.WriteString(value.ReleaseKind);
 			}
 			if (value.ShortDescription != null)
 			{
@@ -14977,18 +19372,39 @@ namespace Haiven.Sdk.Rest
 			HaivenJsonRead.ExpectObject(node, path);
 			var value = new UpdateCommunityRequest();
 			IHaivenJsonNode member;
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateCommunityRequest.appId");
+			if (node.TryGetProperty("joinPolicy", out member))
+				value.JoinPolicy = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateCommunityRequest.joinPolicy");
 			if (node.TryGetProperty("name", out member))
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateCommunityRequest.name");
+			if (node.TryGetProperty("visibility", out member))
+				value.Visibility = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateCommunityRequest.visibility");
 			return value;
 		}
 
 		internal static void Write(IHaivenJsonWriter writer, UpdateCommunityRequest value)
 		{
 			writer.WriteStartObject();
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteString(value.AppId);
+			}
+			if (value.JoinPolicy != null)
+			{
+				writer.WritePropertyName("joinPolicy");
+				writer.WriteString(value.JoinPolicy);
+			}
 			if (value.Name != null)
 			{
 				writer.WritePropertyName("name");
 				writer.WriteString(value.Name);
+			}
+			if (value.Visibility != null)
+			{
+				writer.WritePropertyName("visibility");
+				writer.WriteString(value.Visibility);
 			}
 			writer.WriteEndObject();
 		}
@@ -15077,6 +19493,48 @@ namespace Haiven.Sdk.Rest
 			writer.WriteEndObject();
 		}
 
+		internal static UpdateItemRequest ReadUpdateItemRequest(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new UpdateItemRequest();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("assetRef", out member))
+				value.AssetRef = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateItemRequest.assetRef");
+			if (node.TryGetProperty("consumeAccess", out member))
+				value.ConsumeAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateItemRequest.consumeAccess");
+			if (node.TryGetProperty("displayName", out member))
+				value.DisplayName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateItemRequest.displayName");
+			if (node.TryGetProperty("grantAccess", out member))
+				value.GrantAccess = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateItemRequest.grantAccess");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, UpdateItemRequest value)
+		{
+			writer.WriteStartObject();
+			if (value.AssetRef != null)
+			{
+				writer.WritePropertyName("assetRef");
+				writer.WriteString(value.AssetRef);
+			}
+			if (value.ConsumeAccess != null)
+			{
+				writer.WritePropertyName("consumeAccess");
+				writer.WriteString(value.ConsumeAccess);
+			}
+			if (value.DisplayName != null)
+			{
+				writer.WritePropertyName("displayName");
+				writer.WriteString(value.DisplayName);
+			}
+			if (value.GrantAccess != null)
+			{
+				writer.WritePropertyName("grantAccess");
+				writer.WriteString(value.GrantAccess);
+			}
+			writer.WriteEndObject();
+		}
+
 		internal static UpdateRequest ReadUpdateRequest(IHaivenJsonNode node, string path)
 		{
 			HaivenJsonRead.ExpectObject(node, path);
@@ -15153,6 +19611,8 @@ namespace Haiven.Sdk.Rest
 			IHaivenJsonNode member;
 			if (node.TryGetProperty("color", out member))
 				value.Color = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateRoleRequest.color");
+			if (node.TryGetProperty("icon", out member))
+				value.Icon = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateRoleRequest.icon");
 			if (node.TryGetProperty("name", out member))
 				value.Name = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UpdateRoleRequest.name");
 			if (node.TryGetProperty("permissions", out member))
@@ -15167,6 +19627,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("color");
 				writer.WriteString(value.Color);
+			}
+			if (value.Icon != null)
+			{
+				writer.WritePropertyName("icon");
+				writer.WriteString(value.Icon);
 			}
 			if (value.Name != null)
 			{
@@ -15427,6 +19892,34 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("displayName");
 				writer.WriteString(value.DisplayName);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static UploadedPart ReadUploadedPart(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new UploadedPart();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("etag", out member))
+				value.Etag = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "UploadedPart.etag");
+			if (node.TryGetProperty("partNumber", out member))
+				value.PartNumber = HaivenJsonRead.NullableInt64(member, "UploadedPart.partNumber");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, UploadedPart value)
+		{
+			writer.WriteStartObject();
+			if (value.Etag != null)
+			{
+				writer.WritePropertyName("etag");
+				writer.WriteString(value.Etag);
+			}
+			if (value.PartNumber != null)
+			{
+				writer.WritePropertyName("partNumber");
+				writer.WriteNumber(value.PartNumber.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -16059,6 +20552,8 @@ namespace Haiven.Sdk.Rest
 				value.FullPath = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItem.fullPath");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItem.id");
+			if (node.TryGetProperty("streamUrl", out member))
+				value.StreamUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItem.streamUrl");
 			if (node.TryGetProperty("thumbnailID", out member))
 				value.ThumbnailID = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItem.thumbnailID");
 			if (node.TryGetProperty("thumbnailPath", out member))
@@ -16085,6 +20580,11 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("id");
 				writer.WriteString(value.Id);
+			}
+			if (value.StreamUrl != null)
+			{
+				writer.WritePropertyName("streamUrl");
+				writer.WriteString(value.StreamUrl);
 			}
 			if (value.ThumbnailID != null)
 			{
@@ -16119,6 +20619,10 @@ namespace Haiven.Sdk.Rest
 				value.FileName = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItemResponse.fileName");
 			if (node.TryGetProperty("id", out member))
 				value.Id = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItemResponse.id");
+			if (node.TryGetProperty("partSize", out member))
+				value.PartSize = HaivenJsonRead.NullableInt64(member, "VideoItemResponse.partSize");
+			if (node.TryGetProperty("partUrls", out member))
+				value.PartUrls = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<string>(member, "VideoItemResponse.partUrls", (node, path) => HaivenJsonRead.String(node, path));
 			if (node.TryGetProperty("presignedUrl", out member))
 				value.PresignedUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItemResponse.presignedUrl");
 			if (node.TryGetProperty("thumbnailContentDisposition", out member))
@@ -16129,6 +20633,8 @@ namespace Haiven.Sdk.Rest
 				value.ThumbnailID = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItemResponse.thumbnailID");
 			if (node.TryGetProperty("thumbnailPresignedUrl", out member))
 				value.ThumbnailPresignedUrl = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItemResponse.thumbnailPresignedUrl");
+			if (node.TryGetProperty("uploadId", out member))
+				value.UploadId = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.String(member, "VideoItemResponse.uploadId");
 			return value;
 		}
 
@@ -16160,6 +20666,21 @@ namespace Haiven.Sdk.Rest
 				writer.WritePropertyName("id");
 				writer.WriteString(value.Id);
 			}
+			if (value.PartSize != null)
+			{
+				writer.WritePropertyName("partSize");
+				writer.WriteNumber(value.PartSize.Value);
+			}
+			if (value.PartUrls != null)
+			{
+				writer.WritePropertyName("partUrls");
+				writer.WriteStartArray();
+				foreach (var item0 in value.PartUrls)
+				{
+					writer.WriteString(item0);
+				}
+				writer.WriteEndArray();
+			}
 			if (value.PresignedUrl != null)
 			{
 				writer.WritePropertyName("presignedUrl");
@@ -16184,6 +20705,105 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("thumbnailPresignedUrl");
 				writer.WriteString(value.ThumbnailPresignedUrl);
+			}
+			if (value.UploadId != null)
+			{
+				writer.WritePropertyName("uploadId");
+				writer.WriteString(value.UploadId);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ViewCounts ReadViewCounts(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ViewCounts();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("signedIn", out member))
+				value.SignedIn = HaivenJsonRead.NullableInt64(member, "ViewCounts.signedIn");
+			if (node.TryGetProperty("views", out member))
+				value.Views = HaivenJsonRead.NullableInt64(member, "ViewCounts.views");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ViewCounts value)
+		{
+			writer.WriteStartObject();
+			if (value.SignedIn != null)
+			{
+				writer.WritePropertyName("signedIn");
+				writer.WriteNumber(value.SignedIn.Value);
+			}
+			if (value.Views != null)
+			{
+				writer.WritePropertyName("views");
+				writer.WriteNumber(value.Views.Value);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static ViewInsights ReadViewInsights(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new ViewInsights();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("byCountry", out member))
+				value.ByCountry = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CountryViews>(member, "ViewInsights.byCountry", (node, path) => ReadCountryViews(node, path));
+			if (node.TryGetProperty("daily", out member))
+				value.Daily = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<DailyViews>(member, "ViewInsights.daily", (node, path) => ReadDailyViews(node, path));
+			if (node.TryGetProperty("otherCountries", out member))
+				value.OtherCountries = HaivenJsonRead.IsNull(member) ? null : ReadViewCounts(member, "ViewInsights.otherCountries");
+			if (node.TryGetProperty("signedIn", out member))
+				value.SignedIn = HaivenJsonRead.NullableInt64(member, "ViewInsights.signedIn");
+			if (node.TryGetProperty("total", out member))
+				value.Total = HaivenJsonRead.NullableInt64(member, "ViewInsights.total");
+			if (node.TryGetProperty("uniqueViewers", out member))
+				value.UniqueViewers = HaivenJsonRead.NullableInt64(member, "ViewInsights.uniqueViewers");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, ViewInsights value)
+		{
+			writer.WriteStartObject();
+			if (value.ByCountry != null)
+			{
+				writer.WritePropertyName("byCountry");
+				writer.WriteStartArray();
+				foreach (var item0 in value.ByCountry)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Daily != null)
+			{
+				writer.WritePropertyName("daily");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Daily)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.OtherCountries != null)
+			{
+				writer.WritePropertyName("otherCountries");
+				RestJson.Write(writer, value.OtherCountries);
+			}
+			if (value.SignedIn != null)
+			{
+				writer.WritePropertyName("signedIn");
+				writer.WriteNumber(value.SignedIn.Value);
+			}
+			if (value.Total != null)
+			{
+				writer.WritePropertyName("total");
+				writer.WriteNumber(value.Total.Value);
+			}
+			if (value.UniqueViewers != null)
+			{
+				writer.WritePropertyName("uniqueViewers");
+				writer.WriteNumber(value.UniqueViewers.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -16233,6 +20853,65 @@ namespace Haiven.Sdk.Rest
 			{
 				writer.WritePropertyName("url");
 				writer.WriteString(value.Url);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static WishlistInsights ReadWishlistInsights(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new WishlistInsights();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("byCountry", out member))
+				value.ByCountry = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<CountryMarks>(member, "WishlistInsights.byCountry", (node, path) => ReadCountryMarks(node, path));
+			if (node.TryGetProperty("daily", out member))
+				value.Daily = HaivenJsonRead.IsNull(member) ? null : HaivenJsonRead.List<DailyCount>(member, "WishlistInsights.daily", (node, path) => ReadDailyCount(node, path));
+			if (node.TryGetProperty("otherCountries", out member))
+				value.OtherCountries = HaivenJsonRead.IsNull(member) ? null : ReadMarkCounts(member, "WishlistInsights.otherCountries");
+			if (node.TryGetProperty("purchased", out member))
+				value.Purchased = HaivenJsonRead.NullableInt64(member, "WishlistInsights.purchased");
+			if (node.TryGetProperty("total", out member))
+				value.Total = HaivenJsonRead.NullableInt64(member, "WishlistInsights.total");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, WishlistInsights value)
+		{
+			writer.WriteStartObject();
+			if (value.ByCountry != null)
+			{
+				writer.WritePropertyName("byCountry");
+				writer.WriteStartArray();
+				foreach (var item0 in value.ByCountry)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.Daily != null)
+			{
+				writer.WritePropertyName("daily");
+				writer.WriteStartArray();
+				foreach (var item0 in value.Daily)
+				{
+					RestJson.Write(writer, item0);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.OtherCountries != null)
+			{
+				writer.WritePropertyName("otherCountries");
+				RestJson.Write(writer, value.OtherCountries);
+			}
+			if (value.Purchased != null)
+			{
+				writer.WritePropertyName("purchased");
+				writer.WriteNumber(value.Purchased.Value);
+			}
+			if (value.Total != null)
+			{
+				writer.WritePropertyName("total");
+				writer.WriteNumber(value.Total.Value);
 			}
 			writer.WriteEndObject();
 		}
@@ -16294,278 +20973,350 @@ namespace Haiven.Sdk.Rest
 			{
 				case AcceptRequest v0: Write(writer, v0); return true;
 				case AccessAgeVerificationRequest v1: Write(writer, v1); return true;
-				case AccountEntitlementsResponse v2: Write(writer, v2); return true;
-				case AccountSettings v3: Write(writer, v3); return true;
-				case ActorResponse v4: Write(writer, v4); return true;
-				case AgeAppealRequest v5: Write(writer, v5); return true;
-				case AgeCheckRequest v6: Write(writer, v6); return true;
-				case AgeCheckResponse v7: Write(writer, v7); return true;
-				case AgeGateChallengeInfo v8: Write(writer, v8); return true;
-				case AgeGateRequirementsResponse v9: Write(writer, v9); return true;
-				case AgeGateStatus v10: Write(writer, v10); return true;
-				case AgeKeyVerificationRequest v11: Write(writer, v11); return true;
-				case AnalyticsContext v12: Write(writer, v12); return true;
-				case AnalyticsEvent v13: Write(writer, v13); return true;
-				case AnalyticsRejection v14: Write(writer, v14); return true;
-				case AnalyticsSDK v15: Write(writer, v15); return true;
-				case Announcement v16: Write(writer, v16); return true;
-				case AnnouncementPage v17: Write(writer, v17); return true;
-				case App v18: Write(writer, v18); return true;
-				case AppImport v19: Write(writer, v19); return true;
-				case AppMedia v20: Write(writer, v20); return true;
-				case AppPage v21: Write(writer, v21); return true;
-				case AppReportRequest v22: Write(writer, v22); return true;
-				case AppReviewKeyStatus v23: Write(writer, v23); return true;
-				case AppReviewStatus v24: Write(writer, v24); return true;
-				case AppearanceSettings v25: Write(writer, v25); return true;
-				case Availability v26: Write(writer, v26); return true;
-				case AvatarFrame v27: Write(writer, v27); return true;
-				case AvatarFramesResponse v28: Write(writer, v28); return true;
-				case Build v29: Write(writer, v29); return true;
-				case BuildPlatformResponse v30: Write(writer, v30); return true;
-				case CatalogOffer v31: Write(writer, v31); return true;
-				case CatalogPage v32: Write(writer, v32); return true;
-				case ChallengeInfo v33: Write(writer, v33); return true;
-				case ChangePasswordRequest v34: Write(writer, v34); return true;
-				case Channel v35: Write(writer, v35); return true;
-				case ClaimRewardRequest v36: Write(writer, v36); return true;
-				case CommunitiesListResponse v37: Write(writer, v37); return true;
-				case CommunityGroupMembersPage v38: Write(writer, v38); return true;
-				case CommunityGroupSummary v39: Write(writer, v39); return true;
-				case CommunityMembersPage v40: Write(writer, v40); return true;
-				case CommunityResponse v41: Write(writer, v41); return true;
-				case CommunityRoleSummary v42: Write(writer, v42); return true;
-				case CommunityStatsResponse v43: Write(writer, v43); return true;
-				case CompleteAppMediaRequest v44: Write(writer, v44); return true;
-				case CompleteCommunityImageRequest v45: Write(writer, v45); return true;
-				case CompleteStudioImageRequest v46: Write(writer, v46); return true;
-				case CompleteUserImageRequest v47: Write(writer, v47); return true;
-				case ConfirmForgotPasswordRequest v48: Write(writer, v48); return true;
-				case ConfirmValidationCodeRequest v49: Write(writer, v49); return true;
-				case ConnectIDVerificationRequest v50: Write(writer, v50); return true;
-				case CreateAppMedia v51: Write(writer, v51); return true;
-				case CreateAppMediaRequest v52: Write(writer, v52); return true;
-				case CreateAppMediaResponse v53: Write(writer, v53); return true;
-				case CreateAppRequest v54: Write(writer, v54); return true;
-				case CreateBuildPlatformRequest v55: Write(writer, v55); return true;
-				case CreateBuildPlatformResponse v56: Write(writer, v56); return true;
-				case CreateBuildRequest v57: Write(writer, v57); return true;
-				case CreateChannelRequest v58: Write(writer, v58); return true;
-				case CreateChannelRow v59: Write(writer, v59); return true;
-				case CreateCommunityImageRequest v60: Write(writer, v60); return true;
-				case CreateCommunityInviteRequest v61: Write(writer, v61); return true;
-				case CreateCommunityRequest v62: Write(writer, v62); return true;
-				case CreateExternalLinkRow v63: Write(writer, v63); return true;
-				case CreateExternalLinks v64: Write(writer, v64); return true;
-				case CreateGroupRequest v65: Write(writer, v65); return true;
-				case CreateHandoffRequest v66: Write(writer, v66); return true;
-				case CreateHandoffResponse v67: Write(writer, v67); return true;
-				case CreateImageItemResponse v68: Write(writer, v68); return true;
-				case CreateRequest v69: Write(writer, v69); return true;
-				case CreateResponse v70: Write(writer, v70); return true;
-				case CreateRewardRequest v71: Write(writer, v71); return true;
-				case CreateRoleRequest v72: Write(writer, v72); return true;
-				case CreateScreenshotMedia v73: Write(writer, v73); return true;
-				case CreateStoreArtMedia v74: Write(writer, v74); return true;
-				case CreateStudioImageRequest v75: Write(writer, v75); return true;
-				case CreateStudioInviteRequest v76: Write(writer, v76); return true;
-				case CreateStudioRequest v77: Write(writer, v77); return true;
-				case CreateStudioRow v78: Write(writer, v78); return true;
-				case CreateSystemRequirementsRequest v79: Write(writer, v79); return true;
-				case CreateUserImageRequest v80: Write(writer, v80); return true;
-				case CreateVideoMedia v81: Write(writer, v81); return true;
-				case CreditCardVerificationRequest v82: Write(writer, v82); return true;
-				case CurrentUserSessionResponse v83: Write(writer, v83); return true;
-				case CustomAgeVerificationRequest v84: Write(writer, v84); return true;
-				case DM v85: Write(writer, v85); return true;
-				case DMMember v86: Write(writer, v86); return true;
-				case Definition v87: Write(writer, v87); return true;
-				case DeveloperStudioResponse v88: Write(writer, v88); return true;
-				case DocumentResponse v89: Write(writer, v89); return true;
-				case DocumentState v90: Write(writer, v90); return true;
-				case EditMessageRequest v91: Write(writer, v91); return true;
-				case EmailNotifications v92: Write(writer, v92); return true;
-				case EntitlementResponse v93: Write(writer, v93); return true;
-				case EntityInfo v94: Write(writer, v94); return true;
-				case ErrorResponse v95: Write(writer, v95); return true;
-				case EventResponse v96: Write(writer, v96); return true;
-				case EventsResponse v97: Write(writer, v97); return true;
-				case ExchangeHandoffResponse v98: Write(writer, v98); return true;
-				case ExternalLink v99: Write(writer, v99); return true;
-				case FacialAgeEstimationOptions v100: Write(writer, v100); return true;
-				case FacialAgeEstimationRequest v101: Write(writer, v101); return true;
-				case FeaturedApp v102: Write(writer, v102); return true;
-				case FederatedResultRequest v103: Write(writer, v103); return true;
-				case FederatedResultResponse v104: Write(writer, v104); return true;
-				case FeedbackScreenshot v105: Write(writer, v105); return true;
-				case FetchMessagesResponse v106: Write(writer, v106); return true;
-				case ForgotPasswordRequest v107: Write(writer, v107); return true;
-				case FriendOptions v108: Write(writer, v108); return true;
-				case FriendRequest v109: Write(writer, v109); return true;
-				case GameAccessResponse v110: Write(writer, v110); return true;
-				case GameChatBootstrap v111: Write(writer, v111); return true;
-				case GameChatChannel v112: Write(writer, v112); return true;
-				case GameCredentialResponse v113: Write(writer, v113); return true;
-				case GameCredentialsResponse v114: Write(writer, v114); return true;
-				case GenerateOTPResponse v115: Write(writer, v115); return true;
-				case GetBuildPlatformsByIDResponse v116: Write(writer, v116); return true;
-				case GroupResponse v117: Write(writer, v117); return true;
-				case HandoffCredential v118: Write(writer, v118); return true;
-				case HandoffEntry v119: Write(writer, v119); return true;
-				case HealthReportResponse v120: Write(writer, v120); return true;
-				case IDVerificationRequest v121: Write(writer, v121); return true;
-				case IngestAnalyticsRequest v122: Write(writer, v122); return true;
-				case IngestAnalyticsResponse v123: Write(writer, v123); return true;
-				case IntegrationHealthResponse v124: Write(writer, v124); return true;
-				case IntegrationResponse v125: Write(writer, v125); return true;
-				case IntegrationSetupResponse v126: Write(writer, v126); return true;
-				case IntegrationsResponse v127: Write(writer, v127); return true;
-				case Interests v128: Write(writer, v128); return true;
-				case InviteRequest v129: Write(writer, v129); return true;
-				case InviteResponse v130: Write(writer, v130); return true;
-				case IssueServerKeyRequest v131: Write(writer, v131); return true;
-				case IssuedServerKeyResponse v132: Write(writer, v132); return true;
-				case JoinRequest v133: Write(writer, v133); return true;
-				case JoinResponse v134: Write(writer, v134); return true;
-				case JurisdictionAppealRequest v135: Write(writer, v135); return true;
-				case ListAppsByStudioRow v136: Write(writer, v136); return true;
-				case ListCommunityChannelsRow v137: Write(writer, v137); return true;
-				case ListCommunityMembersResponse v138: Write(writer, v138); return true;
-				case ListExternalLinks v139: Write(writer, v139); return true;
-				case ListSessionsResponse v140: Write(writer, v140); return true;
-				case ListStudioMemberResponse v141: Write(writer, v141); return true;
-				case ListedSession v142: Write(writer, v142); return true;
-				case LoginRequest v143: Write(writer, v143); return true;
-				case LoginResponse v144: Write(writer, v144); return true;
-				case LoginSetupResponse v145: Write(writer, v145); return true;
-				case MediaOrderUpdate v146: Write(writer, v146); return true;
-				case MessageEvent v147: Write(writer, v147); return true;
-				case MessageReportRequest v148: Write(writer, v148); return true;
-				case MessageResponse v149: Write(writer, v149); return true;
-				case MessageSubmission v150: Write(writer, v150); return true;
-				case Motd v151: Write(writer, v151); return true;
-				case Movie v152: Write(writer, v152); return true;
-				case Notification v153: Write(writer, v153); return true;
-				case NotificationsSettings v154: Write(writer, v154); return true;
-				case OnLoadResponse v155: Write(writer, v155); return true;
-				case ParentLinkCancelResponse v156: Write(writer, v156); return true;
-				case ParentLinkInviteRequest v157: Write(writer, v157); return true;
-				case ParentLinkInviteResponse v158: Write(writer, v158); return true;
-				case ParentLinkStatus v159: Write(writer, v159); return true;
-				case PlatformRequirement v160: Write(writer, v160); return true;
-				case PlayerStatus v161: Write(writer, v161); return true;
-				case PreferenceSettings v162: Write(writer, v162); return true;
-				case PresenceMessage v163: Write(writer, v163); return true;
-				case PresignedUpload v164: Write(writer, v164); return true;
-				case PrivacySettings v165: Write(writer, v165); return true;
-				case Profile v166: Write(writer, v166); return true;
-				case ProfileStudio v167: Write(writer, v167); return true;
-				case PublicCommunitiesListResponse v168: Write(writer, v168); return true;
-				case PublicStudioApp v169: Write(writer, v169); return true;
-				case PublicStudioAppTag v170: Write(writer, v170); return true;
-				case PublicUserProfileResponse v171: Write(writer, v171); return true;
-				case Purchase v172: Write(writer, v172); return true;
-				case PushNotifications v173: Write(writer, v173); return true;
-				case ReferralResponse v174: Write(writer, v174); return true;
-				case RefreshRequest v175: Write(writer, v175); return true;
-				case RegisterAppIntegrationRequest v176: Write(writer, v176); return true;
-				case RemovedFriend v177: Write(writer, v177); return true;
-				case ReportRequest v178: Write(writer, v178); return true;
-				case ReportTelemetryErrorRequest v179: Write(writer, v179); return true;
-				case ReportTelemetryErrorResponse v180: Write(writer, v180); return true;
-				case Requirements v181: Write(writer, v181); return true;
-				case ResendConfirmationCodeRequest v182: Write(writer, v182); return true;
-				case ResendConfirmationCodeResponse v183: Write(writer, v183); return true;
-				case ReservePurchaseRequest v184: Write(writer, v184); return true;
-				case RespondToChallengeRequest v185: Write(writer, v185); return true;
-				case RewardClaimResponse v186: Write(writer, v186); return true;
-				case RewardEligibilityResponse v187: Write(writer, v187); return true;
-				case RewardResponse v188: Write(writer, v188); return true;
-				case RewardsResponse v189: Write(writer, v189); return true;
-				case Role v190: Write(writer, v190); return true;
-				case Roster v191: Write(writer, v191); return true;
-				case RosterMember v192: Write(writer, v192); return true;
-				case SDKHealthResponse v193: Write(writer, v193); return true;
-				case Scanning v194: Write(writer, v194); return true;
-				case ScreenShot v195: Write(writer, v195); return true;
-				case ScreenshotItem v196: Write(writer, v196); return true;
-				case ScreenshotItemResponse v197: Write(writer, v197); return true;
-				case SearchMatchResponse v198: Write(writer, v198); return true;
-				case SendChallengeEmailRequest v199: Write(writer, v199); return true;
-				case SendMessageRequest v200: Write(writer, v200); return true;
-				case ServerClaimRewardRequest v201: Write(writer, v201); return true;
-				case ServerKeyResponse v202: Write(writer, v202); return true;
-				case ServerKeyUseResponse v203: Write(writer, v203); return true;
-				case ServerKeysResponse v204: Write(writer, v204); return true;
-				case SessionInfo v205: Write(writer, v205); return true;
-				case SessionList v206: Write(writer, v206); return true;
-				case SessionResponse v207: Write(writer, v207); return true;
-				case SetAppOfficialCommunityRequest v208: Write(writer, v208); return true;
-				case SetAppReviewKeyRequest v209: Write(writer, v209); return true;
-				case SetRedirectURIsRequest v210: Write(writer, v210); return true;
-				case SetUpPasswordRequest v211: Write(writer, v211); return true;
-				case Shelf v212: Write(writer, v212); return true;
-				case SignInIdentity v213: Write(writer, v213); return true;
-				case SignInMethodsResponse v214: Write(writer, v214); return true;
-				case SignupChallengeInfo v215: Write(writer, v215); return true;
-				case SignupRequest v216: Write(writer, v216); return true;
-				case SignupResponse v217: Write(writer, v217); return true;
-				case Standing v218: Write(writer, v218); return true;
-				case StartFederatedLinkResponse v219: Write(writer, v219); return true;
-				case Status v220: Write(writer, v220); return true;
-				case StoreApp v221: Write(writer, v221); return true;
-				case StoreArtItem v222: Write(writer, v222); return true;
-				case StoreArtItemResponse v223: Write(writer, v223); return true;
-				case StoreCard v224: Write(writer, v224); return true;
-				case StoreFront v225: Write(writer, v225); return true;
-				case StoreStudio v226: Write(writer, v226); return true;
-				case StudioAppHeader v227: Write(writer, v227); return true;
-				case StudioMemberResponse v228: Write(writer, v228); return true;
-				case StudioProfileResponse v229: Write(writer, v229); return true;
-				case StudioResponse v230: Write(writer, v230); return true;
-				case StudioRoleSummary v231: Write(writer, v231); return true;
-				case SubscriptionState v232: Write(writer, v232); return true;
-				case Summary v233: Write(writer, v233); return true;
-				case SystemRequirements v234: Write(writer, v234); return true;
-				case Tag v235: Write(writer, v235); return true;
-				case TelemetryAnnotation v236: Write(writer, v236); return true;
-				case TelemetryError v237: Write(writer, v237); return true;
-				case TrustedAdultVerificationRequest v238: Write(writer, v238); return true;
-				case UnreadCount v239: Write(writer, v239); return true;
-				case UpdateAppRequest v240: Write(writer, v240); return true;
-				case UpdateAppRow v241: Write(writer, v241); return true;
-				case UpdateChannelRequest v242: Write(writer, v242); return true;
-				case UpdateChannelRow v243: Write(writer, v243); return true;
-				case UpdateCommunityRequest v244: Write(writer, v244); return true;
-				case UpdateExternalLinkRow v245: Write(writer, v245); return true;
-				case UpdateExternalLinks v246: Write(writer, v246); return true;
-				case UpdateRequest v247: Write(writer, v247); return true;
-				case UpdateRewardRequest v248: Write(writer, v248); return true;
-				case UpdateRoleRequest v249: Write(writer, v249); return true;
-				case UpdateStudioRequest v250: Write(writer, v250); return true;
-				case UpdateStudioRow v251: Write(writer, v251); return true;
-				case UpdateSystemRequirementsRequest v252: Write(writer, v252); return true;
-				case UpdateUserProfileRequest v253: Write(writer, v253); return true;
-				case UpdateUserProfileResponse v254: Write(writer, v254); return true;
-				case UpdateUserRequest v255: Write(writer, v255); return true;
-				case UserBlock v256: Write(writer, v256); return true;
-				case UserFeedbackRequest v257: Write(writer, v257); return true;
-				case UserFriendSetting v258: Write(writer, v258); return true;
-				case UserInfo v259: Write(writer, v259); return true;
-				case UserProfileResponse v260: Write(writer, v260); return true;
-				case UserRelationship v261: Write(writer, v261); return true;
-				case UserSettingsData v262: Write(writer, v262); return true;
-				case ValidateEmailRequest v263: Write(writer, v263); return true;
-				case ValidateEmailResponse v264: Write(writer, v264); return true;
-				case VerificationCriteria v265: Write(writer, v265); return true;
-				case VerificationHandleResponse v266: Write(writer, v266); return true;
-				case VerificationOptions v267: Write(writer, v267); return true;
-				case VerificationSubject v268: Write(writer, v268); return true;
-				case VideoItem v269: Write(writer, v269); return true;
-				case VideoItemResponse v270: Write(writer, v270); return true;
-				case WebhookResponse v271: Write(writer, v271); return true;
-				case WidgetURLResponse v272: Write(writer, v272); return true;
-				case PostAuthHandoffExchangeBody v273: Write(writer, v273); return true;
+				case AccessCounts v2: Write(writer, v2); return true;
+				case AccessInsights v3: Write(writer, v3); return true;
+				case AccountEntitlementsResponse v4: Write(writer, v4); return true;
+				case AccountSettings v5: Write(writer, v5); return true;
+				case ActorResponse v6: Write(writer, v6); return true;
+				case AgeAppealRequest v7: Write(writer, v7); return true;
+				case AgeCheckRequest v8: Write(writer, v8); return true;
+				case AgeCheckResponse v9: Write(writer, v9); return true;
+				case AgeGateChallengeInfo v10: Write(writer, v10); return true;
+				case AgeGateRequirementsResponse v11: Write(writer, v11); return true;
+				case AgeGateStatus v12: Write(writer, v12); return true;
+				case AgeKeyVerificationRequest v13: Write(writer, v13); return true;
+				case AnalyticsContext v14: Write(writer, v14); return true;
+				case AnalyticsEvent v15: Write(writer, v15); return true;
+				case AnalyticsRejection v16: Write(writer, v16); return true;
+				case AnalyticsSDK v17: Write(writer, v17); return true;
+				case Announcement v18: Write(writer, v18); return true;
+				case AnnouncementPage v19: Write(writer, v19); return true;
+				case App v20: Write(writer, v20); return true;
+				case AppCommunitiesResponse v21: Write(writer, v21); return true;
+				case AppCommunityCard v22: Write(writer, v22); return true;
+				case AppImport v23: Write(writer, v23); return true;
+				case AppInsights v24: Write(writer, v24); return true;
+				case AppMedia v25: Write(writer, v25); return true;
+				case AppPage v26: Write(writer, v26); return true;
+				case AppReportRequest v27: Write(writer, v27); return true;
+				case AppReviewKeyStatus v28: Write(writer, v28); return true;
+				case AppReviewStatus v29: Write(writer, v29); return true;
+				case AppearanceSettings v30: Write(writer, v30); return true;
+				case AudienceSetting v31: Write(writer, v31); return true;
+				case Availability v32: Write(writer, v32); return true;
+				case AvatarFrame v33: Write(writer, v33); return true;
+				case AvatarFramesResponse v34: Write(writer, v34); return true;
+				case BlockedUser v35: Write(writer, v35); return true;
+				case Build v36: Write(writer, v36); return true;
+				case BuildPlatformResponse v37: Write(writer, v37); return true;
+				case CatalogOffer v38: Write(writer, v38); return true;
+				case CatalogPage v39: Write(writer, v39); return true;
+				case ChallengeInfo v40: Write(writer, v40); return true;
+				case ChangePasswordRequest v41: Write(writer, v41); return true;
+				case Channel v42: Write(writer, v42); return true;
+				case ChannelAudience v43: Write(writer, v43); return true;
+				case ChannelResponse v44: Write(writer, v44); return true;
+				case ClaimRewardRequest v45: Write(writer, v45); return true;
+				case CommunitiesListResponse v46: Write(writer, v46); return true;
+				case CommunityGroupMembersPage v47: Write(writer, v47); return true;
+				case CommunityGroupSummary v48: Write(writer, v48); return true;
+				case CommunityJoinRequest v49: Write(writer, v49); return true;
+				case CommunityJoinRequestsPage v50: Write(writer, v50); return true;
+				case CommunityMembersPage v51: Write(writer, v51); return true;
+				case CommunityReportRequest v52: Write(writer, v52); return true;
+				case CommunityResponse v53: Write(writer, v53); return true;
+				case CommunityRoleSummary v54: Write(writer, v54); return true;
+				case CommunityStatsResponse v55: Write(writer, v55); return true;
+				case CompleteAppMediaRequest v56: Write(writer, v56); return true;
+				case CompleteCommunityImageRequest v57: Write(writer, v57); return true;
+				case CompleteStudioImageRequest v58: Write(writer, v58); return true;
+				case CompleteUserImageRequest v59: Write(writer, v59); return true;
+				case CompletedUpload v60: Write(writer, v60); return true;
+				case ConfirmForgotPasswordRequest v61: Write(writer, v61); return true;
+				case ConfirmValidationCodeRequest v62: Write(writer, v62); return true;
+				case ConnectIDVerificationRequest v63: Write(writer, v63); return true;
+				case ConsumeItemResponse v64: Write(writer, v64); return true;
+				case CountryAccess v65: Write(writer, v65); return true;
+				case CountryMarks v66: Write(writer, v66); return true;
+				case CountryPlay v67: Write(writer, v67); return true;
+				case CountryViews v68: Write(writer, v68); return true;
+				case CreateAppMedia v69: Write(writer, v69); return true;
+				case CreateAppMediaRequest v70: Write(writer, v70); return true;
+				case CreateAppMediaResponse v71: Write(writer, v71); return true;
+				case CreateAppRequest v72: Write(writer, v72); return true;
+				case CreateBuildPlatformRequest v73: Write(writer, v73); return true;
+				case CreateBuildPlatformResponse v74: Write(writer, v74); return true;
+				case CreateBuildRequest v75: Write(writer, v75); return true;
+				case CreateChannelRequest v76: Write(writer, v76); return true;
+				case CreateChannelRow v77: Write(writer, v77); return true;
+				case CreateCommunityImageRequest v78: Write(writer, v78); return true;
+				case CreateCommunityInviteRequest v79: Write(writer, v79); return true;
+				case CreateCommunityRequest v80: Write(writer, v80); return true;
+				case CreateExternalLinkRow v81: Write(writer, v81); return true;
+				case CreateExternalLinks v82: Write(writer, v82); return true;
+				case CreateGroupRequest v83: Write(writer, v83); return true;
+				case CreateHandoffRequest v84: Write(writer, v84); return true;
+				case CreateHandoffResponse v85: Write(writer, v85); return true;
+				case CreateImageItemResponse v86: Write(writer, v86); return true;
+				case CreateItemRequest v87: Write(writer, v87); return true;
+				case CreateRequest v88: Write(writer, v88); return true;
+				case CreateResponse v89: Write(writer, v89); return true;
+				case CreateRewardRequest v90: Write(writer, v90); return true;
+				case CreateRoleRequest v91: Write(writer, v91); return true;
+				case CreateScreenshotMedia v92: Write(writer, v92); return true;
+				case CreateStoreArtMedia v93: Write(writer, v93); return true;
+				case CreateStudioImageRequest v94: Write(writer, v94); return true;
+				case CreateStudioInviteRequest v95: Write(writer, v95); return true;
+				case CreateStudioRequest v96: Write(writer, v96); return true;
+				case CreateStudioRow v97: Write(writer, v97); return true;
+				case CreateSystemRequirementsRequest v98: Write(writer, v98); return true;
+				case CreateUserImageRequest v99: Write(writer, v99); return true;
+				case CreateVideoMedia v100: Write(writer, v100); return true;
+				case CreditCardVerificationRequest v101: Write(writer, v101); return true;
+				case CurrentUserSessionResponse v102: Write(writer, v102); return true;
+				case CustomAgeVerificationRequest v103: Write(writer, v103); return true;
+				case CustomEmoji v104: Write(writer, v104); return true;
+				case DM v105: Write(writer, v105); return true;
+				case DMListing v106: Write(writer, v106); return true;
+				case DMMember v107: Write(writer, v107); return true;
+				case DailyCount v108: Write(writer, v108); return true;
+				case DailyViews v109: Write(writer, v109); return true;
+				case Definition v110: Write(writer, v110); return true;
+				case DemoTemplateErrorResponse v111: Write(writer, v111); return true;
+				case DeveloperStudioResponse v112: Write(writer, v112); return true;
+				case DocumentResponse v113: Write(writer, v113); return true;
+				case DocumentState v114: Write(writer, v114); return true;
+				case EditMessageRequest v115: Write(writer, v115); return true;
+				case EmailNotifications v116: Write(writer, v116); return true;
+				case Emoji v117: Write(writer, v117); return true;
+				case EngineSnapshot v118: Write(writer, v118); return true;
+				case EntitlementResponse v119: Write(writer, v119); return true;
+				case EntityInfo v120: Write(writer, v120); return true;
+				case ErrorResponse v121: Write(writer, v121); return true;
+				case EventResponse v122: Write(writer, v122); return true;
+				case EventsResponse v123: Write(writer, v123); return true;
+				case ExchangeHandoffResponse v124: Write(writer, v124); return true;
+				case ExternalLink v125: Write(writer, v125); return true;
+				case FacialAgeEstimationOptions v126: Write(writer, v126); return true;
+				case FacialAgeEstimationRequest v127: Write(writer, v127); return true;
+				case FeaturedApp v128: Write(writer, v128); return true;
+				case FederatedResultRequest v129: Write(writer, v129); return true;
+				case FederatedResultResponse v130: Write(writer, v130); return true;
+				case FeedbackRequest v131: Write(writer, v131); return true;
+				case FeedbackResult v132: Write(writer, v132); return true;
+				case FeedbackScreenshot v133: Write(writer, v133); return true;
+				case FetchMessagesResponse v134: Write(writer, v134); return true;
+				case ForgotPasswordRequest v135: Write(writer, v135); return true;
+				case FriendListing v136: Write(writer, v136); return true;
+				case FriendOptions v137: Write(writer, v137); return true;
+				case FriendRequest v138: Write(writer, v138); return true;
+				case GameAccessResponse v139: Write(writer, v139); return true;
+				case GameChatBootstrap v140: Write(writer, v140); return true;
+				case GameChatChannel v141: Write(writer, v141); return true;
+				case GameCredentialResponse v142: Write(writer, v142); return true;
+				case GameCredentialsResponse v143: Write(writer, v143); return true;
+				case GenerateOTPResponse v144: Write(writer, v144); return true;
+				case GeneratedSettings v145: Write(writer, v145); return true;
+				case GetBuildPlatformsByIDResponse v146: Write(writer, v146); return true;
+				case GrantItemResponse v147: Write(writer, v147); return true;
+				case GroupResponse v148: Write(writer, v148); return true;
+				case HandoffCredential v149: Write(writer, v149); return true;
+				case HandoffEntry v150: Write(writer, v150); return true;
+				case HealthReportResponse v151: Write(writer, v151); return true;
+				case IDVerificationRequest v152: Write(writer, v152); return true;
+				case IngestAnalyticsRequest v153: Write(writer, v153); return true;
+				case IngestAnalyticsResponse v154: Write(writer, v154); return true;
+				case InstallRequest v155: Write(writer, v155); return true;
+				case InstallResponse v156: Write(writer, v156); return true;
+				case InstalledApp v157: Write(writer, v157); return true;
+				case InstalledCommunity v158: Write(writer, v158); return true;
+				case InstalledIntegration v159: Write(writer, v159); return true;
+				case InstalledReward v160: Write(writer, v160); return true;
+				case InstalledTemplate v161: Write(writer, v161); return true;
+				case InstalledTemplateResponse v162: Write(writer, v162); return true;
+				case IntegrationHealthResponse v163: Write(writer, v163); return true;
+				case IntegrationResponse v164: Write(writer, v164); return true;
+				case IntegrationSetupResponse v165: Write(writer, v165); return true;
+				case IntegrationsResponse v166: Write(writer, v166); return true;
+				case Interests v167: Write(writer, v167); return true;
+				case InventoryItemResponse v168: Write(writer, v168); return true;
+				case InventoryResponse v169: Write(writer, v169); return true;
+				case InviteRequest v170: Write(writer, v170); return true;
+				case InviteResponse v171: Write(writer, v171); return true;
+				case IssueServerKeyRequest v172: Write(writer, v172); return true;
+				case IssuedServerKeyResponse v173: Write(writer, v173); return true;
+				case ItemQuantityRequest v174: Write(writer, v174); return true;
+				case ItemResponse v175: Write(writer, v175); return true;
+				case ItemsResponse v176: Write(writer, v176); return true;
+				case JoinRequest v177: Write(writer, v177); return true;
+				case JoinResponse v178: Write(writer, v178); return true;
+				case JurisdictionAppealRequest v179: Write(writer, v179); return true;
+				case KeysResponse v180: Write(writer, v180); return true;
+				case ListCommunityMembersResponse v181: Write(writer, v181); return true;
+				case ListExternalLinks v182: Write(writer, v182); return true;
+				case ListResponse v183: Write(writer, v183); return true;
+				case ListSessionsResponse v184: Write(writer, v184); return true;
+				case ListStudioMemberResponse v185: Write(writer, v185); return true;
+				case ListedSession v186: Write(writer, v186); return true;
+				case LoginRequest v187: Write(writer, v187); return true;
+				case LoginResponse v188: Write(writer, v188); return true;
+				case LoginSetupResponse v189: Write(writer, v189); return true;
+				case MarkCounts v190: Write(writer, v190); return true;
+				case MarkInsights v191: Write(writer, v191); return true;
+				case MediaOrderUpdate v192: Write(writer, v192); return true;
+				case MessageEvent v193: Write(writer, v193); return true;
+				case MessageReportRequest v194: Write(writer, v194); return true;
+				case MessageResponse v195: Write(writer, v195); return true;
+				case MessageSubmission v196: Write(writer, v196); return true;
+				case Motd v197: Write(writer, v197); return true;
+				case Movie v198: Write(writer, v198); return true;
+				case Notification v199: Write(writer, v199); return true;
+				case NotificationsSettings v200: Write(writer, v200); return true;
+				case OfficialCommunityRequest v201: Write(writer, v201); return true;
+				case OnLoadResponse v202: Write(writer, v202); return true;
+				case Pack v203: Write(writer, v203); return true;
+				case ParentLinkCancelResponse v204: Write(writer, v204); return true;
+				case ParentLinkInviteRequest v205: Write(writer, v205); return true;
+				case ParentLinkInviteResponse v206: Write(writer, v206); return true;
+				case ParentLinkStatus v207: Write(writer, v207); return true;
+				case PlatformRequirement v208: Write(writer, v208); return true;
+				case PlayCounts v209: Write(writer, v209); return true;
+				case PlayInsights v210: Write(writer, v210); return true;
+				case PlayerStatus v211: Write(writer, v211); return true;
+				case PreferenceSettings v212: Write(writer, v212); return true;
+				case PresenceMessage v213: Write(writer, v213); return true;
+				case PresignedUpload v214: Write(writer, v214); return true;
+				case PrivacySettings v215: Write(writer, v215); return true;
+				case Profile v216: Write(writer, v216); return true;
+				case ProfileStudio v217: Write(writer, v217); return true;
+				case PublicCommunitiesListResponse v218: Write(writer, v218); return true;
+				case PublicStudioApp v219: Write(writer, v219); return true;
+				case PublicStudioAppTag v220: Write(writer, v220); return true;
+				case PublicUserProfileResponse v221: Write(writer, v221); return true;
+				case Purchase v222: Write(writer, v222); return true;
+				case PushNotifications v223: Write(writer, v223); return true;
+				case Reaction v224: Write(writer, v224); return true;
+				case Reactor v225: Write(writer, v225); return true;
+				case ReferralResponse v226: Write(writer, v226); return true;
+				case RefreshRequest v227: Write(writer, v227); return true;
+				case RegisterAppIntegrationRequest v228: Write(writer, v228); return true;
+				case RemovedFriend v229: Write(writer, v229); return true;
+				case RenewAppMediaPartsRequest v230: Write(writer, v230); return true;
+				case RenewAppMediaPartsResponse v231: Write(writer, v231); return true;
+				case ReportRequest v232: Write(writer, v232); return true;
+				case ReportTelemetryErrorRequest v233: Write(writer, v233); return true;
+				case ReportTelemetryErrorResponse v234: Write(writer, v234); return true;
+				case Requirements v235: Write(writer, v235); return true;
+				case ResendConfirmationCodeRequest v236: Write(writer, v236); return true;
+				case ResendConfirmationCodeResponse v237: Write(writer, v237); return true;
+				case ReservePurchaseRequest v238: Write(writer, v238); return true;
+				case RespondToChallengeRequest v239: Write(writer, v239); return true;
+				case RewardClaimResponse v240: Write(writer, v240); return true;
+				case RewardEligibilityResponse v241: Write(writer, v241); return true;
+				case RewardResponse v242: Write(writer, v242); return true;
+				case RewardsResponse v243: Write(writer, v243); return true;
+				case Role v244: Write(writer, v244); return true;
+				case Roster v245: Write(writer, v245); return true;
+				case RosterMember v246: Write(writer, v246); return true;
+				case RunResult v247: Write(writer, v247); return true;
+				case SDKHealthResponse v248: Write(writer, v248); return true;
+				case Scanning v249: Write(writer, v249); return true;
+				case ScreenShot v250: Write(writer, v250); return true;
+				case ScreenshotItem v251: Write(writer, v251); return true;
+				case ScreenshotItemResponse v252: Write(writer, v252); return true;
+				case SearchMatchResponse v253: Write(writer, v253); return true;
+				case SendChallengeEmailRequest v254: Write(writer, v254); return true;
+				case SendMessageRequest v255: Write(writer, v255); return true;
+				case ServerClaimRewardRequest v256: Write(writer, v256); return true;
+				case ServerKeyResponse v257: Write(writer, v257); return true;
+				case ServerKeyUseResponse v258: Write(writer, v258); return true;
+				case ServerKeysResponse v259: Write(writer, v259); return true;
+				case SessionInfo v260: Write(writer, v260); return true;
+				case SessionList v261: Write(writer, v261); return true;
+				case SessionResponse v262: Write(writer, v262); return true;
+				case SetAppOfficialCommunityRequest v263: Write(writer, v263); return true;
+				case SetAppReviewKeyRequest v264: Write(writer, v264); return true;
+				case SetRedirectURIsRequest v265: Write(writer, v265); return true;
+				case SetStatusRequest v266: Write(writer, v266); return true;
+				case SetUpPasswordRequest v267: Write(writer, v267); return true;
+				case SetWebOriginsRequest v268: Write(writer, v268); return true;
+				case Shelf v269: Write(writer, v269); return true;
+				case SignInIdentity v270: Write(writer, v270); return true;
+				case SignInMethodsResponse v271: Write(writer, v271); return true;
+				case SignupChallengeInfo v272: Write(writer, v272); return true;
+				case SignupRequest v273: Write(writer, v273); return true;
+				case SignupResponse v274: Write(writer, v274); return true;
+				case Standing v275: Write(writer, v275); return true;
+				case StartFederatedLinkResponse v276: Write(writer, v276); return true;
+				case Status v277: Write(writer, v277); return true;
+				case StoreApp v278: Write(writer, v278); return true;
+				case StoreArtItem v279: Write(writer, v279); return true;
+				case StoreArtItemResponse v280: Write(writer, v280); return true;
+				case StoreCard v281: Write(writer, v281); return true;
+				case StoreFront v282: Write(writer, v282); return true;
+				case StoreStudio v283: Write(writer, v283); return true;
+				case StudioAppHeader v284: Write(writer, v284); return true;
+				case StudioAppResponse v285: Write(writer, v285); return true;
+				case StudioCommunityRequest v286: Write(writer, v286); return true;
+				case StudioMemberResponse v287: Write(writer, v287); return true;
+				case StudioProfileResponse v288: Write(writer, v288); return true;
+				case StudioResponse v289: Write(writer, v289); return true;
+				case StudioRoleSummary v290: Write(writer, v290); return true;
+				case SubmitRequest v291: Write(writer, v291); return true;
+				case SubscriptionState v292: Write(writer, v292); return true;
+				case Summary v293: Write(writer, v293); return true;
+				case SyncItem v294: Write(writer, v294); return true;
+				case SyncReport v295: Write(writer, v295); return true;
+				case SyncRequest v296: Write(writer, v296); return true;
+				case SyncResponse v297: Write(writer, v297); return true;
+				case SystemRequirements v298: Write(writer, v298); return true;
+				case Tag v299: Write(writer, v299); return true;
+				case TelemetryAnnotation v300: Write(writer, v300); return true;
+				case TelemetryError v301: Write(writer, v301); return true;
+				case TemplateAppReviewErrorResponse v302: Write(writer, v302); return true;
+				case TemplateList v303: Write(writer, v303); return true;
+				case TemplateSummary v304: Write(writer, v304); return true;
+				case TrustedAdultVerificationRequest v305: Write(writer, v305); return true;
+				case UnreadCount v306: Write(writer, v306); return true;
+				case UpdateAppRequest v307: Write(writer, v307); return true;
+				case UpdateAppRow v308: Write(writer, v308); return true;
+				case UpdateChannelRequest v309: Write(writer, v309); return true;
+				case UpdateChannelRow v310: Write(writer, v310); return true;
+				case UpdateCommunityRequest v311: Write(writer, v311); return true;
+				case UpdateExternalLinkRow v312: Write(writer, v312); return true;
+				case UpdateExternalLinks v313: Write(writer, v313); return true;
+				case UpdateItemRequest v314: Write(writer, v314); return true;
+				case UpdateRequest v315: Write(writer, v315); return true;
+				case UpdateRewardRequest v316: Write(writer, v316); return true;
+				case UpdateRoleRequest v317: Write(writer, v317); return true;
+				case UpdateStudioRequest v318: Write(writer, v318); return true;
+				case UpdateStudioRow v319: Write(writer, v319); return true;
+				case UpdateSystemRequirementsRequest v320: Write(writer, v320); return true;
+				case UpdateUserProfileRequest v321: Write(writer, v321); return true;
+				case UpdateUserProfileResponse v322: Write(writer, v322); return true;
+				case UpdateUserRequest v323: Write(writer, v323); return true;
+				case UploadedPart v324: Write(writer, v324); return true;
+				case UserBlock v325: Write(writer, v325); return true;
+				case UserFeedbackRequest v326: Write(writer, v326); return true;
+				case UserFriendSetting v327: Write(writer, v327); return true;
+				case UserInfo v328: Write(writer, v328); return true;
+				case UserProfileResponse v329: Write(writer, v329); return true;
+				case UserRelationship v330: Write(writer, v330); return true;
+				case UserSettingsData v331: Write(writer, v331); return true;
+				case ValidateEmailRequest v332: Write(writer, v332); return true;
+				case ValidateEmailResponse v333: Write(writer, v333); return true;
+				case VerificationCriteria v334: Write(writer, v334); return true;
+				case VerificationHandleResponse v335: Write(writer, v335); return true;
+				case VerificationOptions v336: Write(writer, v336); return true;
+				case VerificationSubject v337: Write(writer, v337); return true;
+				case VideoItem v338: Write(writer, v338); return true;
+				case VideoItemResponse v339: Write(writer, v339); return true;
+				case ViewCounts v340: Write(writer, v340); return true;
+				case ViewInsights v341: Write(writer, v341); return true;
+				case WebhookResponse v342: Write(writer, v342); return true;
+				case WidgetURLResponse v343: Write(writer, v343); return true;
+				case WishlistInsights v344: Write(writer, v344); return true;
+				case PostAuthHandoffExchangeBody v345: Write(writer, v345); return true;
 				default: return false;
 			}
 		}
@@ -16575,6 +21326,8 @@ namespace Haiven.Sdk.Rest
 		{
 			if (type == typeof(AcceptRequest)) { value = ReadAcceptRequest(node, "AcceptRequest"); return true; }
 			if (type == typeof(AccessAgeVerificationRequest)) { value = ReadAccessAgeVerificationRequest(node, "AccessAgeVerificationRequest"); return true; }
+			if (type == typeof(AccessCounts)) { value = ReadAccessCounts(node, "AccessCounts"); return true; }
+			if (type == typeof(AccessInsights)) { value = ReadAccessInsights(node, "AccessInsights"); return true; }
 			if (type == typeof(AccountEntitlementsResponse)) { value = ReadAccountEntitlementsResponse(node, "AccountEntitlementsResponse"); return true; }
 			if (type == typeof(AccountSettings)) { value = ReadAccountSettings(node, "AccountSettings"); return true; }
 			if (type == typeof(ActorResponse)) { value = ReadActorResponse(node, "ActorResponse"); return true; }
@@ -16592,16 +21345,21 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(Announcement)) { value = ReadAnnouncement(node, "Announcement"); return true; }
 			if (type == typeof(AnnouncementPage)) { value = ReadAnnouncementPage(node, "AnnouncementPage"); return true; }
 			if (type == typeof(App)) { value = ReadApp(node, "App"); return true; }
+			if (type == typeof(AppCommunitiesResponse)) { value = ReadAppCommunitiesResponse(node, "AppCommunitiesResponse"); return true; }
+			if (type == typeof(AppCommunityCard)) { value = ReadAppCommunityCard(node, "AppCommunityCard"); return true; }
 			if (type == typeof(AppImport)) { value = ReadAppImport(node, "AppImport"); return true; }
+			if (type == typeof(AppInsights)) { value = ReadAppInsights(node, "AppInsights"); return true; }
 			if (type == typeof(AppMedia)) { value = ReadAppMedia(node, "AppMedia"); return true; }
 			if (type == typeof(AppPage)) { value = ReadAppPage(node, "AppPage"); return true; }
 			if (type == typeof(AppReportRequest)) { value = ReadAppReportRequest(node, "AppReportRequest"); return true; }
 			if (type == typeof(AppReviewKeyStatus)) { value = ReadAppReviewKeyStatus(node, "AppReviewKeyStatus"); return true; }
 			if (type == typeof(AppReviewStatus)) { value = ReadAppReviewStatus(node, "AppReviewStatus"); return true; }
 			if (type == typeof(AppearanceSettings)) { value = ReadAppearanceSettings(node, "AppearanceSettings"); return true; }
+			if (type == typeof(AudienceSetting)) { value = ReadAudienceSetting(node, "AudienceSetting"); return true; }
 			if (type == typeof(Availability)) { value = ReadAvailability(node, "Availability"); return true; }
 			if (type == typeof(AvatarFrame)) { value = ReadAvatarFrame(node, "AvatarFrame"); return true; }
 			if (type == typeof(AvatarFramesResponse)) { value = ReadAvatarFramesResponse(node, "AvatarFramesResponse"); return true; }
+			if (type == typeof(BlockedUser)) { value = ReadBlockedUser(node, "BlockedUser"); return true; }
 			if (type == typeof(Build)) { value = ReadBuild(node, "Build"); return true; }
 			if (type == typeof(BuildPlatformResponse)) { value = ReadBuildPlatformResponse(node, "BuildPlatformResponse"); return true; }
 			if (type == typeof(CatalogOffer)) { value = ReadCatalogOffer(node, "CatalogOffer"); return true; }
@@ -16609,11 +21367,16 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(ChallengeInfo)) { value = ReadChallengeInfo(node, "ChallengeInfo"); return true; }
 			if (type == typeof(ChangePasswordRequest)) { value = ReadChangePasswordRequest(node, "ChangePasswordRequest"); return true; }
 			if (type == typeof(Channel)) { value = ReadChannel(node, "Channel"); return true; }
+			if (type == typeof(ChannelAudience)) { value = ReadChannelAudience(node, "ChannelAudience"); return true; }
+			if (type == typeof(ChannelResponse)) { value = ReadChannelResponse(node, "ChannelResponse"); return true; }
 			if (type == typeof(ClaimRewardRequest)) { value = ReadClaimRewardRequest(node, "ClaimRewardRequest"); return true; }
 			if (type == typeof(CommunitiesListResponse)) { value = ReadCommunitiesListResponse(node, "CommunitiesListResponse"); return true; }
 			if (type == typeof(CommunityGroupMembersPage)) { value = ReadCommunityGroupMembersPage(node, "CommunityGroupMembersPage"); return true; }
 			if (type == typeof(CommunityGroupSummary)) { value = ReadCommunityGroupSummary(node, "CommunityGroupSummary"); return true; }
+			if (type == typeof(CommunityJoinRequest)) { value = ReadCommunityJoinRequest(node, "CommunityJoinRequest"); return true; }
+			if (type == typeof(CommunityJoinRequestsPage)) { value = ReadCommunityJoinRequestsPage(node, "CommunityJoinRequestsPage"); return true; }
 			if (type == typeof(CommunityMembersPage)) { value = ReadCommunityMembersPage(node, "CommunityMembersPage"); return true; }
+			if (type == typeof(CommunityReportRequest)) { value = ReadCommunityReportRequest(node, "CommunityReportRequest"); return true; }
 			if (type == typeof(CommunityResponse)) { value = ReadCommunityResponse(node, "CommunityResponse"); return true; }
 			if (type == typeof(CommunityRoleSummary)) { value = ReadCommunityRoleSummary(node, "CommunityRoleSummary"); return true; }
 			if (type == typeof(CommunityStatsResponse)) { value = ReadCommunityStatsResponse(node, "CommunityStatsResponse"); return true; }
@@ -16621,9 +21384,15 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(CompleteCommunityImageRequest)) { value = ReadCompleteCommunityImageRequest(node, "CompleteCommunityImageRequest"); return true; }
 			if (type == typeof(CompleteStudioImageRequest)) { value = ReadCompleteStudioImageRequest(node, "CompleteStudioImageRequest"); return true; }
 			if (type == typeof(CompleteUserImageRequest)) { value = ReadCompleteUserImageRequest(node, "CompleteUserImageRequest"); return true; }
+			if (type == typeof(CompletedUpload)) { value = ReadCompletedUpload(node, "CompletedUpload"); return true; }
 			if (type == typeof(ConfirmForgotPasswordRequest)) { value = ReadConfirmForgotPasswordRequest(node, "ConfirmForgotPasswordRequest"); return true; }
 			if (type == typeof(ConfirmValidationCodeRequest)) { value = ReadConfirmValidationCodeRequest(node, "ConfirmValidationCodeRequest"); return true; }
 			if (type == typeof(ConnectIDVerificationRequest)) { value = ReadConnectIDVerificationRequest(node, "ConnectIDVerificationRequest"); return true; }
+			if (type == typeof(ConsumeItemResponse)) { value = ReadConsumeItemResponse(node, "ConsumeItemResponse"); return true; }
+			if (type == typeof(CountryAccess)) { value = ReadCountryAccess(node, "CountryAccess"); return true; }
+			if (type == typeof(CountryMarks)) { value = ReadCountryMarks(node, "CountryMarks"); return true; }
+			if (type == typeof(CountryPlay)) { value = ReadCountryPlay(node, "CountryPlay"); return true; }
+			if (type == typeof(CountryViews)) { value = ReadCountryViews(node, "CountryViews"); return true; }
 			if (type == typeof(CreateAppMedia)) { value = ReadCreateAppMedia(node, "CreateAppMedia"); return true; }
 			if (type == typeof(CreateAppMediaRequest)) { value = ReadCreateAppMediaRequest(node, "CreateAppMediaRequest"); return true; }
 			if (type == typeof(CreateAppMediaResponse)) { value = ReadCreateAppMediaResponse(node, "CreateAppMediaResponse"); return true; }
@@ -16642,6 +21411,7 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(CreateHandoffRequest)) { value = ReadCreateHandoffRequest(node, "CreateHandoffRequest"); return true; }
 			if (type == typeof(CreateHandoffResponse)) { value = ReadCreateHandoffResponse(node, "CreateHandoffResponse"); return true; }
 			if (type == typeof(CreateImageItemResponse)) { value = ReadCreateImageItemResponse(node, "CreateImageItemResponse"); return true; }
+			if (type == typeof(CreateItemRequest)) { value = ReadCreateItemRequest(node, "CreateItemRequest"); return true; }
 			if (type == typeof(CreateRequest)) { value = ReadCreateRequest(node, "CreateRequest"); return true; }
 			if (type == typeof(CreateResponse)) { value = ReadCreateResponse(node, "CreateResponse"); return true; }
 			if (type == typeof(CreateRewardRequest)) { value = ReadCreateRewardRequest(node, "CreateRewardRequest"); return true; }
@@ -16658,14 +21428,21 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(CreditCardVerificationRequest)) { value = ReadCreditCardVerificationRequest(node, "CreditCardVerificationRequest"); return true; }
 			if (type == typeof(CurrentUserSessionResponse)) { value = ReadCurrentUserSessionResponse(node, "CurrentUserSessionResponse"); return true; }
 			if (type == typeof(CustomAgeVerificationRequest)) { value = ReadCustomAgeVerificationRequest(node, "CustomAgeVerificationRequest"); return true; }
+			if (type == typeof(CustomEmoji)) { value = ReadCustomEmoji(node, "CustomEmoji"); return true; }
 			if (type == typeof(DM)) { value = ReadDM(node, "DM"); return true; }
+			if (type == typeof(DMListing)) { value = ReadDMListing(node, "DMListing"); return true; }
 			if (type == typeof(DMMember)) { value = ReadDMMember(node, "DMMember"); return true; }
+			if (type == typeof(DailyCount)) { value = ReadDailyCount(node, "DailyCount"); return true; }
+			if (type == typeof(DailyViews)) { value = ReadDailyViews(node, "DailyViews"); return true; }
 			if (type == typeof(Definition)) { value = ReadDefinition(node, "Definition"); return true; }
+			if (type == typeof(DemoTemplateErrorResponse)) { value = ReadDemoTemplateErrorResponse(node, "DemoTemplateErrorResponse"); return true; }
 			if (type == typeof(DeveloperStudioResponse)) { value = ReadDeveloperStudioResponse(node, "DeveloperStudioResponse"); return true; }
 			if (type == typeof(DocumentResponse)) { value = ReadDocumentResponse(node, "DocumentResponse"); return true; }
 			if (type == typeof(DocumentState)) { value = ReadDocumentState(node, "DocumentState"); return true; }
 			if (type == typeof(EditMessageRequest)) { value = ReadEditMessageRequest(node, "EditMessageRequest"); return true; }
 			if (type == typeof(EmailNotifications)) { value = ReadEmailNotifications(node, "EmailNotifications"); return true; }
+			if (type == typeof(Emoji)) { value = ReadEmoji(node, "Emoji"); return true; }
+			if (type == typeof(EngineSnapshot)) { value = ReadEngineSnapshot(node, "EngineSnapshot"); return true; }
 			if (type == typeof(EntitlementResponse)) { value = ReadEntitlementResponse(node, "EntitlementResponse"); return true; }
 			if (type == typeof(EntityInfo)) { value = ReadEntityInfo(node, "EntityInfo"); return true; }
 			if (type == typeof(ErrorResponse)) { value = ReadErrorResponse(node, "ErrorResponse"); return true; }
@@ -16678,9 +21455,12 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(FeaturedApp)) { value = ReadFeaturedApp(node, "FeaturedApp"); return true; }
 			if (type == typeof(FederatedResultRequest)) { value = ReadFederatedResultRequest(node, "FederatedResultRequest"); return true; }
 			if (type == typeof(FederatedResultResponse)) { value = ReadFederatedResultResponse(node, "FederatedResultResponse"); return true; }
+			if (type == typeof(FeedbackRequest)) { value = ReadFeedbackRequest(node, "FeedbackRequest"); return true; }
+			if (type == typeof(FeedbackResult)) { value = ReadFeedbackResult(node, "FeedbackResult"); return true; }
 			if (type == typeof(FeedbackScreenshot)) { value = ReadFeedbackScreenshot(node, "FeedbackScreenshot"); return true; }
 			if (type == typeof(FetchMessagesResponse)) { value = ReadFetchMessagesResponse(node, "FetchMessagesResponse"); return true; }
 			if (type == typeof(ForgotPasswordRequest)) { value = ReadForgotPasswordRequest(node, "ForgotPasswordRequest"); return true; }
+			if (type == typeof(FriendListing)) { value = ReadFriendListing(node, "FriendListing"); return true; }
 			if (type == typeof(FriendOptions)) { value = ReadFriendOptions(node, "FriendOptions"); return true; }
 			if (type == typeof(FriendRequest)) { value = ReadFriendRequest(node, "FriendRequest"); return true; }
 			if (type == typeof(GameAccessResponse)) { value = ReadGameAccessResponse(node, "GameAccessResponse"); return true; }
@@ -16689,7 +21469,9 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(GameCredentialResponse)) { value = ReadGameCredentialResponse(node, "GameCredentialResponse"); return true; }
 			if (type == typeof(GameCredentialsResponse)) { value = ReadGameCredentialsResponse(node, "GameCredentialsResponse"); return true; }
 			if (type == typeof(GenerateOTPResponse)) { value = ReadGenerateOTPResponse(node, "GenerateOTPResponse"); return true; }
+			if (type == typeof(GeneratedSettings)) { value = ReadGeneratedSettings(node, "GeneratedSettings"); return true; }
 			if (type == typeof(GetBuildPlatformsByIDResponse)) { value = ReadGetBuildPlatformsByIDResponse(node, "GetBuildPlatformsByIDResponse"); return true; }
+			if (type == typeof(GrantItemResponse)) { value = ReadGrantItemResponse(node, "GrantItemResponse"); return true; }
 			if (type == typeof(GroupResponse)) { value = ReadGroupResponse(node, "GroupResponse"); return true; }
 			if (type == typeof(HandoffCredential)) { value = ReadHandoffCredential(node, "HandoffCredential"); return true; }
 			if (type == typeof(HandoffEntry)) { value = ReadHandoffEntry(node, "HandoffEntry"); return true; }
@@ -16697,28 +21479,43 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(IDVerificationRequest)) { value = ReadIDVerificationRequest(node, "IDVerificationRequest"); return true; }
 			if (type == typeof(IngestAnalyticsRequest)) { value = ReadIngestAnalyticsRequest(node, "IngestAnalyticsRequest"); return true; }
 			if (type == typeof(IngestAnalyticsResponse)) { value = ReadIngestAnalyticsResponse(node, "IngestAnalyticsResponse"); return true; }
+			if (type == typeof(InstallRequest)) { value = ReadInstallRequest(node, "InstallRequest"); return true; }
+			if (type == typeof(InstallResponse)) { value = ReadInstallResponse(node, "InstallResponse"); return true; }
+			if (type == typeof(InstalledApp)) { value = ReadInstalledApp(node, "InstalledApp"); return true; }
+			if (type == typeof(InstalledCommunity)) { value = ReadInstalledCommunity(node, "InstalledCommunity"); return true; }
+			if (type == typeof(InstalledIntegration)) { value = ReadInstalledIntegration(node, "InstalledIntegration"); return true; }
+			if (type == typeof(InstalledReward)) { value = ReadInstalledReward(node, "InstalledReward"); return true; }
+			if (type == typeof(InstalledTemplate)) { value = ReadInstalledTemplate(node, "InstalledTemplate"); return true; }
+			if (type == typeof(InstalledTemplateResponse)) { value = ReadInstalledTemplateResponse(node, "InstalledTemplateResponse"); return true; }
 			if (type == typeof(IntegrationHealthResponse)) { value = ReadIntegrationHealthResponse(node, "IntegrationHealthResponse"); return true; }
 			if (type == typeof(IntegrationResponse)) { value = ReadIntegrationResponse(node, "IntegrationResponse"); return true; }
 			if (type == typeof(IntegrationSetupResponse)) { value = ReadIntegrationSetupResponse(node, "IntegrationSetupResponse"); return true; }
 			if (type == typeof(IntegrationsResponse)) { value = ReadIntegrationsResponse(node, "IntegrationsResponse"); return true; }
 			if (type == typeof(Interests)) { value = ReadInterests(node, "Interests"); return true; }
+			if (type == typeof(InventoryItemResponse)) { value = ReadInventoryItemResponse(node, "InventoryItemResponse"); return true; }
+			if (type == typeof(InventoryResponse)) { value = ReadInventoryResponse(node, "InventoryResponse"); return true; }
 			if (type == typeof(InviteRequest)) { value = ReadInviteRequest(node, "InviteRequest"); return true; }
 			if (type == typeof(InviteResponse)) { value = ReadInviteResponse(node, "InviteResponse"); return true; }
 			if (type == typeof(IssueServerKeyRequest)) { value = ReadIssueServerKeyRequest(node, "IssueServerKeyRequest"); return true; }
 			if (type == typeof(IssuedServerKeyResponse)) { value = ReadIssuedServerKeyResponse(node, "IssuedServerKeyResponse"); return true; }
+			if (type == typeof(ItemQuantityRequest)) { value = ReadItemQuantityRequest(node, "ItemQuantityRequest"); return true; }
+			if (type == typeof(ItemResponse)) { value = ReadItemResponse(node, "ItemResponse"); return true; }
+			if (type == typeof(ItemsResponse)) { value = ReadItemsResponse(node, "ItemsResponse"); return true; }
 			if (type == typeof(JoinRequest)) { value = ReadJoinRequest(node, "JoinRequest"); return true; }
 			if (type == typeof(JoinResponse)) { value = ReadJoinResponse(node, "JoinResponse"); return true; }
 			if (type == typeof(JurisdictionAppealRequest)) { value = ReadJurisdictionAppealRequest(node, "JurisdictionAppealRequest"); return true; }
-			if (type == typeof(ListAppsByStudioRow)) { value = ReadListAppsByStudioRow(node, "ListAppsByStudioRow"); return true; }
-			if (type == typeof(ListCommunityChannelsRow)) { value = ReadListCommunityChannelsRow(node, "ListCommunityChannelsRow"); return true; }
+			if (type == typeof(KeysResponse)) { value = ReadKeysResponse(node, "KeysResponse"); return true; }
 			if (type == typeof(ListCommunityMembersResponse)) { value = ReadListCommunityMembersResponse(node, "ListCommunityMembersResponse"); return true; }
 			if (type == typeof(ListExternalLinks)) { value = ReadListExternalLinks(node, "ListExternalLinks"); return true; }
+			if (type == typeof(ListResponse)) { value = ReadListResponse(node, "ListResponse"); return true; }
 			if (type == typeof(ListSessionsResponse)) { value = ReadListSessionsResponse(node, "ListSessionsResponse"); return true; }
 			if (type == typeof(ListStudioMemberResponse)) { value = ReadListStudioMemberResponse(node, "ListStudioMemberResponse"); return true; }
 			if (type == typeof(ListedSession)) { value = ReadListedSession(node, "ListedSession"); return true; }
 			if (type == typeof(LoginRequest)) { value = ReadLoginRequest(node, "LoginRequest"); return true; }
 			if (type == typeof(LoginResponse)) { value = ReadLoginResponse(node, "LoginResponse"); return true; }
 			if (type == typeof(LoginSetupResponse)) { value = ReadLoginSetupResponse(node, "LoginSetupResponse"); return true; }
+			if (type == typeof(MarkCounts)) { value = ReadMarkCounts(node, "MarkCounts"); return true; }
+			if (type == typeof(MarkInsights)) { value = ReadMarkInsights(node, "MarkInsights"); return true; }
 			if (type == typeof(MediaOrderUpdate)) { value = ReadMediaOrderUpdate(node, "MediaOrderUpdate"); return true; }
 			if (type == typeof(MessageEvent)) { value = ReadMessageEvent(node, "MessageEvent"); return true; }
 			if (type == typeof(MessageReportRequest)) { value = ReadMessageReportRequest(node, "MessageReportRequest"); return true; }
@@ -16728,12 +21525,16 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(Movie)) { value = ReadMovie(node, "Movie"); return true; }
 			if (type == typeof(Notification)) { value = ReadNotification(node, "Notification"); return true; }
 			if (type == typeof(NotificationsSettings)) { value = ReadNotificationsSettings(node, "NotificationsSettings"); return true; }
+			if (type == typeof(OfficialCommunityRequest)) { value = ReadOfficialCommunityRequest(node, "OfficialCommunityRequest"); return true; }
 			if (type == typeof(OnLoadResponse)) { value = ReadOnLoadResponse(node, "OnLoadResponse"); return true; }
+			if (type == typeof(Pack)) { value = ReadPack(node, "Pack"); return true; }
 			if (type == typeof(ParentLinkCancelResponse)) { value = ReadParentLinkCancelResponse(node, "ParentLinkCancelResponse"); return true; }
 			if (type == typeof(ParentLinkInviteRequest)) { value = ReadParentLinkInviteRequest(node, "ParentLinkInviteRequest"); return true; }
 			if (type == typeof(ParentLinkInviteResponse)) { value = ReadParentLinkInviteResponse(node, "ParentLinkInviteResponse"); return true; }
 			if (type == typeof(ParentLinkStatus)) { value = ReadParentLinkStatus(node, "ParentLinkStatus"); return true; }
 			if (type == typeof(PlatformRequirement)) { value = ReadPlatformRequirement(node, "PlatformRequirement"); return true; }
+			if (type == typeof(PlayCounts)) { value = ReadPlayCounts(node, "PlayCounts"); return true; }
+			if (type == typeof(PlayInsights)) { value = ReadPlayInsights(node, "PlayInsights"); return true; }
 			if (type == typeof(PlayerStatus)) { value = ReadPlayerStatus(node, "PlayerStatus"); return true; }
 			if (type == typeof(PreferenceSettings)) { value = ReadPreferenceSettings(node, "PreferenceSettings"); return true; }
 			if (type == typeof(PresenceMessage)) { value = ReadPresenceMessage(node, "PresenceMessage"); return true; }
@@ -16747,10 +21548,14 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(PublicUserProfileResponse)) { value = ReadPublicUserProfileResponse(node, "PublicUserProfileResponse"); return true; }
 			if (type == typeof(Purchase)) { value = ReadPurchase(node, "Purchase"); return true; }
 			if (type == typeof(PushNotifications)) { value = ReadPushNotifications(node, "PushNotifications"); return true; }
+			if (type == typeof(Reaction)) { value = ReadReaction(node, "Reaction"); return true; }
+			if (type == typeof(Reactor)) { value = ReadReactor(node, "Reactor"); return true; }
 			if (type == typeof(ReferralResponse)) { value = ReadReferralResponse(node, "ReferralResponse"); return true; }
 			if (type == typeof(RefreshRequest)) { value = ReadRefreshRequest(node, "RefreshRequest"); return true; }
 			if (type == typeof(RegisterAppIntegrationRequest)) { value = ReadRegisterAppIntegrationRequest(node, "RegisterAppIntegrationRequest"); return true; }
 			if (type == typeof(RemovedFriend)) { value = ReadRemovedFriend(node, "RemovedFriend"); return true; }
+			if (type == typeof(RenewAppMediaPartsRequest)) { value = ReadRenewAppMediaPartsRequest(node, "RenewAppMediaPartsRequest"); return true; }
+			if (type == typeof(RenewAppMediaPartsResponse)) { value = ReadRenewAppMediaPartsResponse(node, "RenewAppMediaPartsResponse"); return true; }
 			if (type == typeof(ReportRequest)) { value = ReadReportRequest(node, "ReportRequest"); return true; }
 			if (type == typeof(ReportTelemetryErrorRequest)) { value = ReadReportTelemetryErrorRequest(node, "ReportTelemetryErrorRequest"); return true; }
 			if (type == typeof(ReportTelemetryErrorResponse)) { value = ReadReportTelemetryErrorResponse(node, "ReportTelemetryErrorResponse"); return true; }
@@ -16766,6 +21571,7 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(Role)) { value = ReadRole(node, "Role"); return true; }
 			if (type == typeof(Roster)) { value = ReadRoster(node, "Roster"); return true; }
 			if (type == typeof(RosterMember)) { value = ReadRosterMember(node, "RosterMember"); return true; }
+			if (type == typeof(RunResult)) { value = ReadRunResult(node, "RunResult"); return true; }
 			if (type == typeof(SDKHealthResponse)) { value = ReadSDKHealthResponse(node, "SDKHealthResponse"); return true; }
 			if (type == typeof(Scanning)) { value = ReadScanning(node, "Scanning"); return true; }
 			if (type == typeof(ScreenShot)) { value = ReadScreenShot(node, "ScreenShot"); return true; }
@@ -16784,7 +21590,9 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(SetAppOfficialCommunityRequest)) { value = ReadSetAppOfficialCommunityRequest(node, "SetAppOfficialCommunityRequest"); return true; }
 			if (type == typeof(SetAppReviewKeyRequest)) { value = ReadSetAppReviewKeyRequest(node, "SetAppReviewKeyRequest"); return true; }
 			if (type == typeof(SetRedirectURIsRequest)) { value = ReadSetRedirectURIsRequest(node, "SetRedirectURIsRequest"); return true; }
+			if (type == typeof(SetStatusRequest)) { value = ReadSetStatusRequest(node, "SetStatusRequest"); return true; }
 			if (type == typeof(SetUpPasswordRequest)) { value = ReadSetUpPasswordRequest(node, "SetUpPasswordRequest"); return true; }
+			if (type == typeof(SetWebOriginsRequest)) { value = ReadSetWebOriginsRequest(node, "SetWebOriginsRequest"); return true; }
 			if (type == typeof(Shelf)) { value = ReadShelf(node, "Shelf"); return true; }
 			if (type == typeof(SignInIdentity)) { value = ReadSignInIdentity(node, "SignInIdentity"); return true; }
 			if (type == typeof(SignInMethodsResponse)) { value = ReadSignInMethodsResponse(node, "SignInMethodsResponse"); return true; }
@@ -16801,16 +21609,26 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(StoreFront)) { value = ReadStoreFront(node, "StoreFront"); return true; }
 			if (type == typeof(StoreStudio)) { value = ReadStoreStudio(node, "StoreStudio"); return true; }
 			if (type == typeof(StudioAppHeader)) { value = ReadStudioAppHeader(node, "StudioAppHeader"); return true; }
+			if (type == typeof(StudioAppResponse)) { value = ReadStudioAppResponse(node, "StudioAppResponse"); return true; }
+			if (type == typeof(StudioCommunityRequest)) { value = ReadStudioCommunityRequest(node, "StudioCommunityRequest"); return true; }
 			if (type == typeof(StudioMemberResponse)) { value = ReadStudioMemberResponse(node, "StudioMemberResponse"); return true; }
 			if (type == typeof(StudioProfileResponse)) { value = ReadStudioProfileResponse(node, "StudioProfileResponse"); return true; }
 			if (type == typeof(StudioResponse)) { value = ReadStudioResponse(node, "StudioResponse"); return true; }
 			if (type == typeof(StudioRoleSummary)) { value = ReadStudioRoleSummary(node, "StudioRoleSummary"); return true; }
+			if (type == typeof(SubmitRequest)) { value = ReadSubmitRequest(node, "SubmitRequest"); return true; }
 			if (type == typeof(SubscriptionState)) { value = ReadSubscriptionState(node, "SubscriptionState"); return true; }
 			if (type == typeof(Summary)) { value = ReadSummary(node, "Summary"); return true; }
+			if (type == typeof(SyncItem)) { value = ReadSyncItem(node, "SyncItem"); return true; }
+			if (type == typeof(SyncReport)) { value = ReadSyncReport(node, "SyncReport"); return true; }
+			if (type == typeof(SyncRequest)) { value = ReadSyncRequest(node, "SyncRequest"); return true; }
+			if (type == typeof(SyncResponse)) { value = ReadSyncResponse(node, "SyncResponse"); return true; }
 			if (type == typeof(SystemRequirements)) { value = ReadSystemRequirements(node, "SystemRequirements"); return true; }
 			if (type == typeof(Tag)) { value = ReadTag(node, "Tag"); return true; }
 			if (type == typeof(TelemetryAnnotation)) { value = ReadTelemetryAnnotation(node, "TelemetryAnnotation"); return true; }
 			if (type == typeof(TelemetryError)) { value = ReadTelemetryError(node, "TelemetryError"); return true; }
+			if (type == typeof(TemplateAppReviewErrorResponse)) { value = ReadTemplateAppReviewErrorResponse(node, "TemplateAppReviewErrorResponse"); return true; }
+			if (type == typeof(TemplateList)) { value = ReadTemplateList(node, "TemplateList"); return true; }
+			if (type == typeof(TemplateSummary)) { value = ReadTemplateSummary(node, "TemplateSummary"); return true; }
 			if (type == typeof(TrustedAdultVerificationRequest)) { value = ReadTrustedAdultVerificationRequest(node, "TrustedAdultVerificationRequest"); return true; }
 			if (type == typeof(UnreadCount)) { value = ReadUnreadCount(node, "UnreadCount"); return true; }
 			if (type == typeof(UpdateAppRequest)) { value = ReadUpdateAppRequest(node, "UpdateAppRequest"); return true; }
@@ -16820,6 +21638,7 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(UpdateCommunityRequest)) { value = ReadUpdateCommunityRequest(node, "UpdateCommunityRequest"); return true; }
 			if (type == typeof(UpdateExternalLinkRow)) { value = ReadUpdateExternalLinkRow(node, "UpdateExternalLinkRow"); return true; }
 			if (type == typeof(UpdateExternalLinks)) { value = ReadUpdateExternalLinks(node, "UpdateExternalLinks"); return true; }
+			if (type == typeof(UpdateItemRequest)) { value = ReadUpdateItemRequest(node, "UpdateItemRequest"); return true; }
 			if (type == typeof(UpdateRequest)) { value = ReadUpdateRequest(node, "UpdateRequest"); return true; }
 			if (type == typeof(UpdateRewardRequest)) { value = ReadUpdateRewardRequest(node, "UpdateRewardRequest"); return true; }
 			if (type == typeof(UpdateRoleRequest)) { value = ReadUpdateRoleRequest(node, "UpdateRoleRequest"); return true; }
@@ -16829,6 +21648,7 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(UpdateUserProfileRequest)) { value = ReadUpdateUserProfileRequest(node, "UpdateUserProfileRequest"); return true; }
 			if (type == typeof(UpdateUserProfileResponse)) { value = ReadUpdateUserProfileResponse(node, "UpdateUserProfileResponse"); return true; }
 			if (type == typeof(UpdateUserRequest)) { value = ReadUpdateUserRequest(node, "UpdateUserRequest"); return true; }
+			if (type == typeof(UploadedPart)) { value = ReadUploadedPart(node, "UploadedPart"); return true; }
 			if (type == typeof(UserBlock)) { value = ReadUserBlock(node, "UserBlock"); return true; }
 			if (type == typeof(UserFeedbackRequest)) { value = ReadUserFeedbackRequest(node, "UserFeedbackRequest"); return true; }
 			if (type == typeof(UserFriendSetting)) { value = ReadUserFriendSetting(node, "UserFriendSetting"); return true; }
@@ -16844,8 +21664,11 @@ namespace Haiven.Sdk.Rest
 			if (type == typeof(VerificationSubject)) { value = ReadVerificationSubject(node, "VerificationSubject"); return true; }
 			if (type == typeof(VideoItem)) { value = ReadVideoItem(node, "VideoItem"); return true; }
 			if (type == typeof(VideoItemResponse)) { value = ReadVideoItemResponse(node, "VideoItemResponse"); return true; }
+			if (type == typeof(ViewCounts)) { value = ReadViewCounts(node, "ViewCounts"); return true; }
+			if (type == typeof(ViewInsights)) { value = ReadViewInsights(node, "ViewInsights"); return true; }
 			if (type == typeof(WebhookResponse)) { value = ReadWebhookResponse(node, "WebhookResponse"); return true; }
 			if (type == typeof(WidgetURLResponse)) { value = ReadWidgetURLResponse(node, "WidgetURLResponse"); return true; }
+			if (type == typeof(WishlistInsights)) { value = ReadWishlistInsights(node, "WishlistInsights"); return true; }
 			if (type == typeof(PostAuthHandoffExchangeBody)) { value = ReadPostAuthHandoffExchangeBody(node, "PostAuthHandoffExchangeBody"); return true; }
 			value = null;
 			return false;
@@ -16896,6 +21719,7 @@ namespace Haiven.Sdk.Rest
 
 	internal static class RestPath
 	{
+		/// <summary>The template with each path value encoded in place, then the non-null query values.</summary>
 		public static string Build(
 			string template,
 			(string Name, object? Value)[] pathValues,
@@ -16960,20 +21784,37 @@ namespace Haiven.Sdk.Rest
 		private readonly IRestApiTransport transport;
 		private readonly IHaivenJsonCodec codec;
 
+		/// <summary>A client over <see cref="HaivenJson.Default"/>, with no environment id.</summary>
 		public RestApi(IRestApiTransport transport)
-			: this(transport, null)
+			: this(transport, null, null)
 		{
 		}
 
 		/// <summary>A client over a specific JSON codec; <c>null</c> means <see cref="HaivenJson.Default"/>.</summary>
 		public RestApi(IRestApiTransport transport, IHaivenJsonCodec? codec)
+			: this(transport, codec, null)
+		{
+		}
+
+		/// <summary>A client over a specific JSON codec; <c>null</c> means <see cref="HaivenJson.Default"/>.</summary>
+		/// <param name="transport">Sends each request.</param>
+		/// <param name="codec">Reads and writes bodies.</param>
+		/// <param name="environmentId">The environment id from Studio. The operations on a game's own routes, such as <c>PostGamesSessionsAsync</c>, read the game from it.</param>
+		public RestApi(IRestApiTransport transport, IHaivenJsonCodec? codec, string? environmentId)
 		{
 			this.transport = transport ?? throw new ArgumentNullException(nameof(transport));
 			this.codec = codec ?? HaivenJson.Default;
+			EnvironmentId = environmentId;
 		}
 
 		/// <summary>The JSON codec this client reads and writes bodies with.</summary>
 		public IHaivenJsonCodec Codec => codec;
+
+		/// <summary>The environment id the operations on a game's own routes read the game from, or null.</summary>
+		public string? EnvironmentId { get; }
+
+		private string AppId() =>
+			EnvironmentIds.AppIdPrefix(EnvironmentId) ?? throw new InvalidOperationException("This operation needs the environment id from Studio, such as 100427-k3f9x2m7q4wd. Configure the client with it.");
 
 		private string Serialize(Action<IHaivenJsonWriter> write) => codec.Write(write);
 
@@ -17010,21 +21851,9 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadAnnouncementPage(node, path));
 		}
 
-		/// <summary>Mark announcements read</summary>
-		/// <remarks>
-		/// <para>Moves the caller's read position up to a published announcement, normally the newest one they were shown, so it and everything older stop counting as unread. The position never moves back: naming an older post changes nothing. Answers 404 for a post that does not exist or is not published.</para>
-		/// <para>Tags: announcements.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
-		/// </remarks>
-		public async Task PostAnnouncementsLastReadAnnouncementIdAsync(string announcementId, CancellationToken cancellationToken = default)
-		{
-			var requestPath = RestPath.Build("/announcements/last-read/{announcement_id}", new (string, object?)[] { ("announcement_id", (object?)announcementId) }, Array.Empty<(string, object?)>());
-			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
-		}
-
 		/// <summary>Unread announcement count</summary>
 		/// <remarks>
-		/// <para>How many announcements were published after the caller's read position, for a badge. Before a user has read any, posts published before they signed up do not count.</para>
+		/// <para>How many announcements published since the caller signed up they have not opened, for a badge.</para>
 		/// <para>Tags: announcements.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -17035,15 +21864,49 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadUnreadCount(node, path));
 		}
 
+		/// <summary>Announcement</summary>
+		/// <remarks>
+		/// <para>One published announcement, for a page or a shared link. Answers 404 for a draft, a post scheduled for later or an unknown id. Viewing it does not mark it read.</para>
+		/// <para>Tags: announcements.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<Announcement?> GetAnnouncementsAnnouncementIdAsync(string announcementId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/announcements/{announcement_id}", new (string, object?)[] { ("announcement_id", (object?)announcementId) }, Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadAnnouncement(node, path));
+		}
+
+		/// <summary>Mark an announcement read</summary>
+		/// <remarks>
+		/// <para>Records that the caller opened a published announcement, so it stops counting as unread. Other posts are not affected. Marking a post read again changes nothing. Answers 404 for a draft, a post scheduled for later or an unknown id.</para>
+		/// <para>Tags: announcements.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PostAnnouncementsAnnouncementIdReadAsync(string announcementId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/announcements/{announcement_id}/read", new (string, object?)[] { ("announcement_id", (object?)announcementId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
 		/// <summary>Browse and search the store</summary>
 		/// <remarks>
-		/// <para>The store catalog: published apps, filtered and sorted. Every filter is optional; `tag` may repeat and matches apps carrying every tag given. `sort` defaults to `relevance` with `q` and `new` without. Public.</para>
+		/// <para>The store catalog: published apps, filtered and sorted. Every filter is optional; `tag` may repeat and matches apps carrying every tag given. `released` is whether the game is out: a `day` release that has passed. `sort` defaults to `relevance` with `q` and `new` without; `new` is newest to go live first. Public.</para>
 		/// <para>Tags: store.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<AppPage?> GetAppsAsync(string? q = null, IEnumerable<string>? tag = null, string? platform = null, bool? earlyAccess = null, string? sort = null, long? limit = null, long? offset = null, CancellationToken cancellationToken = default)
+		public Task<AppPage?> GetAppsAsync(string? q, IEnumerable<string>? tag, string? platform, bool? earlyAccess, string? sort, long? limit, long? offset, CancellationToken cancellationToken) =>
+			GetAppsAsync(q, tag, platform, earlyAccess, sort, limit, offset, null, cancellationToken);
+
+		/// <summary>Browse and search the store</summary>
+		/// <remarks>
+		/// <para>The store catalog: published apps, filtered and sorted. Every filter is optional; `tag` may repeat and matches apps carrying every tag given. `released` is whether the game is out: a `day` release that has passed. `sort` defaults to `relevance` with `q` and `new` without; `new` is newest to go live first. Public.</para>
+		/// <para>Tags: store.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<AppPage?> GetAppsAsync(string? q = null, IEnumerable<string>? tag = null, string? platform = null, bool? earlyAccess = null, string? sort = null, long? limit = null, long? offset = null, bool? released = null, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/apps", Array.Empty<(string, object?)>(), new (string, object?)[] { ("q", (object?)q), ("tag", (object?)tag), ("platform", (object?)platform), ("earlyAccess", (object?)earlyAccess), ("sort", (object?)sort), ("limit", (object?)limit), ("offset", (object?)offset) });
+			var requestPath = RestPath.Build("/apps", Array.Empty<(string, object?)>(), new (string, object?)[] { ("q", (object?)q), ("tag", (object?)tag), ("platform", (object?)platform), ("earlyAccess", (object?)earlyAccess), ("released", (object?)released), ("sort", (object?)sort), ("limit", (object?)limit), ("offset", (object?)offset) });
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadAppPage(node, path));
 		}
@@ -17063,15 +21926,52 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>An app's store page</summary>
 		/// <remarks>
-		/// <para>An app's store page, by its UUID. Public. A published or archived app's page, or an unlisted one's: an app that is not yet published is in no list, shelf or search, but its page opens for anyone with its URL, and says unlisted: true. A rejected app has no page.</para>
+		/// <para>An app's store page, by its UUID. Public. Published and archived apps have pages. A draft app has a page only while its UUID is operator-allowlisted; it remains absent from lists, shelves and search. A rejected app has no page. A signed-in caller also learns whether it is on their wishlist and whether they follow it. The read counts as a page view.</para>
 		/// <para>Tags: store.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 404 no app with a page has this id: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 a bearer was sent and refused: unauthorized. 403 the bearer is a game credential or the account is consent-locked: forbidden. 404 no app with a page has this id: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<StoreApp?> GetAppsAppIdAsync(string appId, CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/apps/{app_id}", new (string, object?)[] { ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadStoreApp(node, path));
+		}
+
+		/// <summary>Store page community snapshot</summary>
+		/// <remarks>
+		/// <para>Returns the live communities about a published game for its store page: the official community first, then players' communities by member count. Any app that is not published is a 404.</para>
+		/// <para>Tags: app.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_app_id, invalid_limit. 404 Not Found: resource_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<AppCommunitiesResponse?> GetAppsAppIdCommunitiesAsync(string appId, long? limit = null, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/apps/{app_id}/communities", new (string, object?)[] { ("app_id", (object?)appId) }, new (string, object?)[] { ("limit", (object?)limit) });
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadAppCommunitiesResponse(node, path));
+		}
+
+		/// <summary>Follow a game</summary>
+		/// <remarks>
+		/// <para>Follows the app for its news. Answers 204 whether or not the caller already followed it.</para>
+		/// <para>Tags: store.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 no published or archived app has this id: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PutAppsAppIdFollowAsync(string appId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/apps/{app_id}/follow", new (string, object?)[] { ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("PUT", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Unfollow a game</summary>
+		/// <remarks>
+		/// <para>Stops following the app. Answers 204 whether or not the caller followed it.</para>
+		/// <para>Tags: store.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task DeleteAppsAppIdFollowAsync(string appId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/apps/{app_id}/follow", new (string, object?)[] { ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
 		/// <summary>Report App</summary>
@@ -17085,6 +21985,30 @@ namespace Haiven.Sdk.Rest
 			var requestPath = RestPath.Build("/apps/{app_id}/report", new (string, object?)[] { ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
 			await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Put a game on my wishlist</summary>
+		/// <remarks>
+		/// <para>Adds the app to the caller's wishlist. Answers 204 whether or not it was already there.</para>
+		/// <para>Tags: store.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 no published or archived app has this id: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PutAppsAppIdWishlistAsync(string appId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/apps/{app_id}/wishlist", new (string, object?)[] { ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("PUT", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Take a game off my wishlist</summary>
+		/// <remarks>
+		/// <para>Removes the app from the caller's wishlist. Answers 204 whether or not it was there.</para>
+		/// <para>Tags: store.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task DeleteAppsAppIdWishlistAsync(string appId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/apps/{app_id}/wishlist", new (string, object?)[] { ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
 		/// <summary>Complete Cognito SSO federation</summary>
@@ -17167,7 +22091,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Read the current handoff credential</summary>
 		/// <remarks>
-		/// <para>Returns the bearer a game receives for the configured integration: the caller's own access token and its expiry, or, where the deployment opts in, a new revocable game credential. It never returns a refresh credential.</para>
+		/// <para>Returns the bearer a game receives for the configured integration: the caller's own access token and its expiry, or, where the deployment opts in, a new revocable game credential. A game credential is durable, with no fixed expiry, so its expiresAt is null; a web bearer has one. Clients must accept both. It never returns a refresh credential.</para>
 		/// <para>Tags: auth.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 503 Service Unavailable: internal_error.</para>
 		/// </remarks>
@@ -17208,7 +22132,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Logout user</summary>
 		/// <remarks>
-		/// <para>Ends the single session the presented refresh token belongs to. Other sessions the user has open are left signed in; use the session endpoints to see or end those.</para>
+		/// <para>Ends the single session the presented refresh token belongs to, and signs the account out of every game it has connected so far, whichever browser approved it. Other browser sessions the user has open are left signed in; use the session endpoints to see or end those.</para>
 		/// <para>Tags: auth.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 500 Internal Server Error: internal_error, logout_failed.</para>
 		/// </remarks>
@@ -17237,7 +22161,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Creates the account for an email already verified via validate-email/confirm</para>
 		/// <para>Tags: auth.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, email_required, email_invalid, password_required, password_invalid, username_invalid, date_of_birth_required, date_of_birth_invalid, jurisdiction_required, jurisdiction_invalid. 403 Forbidden: forbidden. 409 Conflict: email_exists, user_exists, email_registered_with_sso, email_registered_with_password, identity_already_linked. 500 Internal Server Error: internal_error, user_creation_failed. 503 Age assurance (k-ID) unavailable: age_assurance_unavailable.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, email_required, email_invalid, password_required, password_invalid, username_invalid, date_of_birth_required, date_of_birth_invalid, jurisdiction_required, jurisdiction_invalid. 403 Forbidden: forbidden. 409 Conflict: email_exists, user_exists, email_registered_with_sso, email_registered_with_password, identity_already_linked, jurisdiction_mismatch. 500 Internal Server Error: internal_error, user_creation_failed. 503 Age assurance (k-ID) unavailable: age_assurance_unavailable.</para>
 		/// </remarks>
 		public async Task<SignupResponse?> PostAuthSignupAsync(SignupRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17301,7 +22225,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Redeem an SSO sign-in's outcome</summary>
 		/// <remarks>
-		/// <para>The completion page calls this with the code the callback put in its URL and the verifier whose S256 hash started the sign-in. A code is redeemed once, within 5 minutes; an unknown, used or expired code, or the wrong verifier, answers federation_state_invalid. A failed sign-in answers with the error the callback hit: the same status, code and request id. Otherwise it answers how the sign-in ended, and for a signup or link_required outcome the continuation token for the next step.</para>
+		/// <para>The client calls this with the code the callback put in its URL and the verifier whose S256 hash started the sign-in. A code is redeemed once, within 5 minutes; an unknown, used or expired code, or the wrong verifier, answers federation_state_invalid. A failed sign-in answers with the error the callback hit: the same status, code and request id. Otherwise it answers how the sign-in ended, for a signup or link_required outcome the continuation token for the next step, and for a signed_in outcome the tokens, in the body and the refresh cookie as POST /auth/login answers them.</para>
 		/// <para>Tags: auth.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, federation_state_invalid, federation_provider_invalid. 401 Unauthorized: federation_exchange_failed, unauthorized. 409 Conflict: email_registered_with_password, email_registered_with_sso, identity_already_linked, provider_already_linked. 500 Internal Server Error: internal_error. 503 Service Unavailable: federation_unavailable, auth_unavailable.</para>
 		/// </remarks>
@@ -17315,13 +22239,13 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Begin Cognito SSO federation</summary>
 		/// <remarks>
-		/// <para>Redirects to Cognito's hosted authorize endpoint for the named provider (google or apple), sending the browser straight to that provider. code_challenge is the S256 hash of a secret the client keeps: only the client presenting that secret can redeem the sign-in's outcome at POST /auth/sso/result. With prompt=select_account, and where Cognito's sign-out is configured, the browser first goes through Cognito's /logout to clear Cognito's own session, which returns it to GET /auth/sso/continue. Answers federation_unavailable when SSO is not configured for this environment.</para>
+		/// <para>Redirects to Cognito's hosted authorize endpoint for the named provider (google or apple), sending the browser straight to that provider. code_challenge is the S256 hash of a secret the client keeps: only the client presenting that secret can redeem the sign-in's outcome at POST /auth/sso/result. With prompt=select_account, and where Cognito's sign-out is configured, the browser first goes through Cognito's /logout to clear Cognito's own session, which returns it to GET /auth/sso/continue. Answers federation_unavailable when SSO is not configured for this environment. client=mobile and client=desktop return to the HTTPS mobile completion page (FEDERATION_MOBILE_COMPLETION_URL) instead of the web one; for desktop the page is given client=desktop, and client_state when sent, alongside the code, on success and failure alike. client_state is only accepted with client=desktop.</para>
 		/// <para>Tags: auth.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, unsupported_pkce, federation_provider_invalid. 503 Service Unavailable: federation_unavailable.</para>
 		/// </remarks>
-		public Uri GetAuthSsoProviderUrl(string provider, string codeChallenge, string codeChallengeMethod, string? prompt = null)
+		public Uri GetAuthSsoProviderUrl(string provider, string codeChallenge, string codeChallengeMethod, string? prompt = null, string? client = null, string? clientState = null)
 		{
-			return transport.Url(RestPath.Build("/auth/sso/{provider}", new (string, object?)[] { ("provider", (object?)provider) }, new (string, object?)[] { ("code_challenge", (object?)codeChallenge), ("code_challenge_method", (object?)codeChallengeMethod), ("prompt", (object?)prompt) }));
+			return transport.Url(RestPath.Build("/auth/sso/{provider}", new (string, object?)[] { ("provider", (object?)provider) }, new (string, object?)[] { ("code_challenge", (object?)codeChallenge), ("code_challenge_method", (object?)codeChallengeMethod), ("prompt", (object?)prompt), ("client", (object?)client), ("client_state", (object?)clientState) }));
 		}
 
 		/// <summary>Avatar frame catalog</summary>
@@ -17364,9 +22288,9 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Get channel messages</summary>
 		/// <remarks>
-		/// <para>Returns a paginated list of messages for the requested channel. **NOTE:** If a parentMessageId is not provided this will only return top level messages.</para>
+		/// <para>Returns a paginated list of messages for the requested channel. **NOTE:** If a parentMessageId is not provided this will only return top level messages. A game credential reads only a session channel of its own app, and a child in that session also needs the age permission for the session's visibility, as on the socket.</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_channel_id, invalid_before_message_id, invalid_parent_message_id, invalid_limit. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_channel_member. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_channel_id, invalid_before_message_id, invalid_parent_message_id, invalid_limit. 401 Unauthorized: unauthorized. 403 not_channel_member, or forbidden for a child in a game session without the age permission: forbidden, not_channel_member. 500 Internal Server Error: internal_error. 503 auth_unavailable: a child's age permission could not be checked: auth_unavailable.</para>
 		/// </remarks>
 		public async Task<FetchMessagesResponse?> GetChatChannelsChannelIdMessagesAsync(string channelId, string? beforeMessageId = null, string? parentMessageId = null, long? limit = null, CancellationToken cancellationToken = default, string? afterMessageId = null)
 		{
@@ -17390,9 +22314,9 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Create new chat community</summary>
 		/// <remarks>
-		/// <para>Creates and returns a new chat community</para>
+		/// <para>Creates and returns a new chat community owned by the caller. Visibility is required; a public community is open unless joinPolicy says invite_only, and private with open is 400. With `appId` it is a player's community about that game, which must be published, and its name cannot contain "official".</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_name. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_name, invalid_visibility, invalid_join_policy, app_not_published, official_name_reserved. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<CommunityResponse?> PostChatCommunitiesAsync(CreateCommunityRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17404,13 +22328,22 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Community Discovery</summary>
 		/// <remarks>
-		/// <para>Used to discover public accessible communities. The official community of a game that is not yet published is unlisted, like the game: it is joinable by id but left out here.</para>
+		/// <para>Used to discover public accessible communities. The official community of a game that is not yet published is unlisted, like the game: it is joinable by id but left out here. A private community is never listed; an invite-only one is listed with joinPolicy invite_only and cannot be previewed or joined from here.</para>
 		/// <para>Tags: chat.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<List<PublicCommunitiesListResponse>?> GetChatCommunitiesDiscoveryAsync(string? beforeCommunityId = null, long? limit = null, CancellationToken cancellationToken = default)
+		public Task<List<PublicCommunitiesListResponse>?> GetChatCommunitiesDiscoveryAsync(string? beforeCommunityId, long? limit, CancellationToken cancellationToken) =>
+			GetChatCommunitiesDiscoveryAsync(beforeCommunityId, limit, null, cancellationToken);
+
+		/// <summary>Community Discovery</summary>
+		/// <remarks>
+		/// <para>Used to discover public accessible communities. The official community of a game that is not yet published is unlisted, like the game: it is joinable by id but left out here. A private community is never listed; an invite-only one is listed with joinPolicy invite_only and cannot be previewed or joined from here.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<List<PublicCommunitiesListResponse>?> GetChatCommunitiesDiscoveryAsync(string? beforeCommunityId = null, long? limit = null, string? query = null, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/chat/communities/discovery", Array.Empty<(string, object?)>(), new (string, object?)[] { ("beforeCommunityId", (object?)beforeCommunityId), ("limit", (object?)limit) });
+			var requestPath = RestPath.Build("/chat/communities/discovery", Array.Empty<(string, object?)>(), new (string, object?)[] { ("query", (object?)query), ("beforeCommunityId", (object?)beforeCommunityId), ("limit", (object?)limit) });
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => HaivenJsonRead.List<PublicCommunitiesListResponse>(node, path, (node, path) => RestJson.ReadPublicCommunitiesListResponse(node, path)));
 		}
@@ -17429,9 +22362,9 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Community Discovery Preview</summary>
 		/// <remarks>
-		/// <para>Used to preview a public accessible community.</para>
+		/// <para>Used to preview a public, open community. An invite-only community is 403 and a private one is 404, the same as one that does not exist.</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id. 401 Unauthorized: unauthorized. 403 The community is invite only: community_invite_only. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<CommunitiesListResponse?> PostChatCommunitiesDiscoveryCommunityIdPreviewAsync(string communityId, CancellationToken cancellationToken = default)
 		{
@@ -17455,9 +22388,9 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Update chat community</summary>
 		/// <remarks>
-		/// <para>Updates and returns an existing chat community</para>
+		/// <para>Updates and returns an existing chat community. The name and `appId` take community.edit. Visibility and join policy are the owner's alone: anyone else gets 403. Private without a join policy makes the community invite only, and private with open is 400. A game's official community stays public and open (409). `appId` links a player's community to a published game and null unlinks it; it is refused on a studio's community and on a game's official community. A player's community linked to a game cannot have "official" in its name.</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_community_name. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_community_name, invalid_visibility, invalid_join_policy, invalid_app_id, app_not_published, official_name_reserved, bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 409 The community is a game's official community, which stays public and open: official_community_must_stay_public. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<CommunityResponse?> PatchChatCommunitiesCommunityIdAsync(string communityId, UpdateCommunityRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17481,15 +22414,15 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Get community channels</summary>
 		/// <remarks>
-		/// <para>Returns the channels for the given community</para>
+		/// <para>Returns the channels of the community the caller can see, each with canSend. A caller with community.manage_channels also gets each channel's audience.</para>
 		/// <para>Tags: chat.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_community_member. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<List<ListCommunityChannelsRow>?> GetChatCommunitiesCommunityIdChannelsAsync(string communityId, CancellationToken cancellationToken = default)
+		public async Task<List<ChannelResponse>?> GetChatCommunitiesCommunityIdChannelsAsync(string communityId, CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/chat/communities/{community_id}/channels", new (string, object?)[] { ("community_id", (object?)communityId) }, Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
-			return Read(responseText, (node, path) => HaivenJsonRead.List<ListCommunityChannelsRow>(node, path, (node, path) => RestJson.ReadListCommunityChannelsRow(node, path)));
+			return Read(responseText, (node, path) => HaivenJsonRead.List<ChannelResponse>(node, path, (node, path) => RestJson.ReadChannelResponse(node, path)));
 		}
 
 		/// <summary>Create a new channel</summary>
@@ -17520,6 +22453,20 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadUpdateChannelRow(node, path));
 		}
 
+		/// <summary>Set who can see and post in a channel</summary>
+		/// <remarks>
+		/// <para>Replaces the channel's view and send settings. Each is everyone, or listed: only the given roles and groups of the community, and the owner. The everyone role can't be listed. Needs community.manage_channels and sight of the channel; a manager who can't see it gets 404. Online members who gain or lose sight of the channel are sent chat.channel or chat.channel.removed.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_channel_id, invalid_channel_audience. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<ChannelAudience?> PutChatCommunitiesCommunityIdChannelsChannelIdAudienceAsync(string communityId, string channelId, ChannelAudience body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/communities/{community_id}/channels/{channel_id}/audience", new (string, object?)[] { ("community_id", (object?)communityId), ("channel_id", (object?)channelId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("PUT", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadChannelAudience(node, path));
+		}
+
 		/// <summary>Get community groups</summary>
 		/// <remarks>
 		/// <para>Returns an array of groups for the community</para>
@@ -17537,7 +22484,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Creates and returns a new group for the community</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_group_name. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_group_name, invalid_emoji. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, emoji_not_owned. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<GroupResponse?> PostChatCommunitiesCommunityIdGroupsAsync(string communityId, CreateGroupRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17551,7 +22498,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Updates and returns a group for the community</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_group_id, invalid_group_name. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id, invalid_group_id, invalid_group_name, invalid_emoji. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, emoji_not_owned. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<GroupResponse?> PatchChatCommunitiesCommunityIdGroupsGroupIdAsync(string communityId, string groupId, CreateGroupRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17628,7 +22575,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Marks a community image as uploaded and promotes it once it has cleared review. Answers 202 while a verdict is pending and 422 when the image was rejected.</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 409 Conflict: resource_already_exists. 422 Unprocessable Entity: media_rejected. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, invalid_community_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 409 Conflict: upload_missing, upload_content_type_mismatch. 422 Unprocessable Entity: media_rejected. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<Scanning?> PostChatCommunitiesCommunityIdImagesCompleteAsync(string communityId, CompleteCommunityImageRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17679,13 +22626,62 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Join community</summary>
 		/// <remarks>
-		/// <para>Adds calling user as a member to the community **NOTE:** This is will only work for public communities that allow all users to join</para>
+		/// <para>Adds calling user as a member to the community. Only a public, open community can be joined here; the others are joined through an invite.</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id. 401 Unauthorized: unauthorized. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id. 401 Unauthorized: unauthorized. 403 The community is invite only: community_invite_only. 404 The community does not exist, is archived, or is private: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task PostChatCommunitiesCommunityIdJoinAsync(string communityId, CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/chat/communities/{community_id}/join", new (string, object?)[] { ("community_id", (object?)communityId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>List community join requests</summary>
+		/// <remarks>
+		/// <para>Returns a page of the community's pending join requests, oldest first, to its owner alone. Requesters the owner cannot interact with are left out. Pass the `nextCursor` from a response back as `afterRequestId` to get the following page; a null `nextCursor` is the end of the list.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id, bad_request, invalid_limit. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<CommunityJoinRequestsPage?> GetChatCommunitiesCommunityIdJoinRequestsAsync(string communityId, string? afterRequestId = null, long? limit = null, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/communities/{community_id}/join-requests", new (string, object?)[] { ("community_id", (object?)communityId) }, new (string, object?)[] { ("afterRequestId", (object?)afterRequestId), ("limit", (object?)limit) });
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadCommunityJoinRequestsPage(node, path));
+		}
+
+		/// <summary>Request to join community</summary>
+		/// <remarks>
+		/// <para>Asks the owner of a public, invite-only community to let the caller in, and notifies them. An open community is joined instead (409), and a private one is 404, the same as one that does not exist. A player has one request per community. Asking again while it waits, or within 24 hours after the owner denied it, is 409 join_request_pending either way: the player is never told of a deny.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id. 401 Unauthorized: unauthorized. 404 The community does not exist, is archived, or is private: resource_not_found. 409 The community is open, the caller is a member, or a request is pending: community_open, already_community_member, join_request_pending. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PostChatCommunitiesCommunityIdJoinRequestsAsync(string communityId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/communities/{community_id}/join-requests", new (string, object?)[] { ("community_id", (object?)communityId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Approve community join request</summary>
+		/// <remarks>
+		/// <para>Joins the requester to the community, as accepting an invite would. Only the owner may approve.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id, bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 No pending request with this id in the community: request_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PostChatCommunitiesCommunityIdJoinRequestsRequestIdApproveAsync(string communityId, string requestId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/communities/{community_id}/join-requests/{request_id}/approve", new (string, object?)[] { ("community_id", (object?)communityId), ("request_id", (object?)requestId) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Deny community join request</summary>
+		/// <remarks>
+		/// <para>Refuses the request without telling the requester, who may ask again 24 hours later. Only the owner may deny.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id, bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 No pending request with this id in the community: request_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PostChatCommunitiesCommunityIdJoinRequestsRequestIdDenyAsync(string communityId, string requestId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/communities/{community_id}/join-requests/{request_id}/deny", new (string, object?)[] { ("community_id", (object?)communityId), ("request_id", (object?)requestId) }, Array.Empty<(string, object?)>());
 			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
@@ -17714,9 +22710,22 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
+		/// <summary>Report Community</summary>
+		/// <remarks>
+		/// <para>Reports a community to Haiven, with the same reasons as a player or message. The caller can report the same community once per hour, and can't report one they own. **NOTE:** The community's owner is not notified.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PostChatCommunitiesCommunityIdReportAsync(string communityId, CommunityReportRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/communities/{community_id}/report", new (string, object?)[] { ("community_id", (object?)communityId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+		}
+
 		/// <summary>Get community stats</summary>
 		/// <remarks>
-		/// <para>Returns the community's activity summary: open reports, message rate and last activity. Restricted to callers holding community.view_insights, which is the owner unless a role has been granted it. messagesPerDay is the mean over the trailing seven days; lastActiveAt is null for a community with no visible messages.</para>
+		/// <para>Returns the community's activity summary: open reports, message rate and last activity. Restricted to callers holding community.view_insights, which is the owner unless a role has been granted it. messagesPerDay is the mean over the trailing seven days and previousMessagesPerDay the mean over the seven days before; lastActiveAt is null for a community with no visible messages.</para>
 		/// <para>Tags: chat.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_community_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -17733,11 +22742,11 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: chat.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<List<DM>?> GetChatMeAsync(CancellationToken cancellationToken = default)
+		public async Task<List<DMListing>?> GetChatMeAsync(CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/chat/me", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
-			return Read(responseText, (node, path) => HaivenJsonRead.List<DM>(node, path, (node, path) => RestJson.ReadDM(node, path)));
+			return Read(responseText, (node, path) => HaivenJsonRead.List<DMListing>(node, path, (node, path) => RestJson.ReadDMListing(node, path)));
 		}
 
 		/// <summary>Leave DM</summary>
@@ -17769,7 +22778,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Creates and returns a new message</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, content_required, invalid_channel_id, invalid_parent_message_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_channel_member. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, content_required, invalid_channel_id, invalid_parent_message_id, invalid_emoji. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_channel_member, emoji_not_owned. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<MessageSubmission?> PostChatMessagesAsync(SendMessageRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17783,7 +22792,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Edits and returns a message</para>
 		/// <para>Tags: chat.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, content_required, invalid_message_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_message_author. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, content_required, invalid_message_id, invalid_emoji. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_message_author, emoji_not_owned. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<MessageSubmission?> PatchChatMessagesAsync(EditMessageRequest body, CancellationToken cancellationToken = default)
 		{
@@ -17806,9 +22815,33 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadMessageEvent(node, path));
 		}
 
+		/// <summary>Add my reaction to a message</summary>
+		/// <remarks>
+		/// <para>Adds the caller's reaction with one emoji. The caller must be able to send in the message's channel. Adding the same reaction twice is not an error. A message holds up to 20 different emoji.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_message_id, invalid_emoji. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, not_channel_member, emoji_not_owned. 404 Not Found: message_not_found. 409 Conflict: reaction_limit_reached. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task PutChatMessagesMessageIdReactionsEmojiAsync(string messageId, string emoji, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/messages/{message_id}/reactions/{emoji}", new (string, object?)[] { ("message_id", (object?)messageId), ("emoji", (object?)emoji) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("PUT", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Remove my reaction from a message</summary>
+		/// <remarks>
+		/// <para>Removes the caller's reaction with one emoji. It succeeds whether or not the reaction existed.</para>
+		/// <para>Tags: chat.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_message_id, invalid_emoji. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task DeleteChatMessagesMessageIdReactionsEmojiAsync(string messageId, string emoji, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/chat/messages/{message_id}/reactions/{emoji}", new (string, object?)[] { ("message_id", (object?)messageId), ("emoji", (object?)emoji) }, Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
 		/// <summary>Report Message</summary>
 		/// <remarks>
-		/// <para>Reports a chat message to Haiven. The reported author and a snapshot of the message are resolved server-side, so only the reason and details are accepted from the caller. The caller must be a member of the message's channel and can report a given message only once. **NOTE:** The author of the reported message is not notified.</para>
+		/// <para>Reports a chat message to Haiven. The reported author and a snapshot of the message are resolved server-side, so only the reason and details are accepted from the caller. The caller must be a current member of the message's channel or, on a session channel, a former participant of that session reporting a message created during their participation. A game credential may report only a message in a session channel of its own app; any other message answers 403 message_not_accessible. A caller can report a given message only once. **NOTE:** The author of the reported message is not notified.</para>
 		/// <para>Tags: chat.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: failed_to_decode_json, report_reason_invalid, report_self_forbidden, report_limit_reached. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, message_not_accessible. 404 Not Found: message_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -17825,9 +22858,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: games.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task<GameAccessResponse?> GetGamesGameIdAccessAsync(long gameId, CancellationToken cancellationToken = default)
+		public async Task<GameAccessResponse?> GetGamesAccessAsync(CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/access", new (string, object?)[] { ("game_id", (object?)gameId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/access", new (string, object?)[] { ("game_id", (object?)AppId()) }, Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadGameAccessResponse(node, path));
 		}
@@ -17838,9 +22871,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: session_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task<SessionList?> GetGamesGameIdSessionsAsync(long gameId, string? cursor = null, long? limit = null, CancellationToken cancellationToken = default)
+		public async Task<SessionList?> GetGamesSessionsAsync(string? cursor = null, long? limit = null, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions", new (string, object?)[] { ("game_id", (object?)gameId) }, new (string, object?)[] { ("cursor", (object?)cursor), ("limit", (object?)limit) });
+			var requestPath = RestPath.Build("/games/{game_id}/sessions", new (string, object?)[] { ("game_id", (object?)AppId()) }, new (string, object?)[] { ("cursor", (object?)cursor), ("limit", (object?)limit) });
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadSessionList(node, path));
 		}
@@ -17851,9 +22884,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, age_verification_required, parental_consent_required, jurisdiction_prohibited, own_age_verification_required, child_lite_access_available, game_access_required. 404 Not Found: session_not_found. 409 Conflict: connection_not_bound, already_in_session. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable, relay_unavailable.</para>
 		/// </remarks>
-		public async Task<CreateResponse?> PostGamesGameIdSessionsAsync(long gameId, CreateRequest body, CancellationToken cancellationToken = default)
+		public async Task<CreateResponse?> PostGamesSessionsAsync(CreateRequest body, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions", new (string, object?)[] { ("game_id", (object?)gameId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions", new (string, object?)[] { ("game_id", (object?)AppId()) }, Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
 			var responseText = await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadCreateResponse(node, path));
@@ -17865,9 +22898,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: session_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task<Roster?> GetGamesGameIdSessionsSessionIdAsync(long gameId, string sessionId, CancellationToken cancellationToken = default)
+		public async Task<Roster?> GetGamesSessionsSessionIdAsync(string sessionId, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}", new (string, object?)[] { ("game_id", (object?)gameId), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}", new (string, object?)[] { ("game_id", (object?)AppId()), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadRoster(node, path));
 		}
@@ -17878,9 +22911,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: session_not_found. 409 Conflict: session_update_refused. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task<Roster?> PatchGamesGameIdSessionsSessionIdAsync(long gameId, string sessionId, UpdateRequest body, CancellationToken cancellationToken = default)
+		public async Task<Roster?> PatchGamesSessionsSessionIdAsync(string sessionId, UpdateRequest body, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}", new (string, object?)[] { ("game_id", (object?)gameId), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}", new (string, object?)[] { ("game_id", (object?)AppId()), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
 			var responseText = await transport.SendAsync(new RestRequest("PATCH", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadRoster(node, path));
@@ -17892,9 +22925,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: session_not_found, resource_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task PostGamesGameIdSessionsSessionIdInvitesAsync(long gameId, string sessionId, InviteRequest body, CancellationToken cancellationToken = default)
+		public async Task PostGamesSessionsSessionIdInvitesAsync(string sessionId, InviteRequest body, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/invites", new (string, object?)[] { ("game_id", (object?)gameId), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/invites", new (string, object?)[] { ("game_id", (object?)AppId()), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
 			await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
 		}
@@ -17905,9 +22938,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden, age_verification_required, parental_consent_required, jurisdiction_prohibited, own_age_verification_required, child_lite_access_available, kicked_from_session, game_access_required. 404 Not Found: session_not_found. 409 Conflict: connection_not_bound, already_in_session, session_locked, session_full. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task<JoinResponse?> PostGamesGameIdSessionsSessionIdMembersAsync(long gameId, string sessionId, JoinRequest body, CancellationToken cancellationToken = default)
+		public async Task<JoinResponse?> PostGamesSessionsSessionIdMembersAsync(string sessionId, JoinRequest body, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/members", new (string, object?)[] { ("game_id", (object?)gameId), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/members", new (string, object?)[] { ("game_id", (object?)AppId()), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
 			var responseText = await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
 			return Read(responseText, (node, path) => RestJson.ReadJoinResponse(node, path));
@@ -17919,9 +22952,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: session_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task DeleteGamesGameIdSessionsSessionIdMembersMeAsync(long gameId, string sessionId, CancellationToken cancellationToken = default)
+		public async Task DeleteGamesSessionsSessionIdMembersMeAsync(string sessionId, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/members/me", new (string, object?)[] { ("game_id", (object?)gameId), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/members/me", new (string, object?)[] { ("game_id", (object?)AppId()), ("session_id", (object?)sessionId) }, Array.Empty<(string, object?)>());
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
@@ -17931,9 +22964,9 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: sessions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: session_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
-		public async Task DeleteGamesGameIdSessionsSessionIdMembersUserIdAsync(long gameId, string sessionId, string userId, CancellationToken cancellationToken = default)
+		public async Task DeleteGamesSessionsSessionIdMembersUserIdAsync(string sessionId, string userId, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/members/{user_id}", new (string, object?)[] { ("game_id", (object?)gameId), ("session_id", (object?)sessionId), ("user_id", (object?)userId) }, Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/games/{game_id}/sessions/{session_id}/members/{user_id}", new (string, object?)[] { ("game_id", (object?)AppId()), ("session_id", (object?)sessionId), ("user_id", (object?)userId) }, Array.Empty<(string, object?)>());
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
@@ -18144,7 +23177,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Update a role</summary>
 		/// <remarks>
-		/// <para>Updates the name and/or permissions of an existing role.</para>
+		/// <para>Updates the name, color, icon and/or permissions of an existing role. The everyone role takes only permissions, color and icon.</para>
 		/// <para>Tags: permissions.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -18192,6 +23225,19 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
+		/// <summary>Get the offline snapshot keys</summary>
+		/// <remarks>
+		/// <para>Returns the key set that verifies signed offline snapshots: a JWS with typ haiven-offline-keys+jwt, signed by a root key built into the SDK, over the public signing keys. keySet is null when both offline snapshots are off. Caches may keep the answer for an hour (Cache-Control: public, max-age=3600). The route takes no credential. 429 rate_limited carries Retry-After in seconds.</para>
+		/// <para>Tags: public.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<KeysResponse?> GetPublicOfflineKeysAsync(CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/public/offline/keys", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadKeysResponse(node, path));
+		}
+
 		/// <summary>Gets Public studio profile</summary>
 		/// <remarks>
 		/// <para>Returns a publice studio profile using the provided studio slug</para>
@@ -18234,7 +23280,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Report an SDK error</summary>
 		/// <remarks>
-		/// <para>Stores one bounded, retry-safe SDK error report. Stack traces and arbitrary metadata are not accepted. Message and annotated context are optional and should never contain secrets. Annotations identify their provenance as user or agent. A bearer token is optional; when present it must be valid and attributes the report to its account. A game credential is accepted for its own runtime.integrationId only; another one answers 403 forbidden.</para>
+		/// <para>Stores one bounded, retry-safe SDK error report. Stack traces and arbitrary metadata are not accepted. Message is optional. Each annotation requires provenance and context, and neither should contain secrets. Annotations identify their provenance as user or agent. A bearer token is optional; when present it must be valid and attributes the report to its account. A game credential is accepted for its own runtime.integrationId only; another one answers 403 forbidden.</para>
 		/// <para>Tags: telemetry.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -18314,7 +23360,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Get steam data by steam id parsed for Haiven use</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 404 Steam has no app with this id: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: steam_id_required, bad_request. 404 Steam has no app with this id: steam_app_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<AppImport?> GetStudiosAppsSteamImportAsync(long steamID, CancellationToken cancellationToken = default)
 		{
@@ -18356,18 +23402,18 @@ namespace Haiven.Sdk.Rest
 		/// <para>Tags: studio.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<List<ListAppsByStudioRow>?> GetStudiosStudioIdAppsAsync(string studioId, CancellationToken cancellationToken = default)
+		public async Task<List<StudioAppResponse>?> GetStudiosStudioIdAppsAsync(string studioId, CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/studios/{studio_id}/apps", new (string, object?)[] { ("studio_id", (object?)studioId) }, Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
-			return Read(responseText, (node, path) => HaivenJsonRead.List<ListAppsByStudioRow>(node, path, (node, path) => RestJson.ReadListAppsByStudioRow(node, path)));
+			return Read(responseText, (node, path) => HaivenJsonRead.List<StudioAppResponse>(node, path, (node, path) => RestJson.ReadStudioAppResponse(node, path)));
 		}
 
 		/// <summary>Creates new app for the current studio</summary>
 		/// <remarks>
 		/// <para>This will create a new app with the provided details</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: studio_id_required, failed_to_decode_json, invalid_app_name. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<App?> PostStudiosStudioIdAppsAsync(string studioId, CreateAppRequest body, CancellationToken cancellationToken = default)
 		{
@@ -18392,9 +23438,9 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Update existing app</summary>
 		/// <remarks>
-		/// <para>Updates app information. With `autoPublish`, an approved app goes live on its `releaseDate` (on approval, if that has passed); without a release date it waits to be published by hand.</para>
+		/// <para>Updates app information. `releaseKind` and `releaseDate` set what the store says about the launch: `tba` and `coming_soon` take no date, `year` and `month` are estimates kept to the first of their period in UTC, and `day` is the launch date; a `releaseDate` sent alone is a day. With `autoPublish`, an approved app goes live on its release day (on approval, if that has passed). `autoPublish` needs a `day` release: switching it on without one is refused, and changing the kind away from a day clears it.</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: app_id_required, studio_id_required, failed_to_decode_json, invalid_app_name. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<UpdateAppRow?> PatchStudiosStudioIdAppsAppIdAsync(string studioId, string appId, UpdateAppRequest body, CancellationToken cancellationToken = default)
 		{
@@ -18471,6 +23517,32 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => HaivenJsonRead.List<CreateBuildPlatformResponse>(node, path, (node, path) => RestJson.ReadCreateBuildPlatformResponse(node, path)));
 		}
 
+		/// <summary>Create a game's official community</summary>
+		/// <remarks>
+		/// <para>Creates the game's official community, owned by the studio, with the caller as its first member and four text channels under Main: General, Announcements, Events and Changelog. It also becomes the app's official community, the one the game handoff enrolls players into. The app must be the studio's and approved or published; it stays out of discovery and the store page until the game is published. A game has one: a second is a 409 while the first is live. Only the studio owner may create it.</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: studio_id_required, app_id_required, failed_to_decode_json, invalid_community_name. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 The app is not the studio's: resource_not_found. 409 The game already has an official community, or is not approved yet: resource_already_exists, app_not_approved. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<CommunityResponse?> PostStudiosStudioIdAppsAppIdCommunityAsync(string studioId, string appId, OfficialCommunityRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/community", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadCommunityResponse(node, path));
+		}
+
+		/// <summary>Read an installed SDK demo template</summary>
+		/// <remarks>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found.</para>
+		/// </remarks>
+		public async Task<InstalledTemplateResponse?> GetStudiosStudioIdAppsAppIdDemoTemplateAsync(string studioId, string appId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/demo-template", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadInstalledTemplateResponse(node, path));
+		}
+
 		/// <summary>Get apps external links</summary>
 		/// <remarks>
 		/// <para>Returns external links for the Studios app</para>
@@ -18538,6 +23610,19 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadStudioAppHeader(node, path));
 		}
 
+		/// <summary>A game's wishlists, follows, store page views, play and ownership</summary>
+		/// <remarks>
+		/// <para>What the API records about one of the studio's games: how many players wishlist and follow it, its store page views, what its SDK reported from production builds, and who holds it, each split by the players' country: a country is named only when at least 10 players stand behind its numbers, and the rest are summed together. Playtime is not split. Daily series and counts cover the last `days` days, today included.</para>
+		/// <para>Tags: studios.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<AppInsights?> GetStudiosStudioIdAppsAppIdInsightsAsync(string studioId, string appId, long? days = null, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/insights", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, new (string, object?)[] { ("days", (object?)days) });
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadAppInsights(node, path));
+		}
+
 		/// <summary>List an app's launch integrations</summary>
 		/// <remarks>
 		/// <para>Lists the launch integrations registered to the studio's app, by environment. The caller needs app.view_sdk.</para>
@@ -18580,7 +23665,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Get an integration's health</summary>
 		/// <remarks>
-		/// <para>Reports, per platform, SDK and SDK version seen in the retained events, when Haiven last heard from it, its events and sessions in the last 24 hours and its latest sdk.health report, and when each active game server key last authenticated. The caller needs app.view_sdk.</para>
+		/// <para>Reports, per platform, SDK and SDK version seen in the retained events or game connections, when Haiven last heard from it, its events and sessions in the last 24 hours, its latest sdk.health report and when a game session last authenticated over the realtime socket with it, and when each active game server key last authenticated. The caller needs app.view_sdk.</para>
 		/// <para>Tags: studio.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 The integration is not registered to the app: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -18710,6 +23795,61 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadIntegrationSetupResponse(node, path));
 		}
 
+		/// <summary>Set an integration's web origins</summary>
+		/// <remarks>
+		/// <para>Replaces the browser origins that may open the WebSocket for a launch integration registered to the studio's app. The caller needs app.manage_integrations. A cross-origin page connects with wss://&lt;api-host&gt;/v0/ws?integration_id=&lt;public id&gt; when its Origin is one of these. An integration the operator configures is refused with 409. An empty list clears the studio's origins.</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 The integration is not registered to the app: resource_not_found. 409 The operator configures the integration: resource_already_exists. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<IntegrationResponse?> PutStudiosStudioIdAppsAppIdIntegrationsIntegrationIdWebOriginsAsync(string studioId, string appId, string integrationId, SetWebOriginsRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/integrations/{integration_id}/web-origins", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId), ("integration_id", (object?)integrationId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("PUT", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadIntegrationResponse(node, path));
+		}
+
+		/// <summary>List an app's items</summary>
+		/// <remarks>
+		/// <para>Lists the items the studio defined for its game, by ref. The caller needs app.view_sdk.</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_studio_id, invalid_app_id. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<ItemsResponse?> GetStudiosStudioIdAppsAppIdItemsAsync(string studioId, string appId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/items", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadItemsResponse(node, path));
+		}
+
+		/// <summary>Define an item</summary>
+		/// <remarks>
+		/// <para>Defines an item of the studio's game that the game grants to players and, for a consumable, spends. The studio is the item's seller. A ref is permanent and unique across all games, and a ref a game lists for access is taken as well. A client consume right needs a consumable item. The caller needs app.manage_items.</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_studio_id, invalid_app_id, bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 409 The ref is taken, by this game or another, or listed for game access: resource_already_exists. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<ItemResponse?> PostStudiosStudioIdAppsAppIdItemsAsync(string studioId, string appId, CreateItemRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/items", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadItemResponse(node, path));
+		}
+
+		/// <summary>Change an item</summary>
+		/// <remarks>
+		/// <para>Changes an item's name, image or access rights. The ref, the app and consumable cannot change, and a body that names them is refused. A client consume right needs a consumable item, and a client grant right is refused for an item listed for game access. The caller needs app.manage_items.</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_studio_id, invalid_app_id, bad_request. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 The item is not one of the app's items: resource_not_found. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<ItemResponse?> PatchStudiosStudioIdAppsAppIdItemsItemIdAsync(string studioId, string appId, string itemId, UpdateItemRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/items/{item_id}", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId), ("item_id", (object?)itemId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("PATCH", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadItemResponse(node, path));
+		}
+
 		/// <summary>Get media for app</summary>
 		/// <remarks>
 		/// <para>Returns all the app media for the given app</para>
@@ -18727,7 +23867,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>This will create new app media for the Studios app</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json, image_fields_required, unsupported_content_type, media_too_large. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<CreateAppMedia?> PostStudiosStudioIdAppsAppIdMediaAsync(string studioId, string appId, CreateAppMediaRequest body, CancellationToken cancellationToken = default)
 		{
@@ -18754,7 +23894,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Lets the api know that a media item has been successfully uploaded to S3</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json, media_too_large. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 409 Conflict: upload_missing, upload_content_type_mismatch. 422 Unprocessable Entity: media_rejected. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task PostStudiosStudioIdAppsAppIdMediaCompleteAsync(string studioId, string appId, CompleteAppMediaRequest body, CancellationToken cancellationToken = default)
 		{
@@ -18776,11 +23916,25 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("PATCH", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
 		}
 
+		/// <summary>Renew part upload URLs</summary>
+		/// <remarks>
+		/// <para>Signs fresh URLs for parts of a video's multipart upload, for a browser whose part upload was refused because its URL expired</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 409 Conflict: upload_missing. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<RenewAppMediaPartsResponse?> PostStudiosStudioIdAppsAppIdMediaPartsAsync(string studioId, string appId, RenewAppMediaPartsRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/media/parts", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadRenewAppMediaPartsResponse(node, path));
+		}
+
 		/// <summary>Bind an app's official community</summary>
 		/// <remarks>
-		/// <para>Makes a chat community the app's official community: the one players join when they sign in from the game. The caller needs app.edit, and the community must be owned by the caller or by the studio. An app's official community is set once: sending the community it already has answers 200 and changes nothing, and a different one is a 409. A community is official for one app at most.</para>
+		/// <para>Makes a chat community the app's official community: the one players join when they sign in from the game. Only the studio owner may bind one, the game must be approved or published, and the community must be owned by the studio. An app's official community is set once: sending the community it already has answers 200 and changes nothing, and a different one is a 409. A community is official for one app at most.</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 The caller may not edit the app, or the community is not the caller's or the studio's: forbidden. 404 The app is not the studio's, or the community does not exist: resource_not_found. 409 The app has a different official community, or the community is another app's: resource_already_exists. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 The caller is not the studio owner, or the community is not the studio's: forbidden. 404 The app is not the studio's, or the community does not exist: resource_not_found. 409 The app is not approved yet, has a different official community, the community is another app's, or it is private or invite only: official_community_must_stay_public, app_not_approved. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<App?> PutStudiosStudioIdAppsAppIdOfficialCommunityAsync(string studioId, string appId, SetAppOfficialCommunityRequest body, CancellationToken cancellationToken = default)
 		{
@@ -18898,7 +24052,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Sends a draft app, or a rejected one the studio has changed, to Haiven review. It becomes `requires_review` until a reviewer picks it up, and can be withdrawn until then.</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 the app is not this studio's: resource_not_found. 409 the app is not a draft or rejected app: resource_already_exists. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 the app is not this studio's: resource_not_found. 409 the app is not a draft or rejected app. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task PostStudiosStudioIdAppsAppIdReviewSubmitAsync(string studioId, string appId, CancellationToken cancellationToken = default)
 		{
@@ -18955,6 +24109,32 @@ namespace Haiven.Sdk.Rest
 			var requestPath = RestPath.Build("/studios/{studio_id}/apps/{app_id}/tags", new (string, object?)[] { ("studio_id", (object?)studioId), ("app_id", (object?)appId) }, Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { writer.WriteStartArray(); foreach (var item0 in body) { writer.WriteString(item0); } writer.WriteEndArray(); });
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Create the studio community</summary>
+		/// <remarks>
+		/// <para>Creates the studio's own community, owned by the studio, with the caller as its first member. It starts with no channels. Visibility is required, as on POST /chat/communities. A studio has one: a second is a 409 while the first is live. Only the studio owner may create it.</para>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: studio_id_required, failed_to_decode_json, invalid_community_name, invalid_visibility, invalid_join_policy. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 409 Conflict: resource_already_exists. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<CommunityResponse?> PostStudiosStudioIdCommunityAsync(string studioId, StudioCommunityRequest body, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/community", new (string, object?)[] { ("studio_id", (object?)studioId) }, Array.Empty<(string, object?)>());
+			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
+			var responseText = await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadCommunityResponse(node, path));
+		}
+
+		/// <summary>List installable SDK demo templates</summary>
+		/// <remarks>
+		/// <para>Tags: studio.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden.</para>
+		/// </remarks>
+		public async Task<TemplateList?> GetStudiosStudioIdDemoTemplatesAsync(string studioId, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/studios/{studio_id}/demo-templates", new (string, object?)[] { ("studio_id", (object?)studioId) }, Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadTemplateList(node, path));
 		}
 
 		/// <summary>Get studios external links</summary>
@@ -19029,7 +24209,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Marks a studio image as successfully uploaded to S3</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 409 Conflict: upload_missing, upload_content_type_mismatch. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<Scanning?> PostStudiosStudioIdImagesCompleteAsync(string studioId, CompleteStudioImageRequest body, CancellationToken cancellationToken = default)
 		{
@@ -19083,7 +24263,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Removes a current member from the community</para>
 		/// <para>Tags: studio.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: community_id_required, member_id_required, cannot_remove_owner. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 a member leaving a studio that does not exist: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task DeleteStudiosStudioIdMembersMemberIdAsync(string studioId, string memberId, CancellationToken cancellationToken = default)
 		{
@@ -19459,15 +24639,15 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>List My blocked users</summary>
 		/// <remarks>
-		/// <para>Returns a list of users the calling user has blocked</para>
+		/// <para>Returns the users the calling user has blocked, newest first, with each one's username, display name, profile image and avatar frame.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<List<UserBlock>?> GetUsersMeBlockAsync(CancellationToken cancellationToken = default)
+		public async Task<List<BlockedUser>?> GetUsersMeBlockAsync(CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/users/me/block", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
-			return Read(responseText, (node, path) => HaivenJsonRead.List<UserBlock>(node, path, (node, path) => RestJson.ReadUserBlock(node, path)));
+			return Read(responseText, (node, path) => HaivenJsonRead.List<BlockedUser>(node, path, (node, path) => RestJson.ReadBlockedUser(node, path)));
 		}
 
 		/// <summary>Block User</summary>
@@ -19485,7 +24665,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Disables the users account</summary>
 		/// <remarks>
-		/// <para>This can only be done by the user for now</para>
+		/// <para>Disables the signed-in account and signs it out of every game it has connected.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -19495,11 +24675,24 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("PUT", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
+		/// <summary>List the emoji I own</summary>
+		/// <remarks>
+		/// <para>Returns the emoji packs the user owns. Standard emoji are not listed.</para>
+		/// <para>Tags: emoji.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<ListResponse?> GetUsersMeEmojiAsync(CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/users/me/emoji", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadListResponse(node, path));
+		}
+
 		/// <summary>Get my entitlements</summary>
 		/// <remarks>
-		/// <para>Returns the authenticated account's active item, subscription and founder entitlements from one versioned projection snapshot. The response never contains payment-provider, billing, ledger, or source-operation identifiers.</para>
+		/// <para>Returns the authenticated account's active item, subscription and founder entitlements, read in one statement. Every record carries source: haiven for what Haiven gave the player, game for an item a game defined or lists for access. A web bearer gets the whole account and projectionVersion. A game credential gets Haiven's records and its own game's, never another game's, and no projectionVersion. A game's answer carries revision, the first 16 hex characters of the SHA-256 of its records ordered by code, which is also the ETag, with Cache-Control: private, no-cache. A request whose If-None-Match names it answers 304 with no body. snapshot, the signed offline copy of the records, is present while the deployment's offline entitlements snapshot is on. The response never contains payment-provider, billing, ledger, or source-operation identifiers. 401 means the bearer was refused and the player must sign in again; 503 auth_unavailable means the bearer verified but the account could not be read, and the client retries. 429 rate_limited carries Retry-After in seconds.</para>
 		/// <para>Tags: users, entitlements.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
 		public async Task<AccountEntitlementsResponse?> GetUsersMeEntitlementsAsync(CancellationToken cancellationToken = default)
 		{
@@ -19510,7 +24703,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Feedback for the current user</summary>
 		/// <remarks>
-		/// <para>Processes feedback from the current user about the Haiven platform. **NOTE:** The total request body can be no larger than 40MB and all screenshots cannot exceed 30MB</para>
+		/// <para>Processes feedback from the current user about the Haiven platform. **NOTE:** The total request body can be no larger than 40MB and all screenshots cannot exceed 30MB Feedback with the child_safety category is emailed to the moderation inbox instead of support, or to support when no moderation inbox is set.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -19521,17 +24714,30 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("POST", requestPath, requestBody, requestBody is null ? null : "application/json"), cancellationToken).ConfigureAwait(false);
 		}
 
+		/// <summary>The games I follow</summary>
+		/// <remarks>
+		/// <para>The games the caller follows as store cards, newest follow first.</para>
+		/// <para>Tags: users.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<AppPage?> GetUsersMeFollowsAsync(long? limit = null, long? offset = null, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/users/me/follows", Array.Empty<(string, object?)>(), new (string, object?)[] { ("limit", (object?)limit), ("offset", (object?)offset) });
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadAppPage(node, path));
+		}
+
 		/// <summary>List My Friends</summary>
 		/// <remarks>
 		/// <para>Returns all friends for the current user</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<List<UserRelationship>?> GetUsersMeFriendsAsync(CancellationToken cancellationToken = default)
+		public async Task<List<FriendListing>?> GetUsersMeFriendsAsync(CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/users/me/friends", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
 			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
-			return Read(responseText, (node, path) => HaivenJsonRead.List<UserRelationship>(node, path, (node, path) => RestJson.ReadUserRelationship(node, path)));
+			return Read(responseText, (node, path) => HaivenJsonRead.List<FriendListing>(node, path, (node, path) => RestJson.ReadFriendListing(node, path)));
 		}
 
 		/// <summary>List My Friend Requests</summary>
@@ -19627,7 +24833,8 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>List my connected games</summary>
 		/// <remarks>
-		/// <para>Lists the game credentials issued to the caller in the last 30 days, newest first, at most 100, revoked and expired ones included. A game credential cannot call this route.</para>
+		/// <para>Deprecated.</para>
+		/// <para>Deprecated: a game credential issued now is stateless and has no record, so it is never listed. Lists only credentials issued before then: every live one plus at most 100 issued in the last 30 days, newest first, each with its finite expiresAt. The list empties as those expire; the route goes with them. A game credential cannot call this route.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: internal_error.</para>
 		/// </remarks>
@@ -19638,9 +24845,10 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadGameCredentialsResponse(node, path));
 		}
 
-		/// <summary>Disconnect a game</summary>
+		/// <summary>Sign out of all games by integration (deprecated)</summary>
 		/// <remarks>
-		/// <para>Revokes every live game credential the caller holds for one launch integration and closes the game sockets they opened. Each login handoff issues a new credential, so this is what disconnects a game.</para>
+		/// <para>Deprecated.</para>
+		/// <para>Deprecated, because disconnecting one game now signs out of all of them: use POST /users/me/game-credentials/sign-out. This signs the caller out of all games, as that route does, whichever integration it names.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: internal_error.</para>
 		/// </remarks>
@@ -19650,9 +24858,22 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
-		/// <summary>Revoke one game credential</summary>
+		/// <summary>Sign out of all games</summary>
 		/// <remarks>
-		/// <para>Revokes one of the caller's game credentials at once and closes the game sockets it opened. Revoking one that is already revoked or expired succeeds. The game can still get a new credential through the login handoff while the caller's web session is active.</para>
+		/// <para>Ends every game credential the caller has been issued so far, on every device, and closes the game sockets they opened. It advances the account's game logout watermark, as website logout does, without ending the web session. A game can get a new credential through the login handoff afterwards. A game credential cannot call this route.</para>
+		/// <para>Tags: users.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: internal_error.</para>
+		/// </remarks>
+		public async Task PostUsersMeGameCredentialsSignOutAsync(CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/users/me/game-credentials/sign-out", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
+			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>Sign out of all games by a legacy credential (deprecated)</summary>
+		/// <remarks>
+		/// <para>Deprecated.</para>
+		/// <para>Deprecated, because one credential can no longer be revoked alone: use POST /users/me/game-credentials/sign-out. When credential_id is one of the caller's credentials issued before game credentials became stateless, this signs the caller out of all games, as that route does. Any other ID is not found. A game can get a new credential through the login handoff while the caller's web session is active.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 404 Not Found: resource_not_found. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: internal_error.</para>
 		/// </remarks>
@@ -19660,6 +24881,19 @@ namespace Haiven.Sdk.Rest
 		{
 			var requestPath = RestPath.Build("/users/me/game-credentials/{credential_id}", new (string, object?)[] { ("credential_id", (object?)credentialId) }, Array.Empty<(string, object?)>());
 			await transport.SendAsync(new RestRequest("DELETE", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <summary>My game library</summary>
+		/// <remarks>
+		/// <para>The games the caller holds, as store cards: every game with a store page that they hold an unrevoked grant for, bought or given. A game with no access items needs no grant, so a free one is not listed. Filters match the catalog's: `tag` may repeat and matches games carrying every tag given. `sort` is `recent` (newest to join the library first, the default) or `name`.</para>
+		/// <para>Tags: users.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<AppPage?> GetUsersMeGamesAsync(string? q = null, IEnumerable<string>? tag = null, string? platform = null, string? sort = null, long? limit = null, long? offset = null, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/users/me/games", Array.Empty<(string, object?)>(), new (string, object?)[] { ("q", (object?)q), ("tag", (object?)tag), ("platform", (object?)platform), ("sort", (object?)sort), ("limit", (object?)limit), ("offset", (object?)offset) });
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadAppPage(node, path));
 		}
 
 		/// <summary>Create user image</summary>
@@ -19680,7 +24914,7 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Marks a user image as successfully uploaded to S3</para>
 		/// <para>Tags: users.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 409 Conflict: upload_missing, upload_content_type_mismatch. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
 		public async Task<Scanning?> PostUsersMeImagesCompleteAsync(CompleteUserImageRequest body, CancellationToken cancellationToken = default)
 		{
@@ -19717,6 +24951,19 @@ namespace Haiven.Sdk.Rest
 			return Read(responseText, (node, path) => RestJson.ReadInterests(node, path));
 		}
 
+		/// <summary>Get my inventory</summary>
+		/// <remarks>
+		/// <para>Returns the items the authenticated account holds, read in one statement: each durable item once with quantity 1, and each consumable whose balance is above zero. Every record carries source: haiven for what Haiven gave the player, game for an item a game defined or lists for access. A web bearer gets every item with its kind, and gameId on a game's item. A game credential gets Haiven's items and its own game's, never another game's, and consumeAccess on each consumable. A game's answer carries revision, the first 16 hex characters of the SHA-256 of its records ordered by ref, which is also the ETag, with Cache-Control: private, no-cache. A request whose If-None-Match names it answers 304 with no body. snapshot, the signed offline copy of the records, is present while the deployment's offline inventory snapshot is on. 401 means the bearer was refused and the player must sign in again; 503 auth_unavailable means the bearer verified but the account could not be read, and the client retries. 429 rate_limited carries Retry-After in seconds.</para>
+		/// <para>Tags: users, inventory.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
+		/// </remarks>
+		public async Task<InventoryResponse?> GetUsersMeInventoryAsync(CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/users/me/inventory", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadInventoryResponse(node, path));
+		}
+
 		/// <summary>Get User Invites</summary>
 		/// <remarks>
 		/// <para>Returns all active invites targeted at the current user</para>
@@ -19744,7 +24991,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Change current user password</summary>
 		/// <remarks>
-		/// <para>Allows current user only to change their password. Every other session the user has is ended; the one making the request stays signed in.</para>
+		/// <para>Allows current user only to change their password. Every other session the user has is ended; the one making the request stays signed in. Every game the account has connected is signed out.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: invalid_json, previous_password_required, new_password_required, passwords_match. 401 Unauthorized: unauthorized. 429 Too Many Requests: rate_limited. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -19798,9 +25045,9 @@ namespace Haiven.Sdk.Rest
 		/// <remarks>
 		/// <para>Sets the current users status</para>
 		/// <para>Tags: users.</para>
-		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 500 Internal Server Error: internal_error.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 403 Forbidden: emoji_not_owned. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
-		public async Task<Status?> PostUsersMePresenceStatusAsync(Status body, CancellationToken cancellationToken = default)
+		public async Task<Status?> PostUsersMePresenceStatusAsync(SetStatusRequest body, CancellationToken cancellationToken = default)
 		{
 			var requestPath = RestPath.Build("/users/me/presence/status", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
 			var requestBody = body is null ? null : Serialize(writer => { RestJson.Write(writer, body); });
@@ -19889,7 +25136,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>Get my subscriber-reward eligibility</summary>
 		/// <remarks>
-		/// <para>Returns whether the authenticated account may receive subscriber rewards, and the statuses games may see, read from the same versioned entitlement projection as GET /users/me/entitlements. A status such as founder does not make an account eligible; statuses report it separately. statuses[].code is an open vocabulary: a client keeps working when a code it does not know appears. A game branches on eligible or basis, never on a subscription product code. The route is on the game credential route list: it takes a game credential, and a web bearer only where the deployment allows one on game routes (development and sandbox); elsewhere a web bearer answers 403 forbidden.</para>
+		/// <para>Returns whether the authenticated account may receive subscriber rewards, and the statuses games may see, read from the same versioned entitlement projection as GET /users/me/entitlements. A status such as founder does not make an account eligible; statuses report it separately. statuses[].code is an open vocabulary: a client keeps working when a code it does not know appears. A game branches on eligible or basis, never on a subscription product code. The route is on the game credential route list: it takes a game credential, and a web bearer only where the deployment allows one on game routes (development and sandbox); elsewhere a web bearer answers 403 forbidden. projectionVersion is left out of the answer to a game credential.</para>
 		/// <para>Tags: users, rewards.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 401 Unauthorized: unauthorized. 403 Forbidden: forbidden. 500 Internal Server Error: internal_error. 503 Service Unavailable: auth_unavailable.</para>
 		/// </remarks>
@@ -19927,7 +25174,7 @@ namespace Haiven.Sdk.Rest
 
 		/// <summary>End one session</summary>
 		/// <remarks>
-		/// <para>Ends a single session by id, revoking its refresh token. A session id that is not the caller's reports as not found. Ending the session the request was made from also clears the caller's refresh cookie.</para>
+		/// <para>Ends a single session by id, revoking its refresh token, and signs the account out of every game it has connected so far. A session id that is not the caller's reports as not found. Ending the session the request was made from also clears the caller's refresh cookie.</para>
 		/// <para>Tags: users.</para>
 		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 404 Not Found: resource_not_found. 500 Internal Server Error: internal_error.</para>
 		/// </remarks>
@@ -20025,14 +25272,27 @@ namespace Haiven.Sdk.Rest
 			await transport.SendAsync(new RestRequest("POST", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 
+		/// <summary>My wishlist</summary>
+		/// <remarks>
+		/// <para>The caller's wishlist as store cards, newest addition first.</para>
+		/// <para>Tags: users.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): 400 Bad Request: bad_request, failed_to_decode_json. 401 Unauthorized: unauthorized. 500 Internal Server Error: internal_error.</para>
+		/// </remarks>
+		public async Task<AppPage?> GetUsersMeWishlistAsync(long? limit = null, long? offset = null, CancellationToken cancellationToken = default)
+		{
+			var requestPath = RestPath.Build("/users/me/wishlist", Array.Empty<(string, object?)>(), new (string, object?)[] { ("limit", (object?)limit), ("offset", (object?)offset) });
+			var responseText = await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
+			return Read(responseText, (node, path) => RestJson.ReadAppPage(node, path));
+		}
+
 		/// <summary>Establish WebSocket Connection</summary>
 		/// <remarks>
-		/// <para>Upgrade the connection to a WebSocket hub. Clients should connect using `wss://haiven.gg/v0/ws` and a documented surface-major subprotocol.</para>
+		/// <para>Upgrade the connection to a WebSocket hub. Clients should connect using `wss://haiven.gg/v0/ws` and a documented surface-major subprotocol. A page on another origin also sends `integration_id`, the public launch integration id whose stored web origins include that page. Same-host and empty Origin need no integration id. Listed origins are exact; a wildcard is ignored.</para>
 		/// <para>Tags: websocket.</para>
 		/// </remarks>
-		public async Task GetWsAsync(CancellationToken cancellationToken = default)
+		public async Task GetWsAsync(string? integrationId = null, CancellationToken cancellationToken = default)
 		{
-			var requestPath = RestPath.Build("/ws", Array.Empty<(string, object?)>(), Array.Empty<(string, object?)>());
+			var requestPath = RestPath.Build("/ws", Array.Empty<(string, object?)>(), new (string, object?)[] { ("integration_id", (object?)integrationId) });
 			await transport.SendAsync(new RestRequest("GET", requestPath, null, null), cancellationToken).ConfigureAwait(false);
 		}
 	}

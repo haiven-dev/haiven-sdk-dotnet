@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Haiven.Sdk.Contracts;
+using Haiven.Sdk.Contracts.V0;
 
 namespace Haiven.Sdk
 {
@@ -18,7 +18,10 @@ namespace Haiven.Sdk
         Unconfirmed,
         /// <summary>Accepted and visible to the channel (<c>allowed</c> or <c>warned</c>).</summary>
         Accepted,
-        /// <summary>Accepted but held for moderation (<c>pending</c> or <c>review_pending</c>).</summary>
+        /// <summary>
+        /// Accepted but held for moderation (<c>pending</c> or <c>review_pending</c>).
+        /// Not final: a later <c>chat.message.moderated</c> moves it on.
+        /// </summary>
         Held,
         /// <summary>Accepted but not shown (<c>hidden</c> or <c>blocked</c>).</summary>
         Removed,
@@ -45,7 +48,7 @@ namespace Haiven.Sdk
         public OutgoingChatState State { get; internal set; } = OutgoingChatState.Sending;
         /// <summary>The server's message id, once a reply named it.</summary>
         public string? MessageId { get; internal set; }
-        /// <summary>The server's moderation state, as the reply carried it.</summary>
+        /// <summary>The server's moderation state, as the reply or a later <c>chat.message.moderated</c> carried it.</summary>
         public string? ModerationState { get; internal set; }
         /// <summary>The error code of a refusal.</summary>
         public string? Error { get; internal set; }
@@ -60,6 +63,10 @@ namespace Haiven.Sdk
     /// on the next session resends it under the same id. The server treats that
     /// as the same message (clientMessageId deduplication), so a
     /// lost reply never becomes a lost or doubled message.
+    ///
+    /// A held message stays in the outbox. The server tells only its author when a
+    /// later moderation decision changes it, with <c>chat.message.moderated</c>
+    /// carrying the client message id, and that moves the message to its new state.
     ///
     /// Nothing here throws on a network failure: a send without a usable session
     /// is kept and resent on attach. That is what keeps a chat failure from
@@ -89,20 +96,20 @@ namespace Haiven.Sdk
         /// <summary>Messages this player sent, oldest first, until <see cref="Forget"/>.</summary>
         public IReadOnlyList<OutgoingChatMessage> Outbox => outbox;
 
-        /// <summary>Raised whenever an outgoing message changes state.</summary>
+        /// <summary>Raised whenever an outgoing message changes state, including a held message a later moderation decision settles.</summary>
         public event Action<OutgoingChatMessage>? OutgoingChanged;
 
         /// <summary><c>chat.message</c>: a message reached a channel this player is in.</summary>
-        public event Action<ChatMessageV0>? MessageReceived;
+        public event Action<ChatMessage>? MessageReceived;
 
         /// <summary><c>chat.message.updated</c>: a message was edited.</summary>
-        public event Action<ChatMessageV0>? MessageUpdated;
+        public event Action<ChatMessage>? MessageUpdated;
 
         /// <summary><c>chat.message.deleted</c>: a message was deleted.</summary>
-        public event Action<ChatMessageV0>? MessageDeleted;
+        public event Action<ChatMessage>? MessageDeleted;
 
         /// <summary><c>chat.typing</c>: someone is typing.</summary>
-        public event Action<ChatTypingV0>? Typing;
+        public event Action<ChatTyping>? Typing;
 
         /// <summary>The channel marked open with <see cref="SetActiveChannel"/>, if any.</summary>
         public string? ActiveChannelId => activeChannelId;
@@ -144,7 +151,7 @@ namespace Haiven.Sdk
         {
             if (session is { State: not HaivenSessionState.Closed } && !Waits(channelId))
             {
-                session.Send(WsTypes.ChatTyping, new ChatTypingV0 { ChannelId = channelId, IsTyping = true });
+                session.Send(WsTypes.ChatTyping, new ChatTyping { ChannelId = channelId, IsTyping = true });
             }
         }
 
@@ -178,7 +185,10 @@ namespace Haiven.Sdk
             if (activeChannelId == channelId) activeChannelId = null;
         }
 
-        /// <summary>Stops tracking messages that reached a final state.</summary>
+        /// <summary>
+        /// Stops tracking a message that reached a final state. <see cref="OutgoingChatState.Held"/>
+        /// is not final: a forgotten held message never learns its moderation decision.
+        /// </summary>
         public void Forget(OutgoingChatMessage message) => outbox.Remove(message);
 
         public void Dispose() => Detach();
@@ -216,7 +226,7 @@ namespace Haiven.Sdk
 
         private void Write(OutgoingChatMessage message)
         {
-            var frame = session!.Send(WsTypes.ChatSend, new ChatSendRequestV0
+            var frame = session!.Send(WsTypes.ChatSend, new ChatSendRequest
             {
                 ChannelId = message.ChannelId,
                 ParentMessageId = message.ParentMessageId,
@@ -268,19 +278,42 @@ namespace Haiven.Sdk
             var frame = received.Frame;
             switch (frame.Type)
             {
-                case WsTypes.ChatMessage when WsApi.Decode<ChatMessageV0>(frame) is { } message:
+                case WsTypes.ChatMessage when WsApi.Decode<ChatMessage>(frame) is { } message:
                     MessageReceived?.Invoke(message);
                     break;
-                case WsTypes.ChatMessageUpdated when WsApi.Decode<ChatMessageV0>(frame) is { } message:
+                case WsTypes.ChatMessageUpdated when WsApi.Decode<ChatMessage>(frame) is { } message:
                     MessageUpdated?.Invoke(message);
                     break;
-                case WsTypes.ChatMessageDeleted when WsApi.Decode<ChatMessageV0>(frame) is { } message:
+                case WsTypes.ChatMessageDeleted when WsApi.Decode<ChatMessage>(frame) is { } message:
                     MessageDeleted?.Invoke(message);
                     break;
-                case WsTypes.ChatTyping when WsApi.Decode<ChatTypingV0>(frame) is { } typing:
+                case WsTypes.ChatTyping when WsApi.Decode<ChatTyping>(frame) is { } typing:
                     Typing?.Invoke(typing);
                     break;
+                case WsTypes.ChatMessageModerated when WsApi.Decode<ChatMessageModerated>(frame) is { } moderated:
+                    Moderated(moderated);
+                    break;
             }
+        }
+
+        // A later moderation decision on a message this player sent, such as a
+        // held message the moderation service allowed or blocked. The event goes
+        // only to the author and carries the client message id the send used.
+        private void Moderated(ChatMessageModerated moderated)
+        {
+            var message = Find(moderated.ClientMessageId, moderated.MessageId);
+            // A refused send never became a message, so no decision applies to it.
+            if (message is null || message.State == OutgoingChatState.Refused) return;
+            message.MessageId ??= moderated.MessageId;
+            message.ModerationState = moderated.ModerationState;
+            Change(message, StateFor(moderated.ModerationState));
+        }
+
+        private OutgoingChatMessage? Find(string? clientMessageId, string? messageId)
+        {
+            if (!string.IsNullOrEmpty(clientMessageId)) return outbox.FirstOrDefault(m => m.ClientMessageId == clientMessageId);
+            if (!string.IsNullOrEmpty(messageId)) return outbox.FirstOrDefault(m => m.MessageId == messageId);
+            return null;
         }
 
         private void OnClosed(int code, string reason)

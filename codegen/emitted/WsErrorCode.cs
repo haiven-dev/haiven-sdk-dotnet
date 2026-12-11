@@ -71,6 +71,8 @@ namespace Haiven.Wire
 		public static readonly WsErrorCode UnknownAvailability = new("unknown_availability");
 		public static readonly WsErrorCode InvalidStatusEmoji = new("invalid_status_emoji");
 		public static readonly WsErrorCode StatusTextTooLong = new("status_text_too_long");
+		public static readonly WsErrorCode InvalidEmoji = new("invalid_emoji");
+		public static readonly WsErrorCode EmojiNotOwned = new("emoji_not_owned");
 		public static readonly WsErrorCode AgeAssuranceUnavailable = new("age_assurance_unavailable");
 		public static readonly WsErrorCode AgeVerificationRequired = new("age_verification_required");
 		public static readonly WsErrorCode ParentalConsentRequired = new("parental_consent_required");
@@ -141,6 +143,8 @@ namespace Haiven.Wire
 			"unknown_availability",
 			"invalid_status_emoji",
 			"status_text_too_long",
+			"invalid_emoji",
+			"emoji_not_owned",
 			"age_assurance_unavailable",
 			"age_verification_required",
 			"parental_consent_required",

@@ -324,6 +324,15 @@ namespace Haiven.Sdk.Json
         }
     }
 
+    /// <summary>
+    /// Lets an adapter write one native JSON object before the untyped writer
+    /// treats that value as a sequence.
+    /// </summary>
+    internal interface IHaivenJsonObjectSink
+    {
+        bool TryWriteObject(IHaivenJsonWriter writer, object value);
+    }
+
     /// <summary>Writes values whose type is only known at run time, such as a session payload.</summary>
     public static class HaivenJsonWrite
     {
@@ -369,6 +378,10 @@ namespace Haiven.Sdk.Json
                 writer.WriteEndObject();
                 return;
             }
+
+            // A System.Text.Json JsonObject is a sequence of pairs. The adapter
+            // writes it as an object before that sequence becomes an array.
+            if (codec is IHaivenJsonObjectSink sink && sink.TryWriteObject(writer, value)) return;
 
             if (value is IEnumerable sequence)
             {

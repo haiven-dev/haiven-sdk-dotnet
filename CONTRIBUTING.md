@@ -1,7 +1,8 @@
 # Contributing
 
 Contributions are welcome. This repository is public. Bug reports, fixes,
-and documentation improvements are all useful.
+and documentation improvements are all useful. Contributions are accepted
+under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
 ## Issues
 

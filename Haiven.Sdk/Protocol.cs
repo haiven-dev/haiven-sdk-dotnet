@@ -63,6 +63,19 @@ namespace Haiven.Sdk
         public string? Error { get; private set; }
 
         /// <summary>
+        /// What to do about <see cref="Error"/>, present exactly when it is. An
+        /// unrecognised code gets the <c>unknown-code</c> guidance and keeps its value.
+        /// </summary>
+        public ErrorGuidance? Guidance { get; internal set; }
+
+        /// <summary>
+        /// Whether this build's realtime error vocabulary knows <see cref="Error"/>,
+        /// reported apart from its value: a code minted after this build is still
+        /// in <see cref="Error"/>, but is not recognised. False when there is no error.
+        /// </summary>
+        public bool IsErrorRecognised => Error is not null && new global::Haiven.Wire.WsErrorCode(Error).IsRecognised;
+
+        /// <summary>
         /// True when this frame answers something the client sent.
         ///
         /// Reads the presence of <see cref="Success"/> rather than its value: a
@@ -111,6 +124,7 @@ namespace Haiven.Sdk
             if (root.TryGetProperty("error", out var error))
             {
                 frame.Error = HaivenJsonRead.NullableString(error, "frame.error");
+                if (frame.Error != null) frame.Guidance = ErrorGuidance.For(ErrorGuidanceSurface.Ws, frame.Error);
             }
 
             if (root.TryGetProperty("payload", out var payload))

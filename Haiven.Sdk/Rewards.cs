@@ -21,11 +21,26 @@ namespace Haiven.Sdk
     public sealed class HaivenRestException : Exception
     {
         public HaivenRestException(int statusCode, string? body, string? message = null)
+            : this(statusCode, body, message, null)
+        {
+        }
+
+        /// <summary>
+        /// A refusal whose guidance links to <paramref name="environment"/>'s docs
+        /// (see <see cref="HaivenConfig.Environment"/>).
+        /// </summary>
+        public HaivenRestException(int statusCode, string? body, string? message, string? environment)
             : base(message ?? "haiven: the request failed with HTTP " + statusCode + ".")
         {
             StatusCode = statusCode;
             Body = body;
-            Code = CodeOf(body);
+            Code = StringMember(body, "code");
+            Reason = StringMember(body, "reason");
+            IsCodeRecognised = Code is not null && new global::Haiven.Wire.ErrorCode(Code).IsRecognised;
+            Guidance = Code is null
+                ? ErrorGuidance.For(ErrorGuidanceSurface.HttpStatus, statusCode.ToString(System.Globalization.CultureInfo.InvariantCulture), null, environment)
+                : ErrorGuidance.For(ErrorGuidanceSurface.Rest, Code, Reason, environment);
+            hasEnvironment = environment != null;
         }
 
         /// <summary>The HTTP status.</summary>
@@ -37,16 +52,51 @@ namespace Haiven.Sdk
         /// <summary>The error body's code, verbatim; null when it has none. Branch on this, never on the message.</summary>
         public string? Code { get; }
 
-        private static string? CodeOf(string? body)
+        /// <summary>The additive reason a refusal carried, such as <c>redirect_not_allowed</c>; null when it has none.</summary>
+        public string? Reason { get; }
+
+        /// <summary>
+        /// Whether this build's REST error vocabulary knows <see cref="Code"/>,
+        /// reported apart from its value: a code minted after this build is still
+        /// in <see cref="Code"/>, but is not recognised. False when there is no code.
+        /// </summary>
+        public bool IsCodeRecognised { get; }
+
+        /// <summary>
+        /// What to do about it: the guidance for <see cref="Code"/> (and
+        /// <see cref="Reason"/>), or for the bare status when the response carried
+        /// no error body. An unrecognised code gets the <c>unknown-code</c>
+        /// guidance and keeps its value.
+        /// </summary>
+        public ErrorGuidance Guidance { get; private set; }
+
+        private bool hasEnvironment;
+
+        /// <summary>
+        /// Links <see cref="Guidance"/> to <paramref name="environment"/>'s docs when
+        /// the refusal was built without one, as a transport that does not know the
+        /// configuration builds it. Guidance built for an environment is kept.
+        /// </summary>
+        internal void UseEnvironment(string? environment)
+        {
+            if (hasEnvironment || environment is null) return;
+            Guidance = Guidance.InEnvironment(environment);
+            hasEnvironment = true;
+        }
+
+        /// <summary>The exception, then the next step and docs URL.</summary>
+        public override string ToString() => base.ToString() + System.Environment.NewLine + Guidance;
+
+        private static string? StringMember(string? body, string name)
         {
             if (string.IsNullOrEmpty(body)) return null;
             try
             {
                 var root = HaivenJson.Parse(body!);
                 return root.Kind == HaivenJsonKind.Object
-                    && root.TryGetProperty("code", out var code)
-                    && code.Kind == HaivenJsonKind.String
-                        ? code.GetString()
+                    && root.TryGetProperty(name, out var value)
+                    && value.Kind == HaivenJsonKind.String
+                        ? value.GetString()
                         : null;
             }
             catch (HaivenJsonException)

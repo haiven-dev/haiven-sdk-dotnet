@@ -276,23 +276,33 @@ namespace Haiven.Sdk.Tests
         private static async Task PhaseOneAccessPreservesTransportSemantics(Action<string, bool> check)
         {
             var transport = new ScriptedTransport();
-            var api = new RestApi(transport);
+            var api = new RestApi(transport, null, "100427-k3f9x2m7q4wd");
 
             transport.Next(_ => "{\"access\":true,\"basis\":\"free\",\"permanent\":true,\"refundHold\":false}");
-            var access = await PlayerAccess.GetGameAsync(api, 42);
+            var access = await PlayerAccess.GetGameAsync(api);
             check("game access delegates to the generated route",
-                access?.Access == true && transport.Sent[0].Method == "GET" && transport.Sent[0].Path == "/games/42/access");
+                access?.Access == true && transport.Sent[0].Method == "GET" && transport.Sent[0].Path == "/games/100427/access");
 
             transport.Next(_ => null);
-            check("a successful no-body game access reply remains null", await PlayerAccess.GetGameAsync(api, 42) is null);
+            check("a successful no-body game access reply remains null", await PlayerAccess.GetGameAsync(api) is null);
 
             var openFailure = new HaivenRestException(503, Refusal(503, "auth_backend_changed"));
             transport.Next(_ => throw openFailure);
             Exception? observed = null;
-            try { await PlayerAccess.GetGameAsync(api, 42); }
+            try { await PlayerAccess.GetGameAsync(api); }
             catch (Exception error) { observed = error; }
             check("game access preserves an open REST error unchanged",
                 ReferenceEquals(openFailure, observed) && openFailure.Code == "auth_backend_changed");
+
+            var sentBefore = transport.Sent.Count;
+            foreach (var environmentId in new[] { null, "boss-room", "100427-K3F9X2M7Q4WD", "012345-k3f9x2m7q4wd", "100427-k3f9x2m7q4w", "100427-k3f9x2m7q4wd\n" })
+            {
+                Exception? refused = null;
+                try { await PlayerAccess.GetGameAsync(new RestApi(transport, null, environmentId)); }
+                catch (Exception error) { refused = error; }
+                check($"a game route refuses the environment id {environmentId ?? "null"} before sending",
+                    refused is InvalidOperationException && transport.Sent.Count == sentBefore);
+            }
 
             var eligibility = new RewardEligibilityResponse
             {

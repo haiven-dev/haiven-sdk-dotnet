@@ -1,5 +1,5 @@
 using System;
-using Haiven.Sdk.Contracts;
+using Haiven.Sdk.Contracts.V0;
 
 namespace Haiven.Sdk
 {
@@ -100,16 +100,16 @@ namespace Haiven.Sdk
         public string ChannelId { get; }
 
         /// <summary>A new message on this session's channel.</summary>
-        public event Action<ChatMessageV0>? MessageReceived;
+        public event Action<ChatMessage>? MessageReceived;
 
         /// <summary>An edited message on this session's channel.</summary>
-        public event Action<ChatMessageV0>? MessageUpdated;
+        public event Action<ChatMessage>? MessageUpdated;
 
         /// <summary>A deleted message on this session's channel.</summary>
-        public event Action<ChatMessageV0>? MessageDeleted;
+        public event Action<ChatMessage>? MessageDeleted;
 
         /// <summary>A typing update on this session's channel.</summary>
-        public event Action<ChatTypingV0>? Typing;
+        public event Action<ChatTyping>? Typing;
 
         /// <summary>Sends a message to this session's channel.</summary>
         public OutgoingChatMessage Send(string content, string? parentMessageId = null)
@@ -167,22 +167,22 @@ namespace Haiven.Sdk
 
         private void OnEnded(HaivenP2PEndReason reason, string? code) => chat.Resend(ChannelId);
 
-        private void OnMessageReceived(ChatMessageV0 message)
+        private void OnMessageReceived(ChatMessage message)
         {
             if (message.ChannelId == ChannelId) MessageReceived?.Invoke(message);
         }
 
-        private void OnMessageUpdated(ChatMessageV0 message)
+        private void OnMessageUpdated(ChatMessage message)
         {
             if (message.ChannelId == ChannelId) MessageUpdated?.Invoke(message);
         }
 
-        private void OnMessageDeleted(ChatMessageV0 message)
+        private void OnMessageDeleted(ChatMessage message)
         {
             if (message.ChannelId == ChannelId) MessageDeleted?.Invoke(message);
         }
 
-        private void OnTyping(ChatTypingV0 typing)
+        private void OnTyping(ChatTyping typing)
         {
             if (typing.ChannelId == ChannelId) Typing?.Invoke(typing);
         }

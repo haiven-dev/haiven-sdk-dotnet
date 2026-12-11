@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using Haiven.Sdk.Contracts;
 using Haiven.Sdk.Json;
 
 namespace Haiven.Sdk
@@ -25,6 +24,8 @@ namespace Haiven.Sdk
 		public const string ChatChannelActive = "chat.channel.active";
 		/// <summary><c>chat.channel.deleted</c>: a server event.</summary>
 		public const string ChatChannelDeleted = "chat.channel.deleted";
+		/// <summary><c>chat.channel.removed</c>: a server event.</summary>
+		public const string ChatChannelRemoved = "chat.channel.removed";
 		/// <summary><c>chat.channel.updated</c>: a server event.</summary>
 		public const string ChatChannelUpdated = "chat.channel.updated";
 		/// <summary><c>chat.community.deleted</c>: a server event.</summary>
@@ -47,6 +48,8 @@ namespace Haiven.Sdk
 		public const string ChatMessageDeleted = "chat.message.deleted";
 		/// <summary><c>chat.message.moderated</c>: a server event.</summary>
 		public const string ChatMessageModerated = "chat.message.moderated";
+		/// <summary><c>chat.message.reaction</c>: a server event.</summary>
+		public const string ChatMessageReaction = "chat.message.reaction";
 		/// <summary><c>chat.message.updated</c>: a server event.</summary>
 		public const string ChatMessageUpdated = "chat.message.updated";
 		/// <summary><c>chat.send</c>: a client request, the reply to a request.</summary>
@@ -154,99 +157,99 @@ namespace Haiven.Sdk
 		public ClientFrame ChatChannelActive(string payload) =>
 			send(WsTypes.ChatChannelActive, payload ?? throw new ArgumentNullException(nameof(payload)));
 
-		/// <summary>Sends <c>chat.edit</c>. Answered by <c>chat.edit</c> (ChatMessageSubmissionV0), or refused with an error code. Fans out <c>chat.message.updated</c>.</summary>
+		/// <summary>Sends <c>chat.edit</c>. Answered by <c>chat.edit</c> (V0.ChatMessageSubmission), or refused with an error code. Fans out <c>chat.message.updated</c>.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-edit-request/v0</para>
-		/// <para>Error codes (open: an unlisted code is still possible): forbidden, internal_error, invalid_payload, message_not_found.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): emoji_not_owned, forbidden, internal_error, invalid_emoji, invalid_payload, message_not_found.</para>
 		/// </remarks>
-		public ClientFrame ChatEdit(ChatEditRequestV0 payload) =>
+		public ClientFrame ChatEdit(Haiven.Sdk.Contracts.V0.ChatEditRequest payload) =>
 			send(WsTypes.ChatEdit, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>The payload of a successful <c>chat.edit</c> reply.</summary>
-		public static ChatMessageSubmissionV0? DecodeChatEditReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadChatMessageSubmissionV0);
+		public static Haiven.Sdk.Contracts.V0.ChatMessageSubmission? DecodeChatEditReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessageSubmission);
 
-		/// <summary>Sends <c>chat.send</c>. Answered by <c>chat.send</c> (ChatMessageSubmissionV0), or refused with an error code. Fans out <c>chat.message</c>.</summary>
+		/// <summary>Sends <c>chat.send</c>. Answered by <c>chat.send</c> (V0.ChatMessageSubmission), or refused with an error code. Fans out <c>chat.message</c>.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-send-request/v0</para>
-		/// <para>Error codes (open: an unlisted code is still possible): client_message_id_conflict, client_message_id_invalid, content_required, content_too_long, forbidden, internal_error, invalid_channel_id, invalid_parent_message_id, invalid_payload, not_channel_member.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): client_message_id_conflict, client_message_id_invalid, content_required, content_too_long, emoji_not_owned, forbidden, internal_error, invalid_channel_id, invalid_emoji, invalid_parent_message_id, invalid_payload, not_channel_member.</para>
 		/// </remarks>
-		public ClientFrame ChatSend(ChatSendRequestV0 payload) =>
+		public ClientFrame ChatSend(Haiven.Sdk.Contracts.V0.ChatSendRequest payload) =>
 			send(WsTypes.ChatSend, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>The payload of a successful <c>chat.send</c> reply.</summary>
-		public static ChatMessageSubmissionV0? DecodeChatSendReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadChatMessageSubmissionV0);
+		public static Haiven.Sdk.Contracts.V0.ChatMessageSubmission? DecodeChatSendReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessageSubmission);
 
 		/// <summary>Sends <c>chat.typing</c>. Answered only when refused, with an error code. Fans out <c>chat.typing</c>.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-typing/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): forbidden, internal_error, invalid_payload, not_channel_member.</para>
 		/// </remarks>
-		public ClientFrame ChatTyping(ChatTypingV0 payload) =>
+		public ClientFrame ChatTyping(Haiven.Sdk.Contracts.V0.ChatTyping payload) =>
 			send(WsTypes.ChatTyping, payload ?? throw new ArgumentNullException(nameof(payload)));
 
-		/// <summary>Sends <c>notifications.get</c>. Answered by <c>notifications.get</c> (NotificationV0), or refused with an error code.</summary>
+		/// <summary>Sends <c>notifications.get</c>. Answered by <c>notifications.get</c> (V0.Notification), or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Schema: notification-get-request/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): db_failed, internal_error, invalid_payload.</para>
 		/// </remarks>
-		public ClientFrame NotificationsGet(NotificationGetRequestV0 payload) =>
+		public ClientFrame NotificationsGet(Haiven.Sdk.Contracts.V0.NotificationGetRequest payload) =>
 			send(WsTypes.NotificationsGet, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>The payload of a successful <c>notifications.get</c> reply.</summary>
-		public static NotificationV0? DecodeNotificationsGetReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadNotificationV0);
+		public static Haiven.Sdk.Contracts.V0.Notification? DecodeNotificationsGetReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadNotification);
 
-		/// <summary>Sends <c>notifications.list</c>. Answered by <c>notifications.list</c> (NotificationListV0), or refused with an error code.</summary>
+		/// <summary>Sends <c>notifications.list</c>. Answered by <c>notifications.list</c> (V0.NotificationList), or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Error codes (open: an unlisted code is still possible): db_failed, internal_error, invalid_payload.</para>
 		/// </remarks>
 		public ClientFrame NotificationsList() => send(WsTypes.NotificationsList, null);
 
 		/// <summary>The payload of a successful <c>notifications.list</c> reply.</summary>
-		public static System.Collections.Generic.List<NotificationListV0Item>? DecodeNotificationsListReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadNotificationListV0);
+		public static System.Collections.Generic.List<Haiven.Sdk.Contracts.V0.NotificationListItem>? DecodeNotificationsListReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadNotificationList);
 
-		/// <summary>Sends <c>notifications.list.unread</c>. Answered by <c>notifications.list.unread</c> (NotificationListV0), or refused with an error code.</summary>
+		/// <summary>Sends <c>notifications.list.unread</c>. Answered by <c>notifications.list.unread</c> (V0.NotificationList), or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Error codes (open: an unlisted code is still possible): db_failed, internal_error, invalid_payload.</para>
 		/// </remarks>
 		public ClientFrame NotificationsListUnread() => send(WsTypes.NotificationsListUnread, null);
 
 		/// <summary>The payload of a successful <c>notifications.list.unread</c> reply.</summary>
-		public static System.Collections.Generic.List<NotificationListV0Item>? DecodeNotificationsListUnreadReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadNotificationListV0);
+		public static System.Collections.Generic.List<Haiven.Sdk.Contracts.V0.NotificationListItem>? DecodeNotificationsListUnreadReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadNotificationList);
 
 		/// <summary>Sends <c>notifications.read</c>. Answered by <c>notifications.read</c>, or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Schema: notification-read-request/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): db_failed, internal_error, invalid_payload.</para>
 		/// </remarks>
-		public ClientFrame NotificationsRead(NotificationReadRequestV0 payload) =>
+		public ClientFrame NotificationsRead(Haiven.Sdk.Contracts.V0.NotificationReadRequest payload) =>
 			send(WsTypes.NotificationsRead, payload ?? throw new ArgumentNullException(nameof(payload)));
 
-		/// <summary>Sends <c>notifications.update</c>. Answered by <c>notifications.update</c> (NotificationV0), or refused with an error code.</summary>
+		/// <summary>Sends <c>notifications.update</c>. Answered by <c>notifications.update</c> (V0.Notification), or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Schema: notification-update-request/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): db_failed, internal_error, invalid_payload.</para>
 		/// </remarks>
-		public ClientFrame NotificationsUpdate(NotificationUpdateRequestV0 payload) =>
+		public ClientFrame NotificationsUpdate(Haiven.Sdk.Contracts.V0.NotificationUpdateRequest payload) =>
 			send(WsTypes.NotificationsUpdate, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>The payload of a successful <c>notifications.update</c> reply.</summary>
-		public static NotificationV0? DecodeNotificationsUpdateReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadNotificationV0);
+		public static Haiven.Sdk.Contracts.V0.Notification? DecodeNotificationsUpdateReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadNotification);
 
-		/// <summary>Sends <c>p2p.ice.servers</c>. Answered by <c>p2p.ice.servers</c> (P2pIceServersReplyV0), or refused with an error code.</summary>
+		/// <summary>Sends <c>p2p.ice.servers</c>. Answered by <c>p2p.ice.servers</c> (V0.P2pIceServersReply), or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Error codes (open: an unlisted code is still possible): internal_error, rate_limited, relay_unavailable, session_not_found.</para>
 		/// </remarks>
 		public ClientFrame P2pIceServers() => send(WsTypes.P2pIceServers, null);
 
 		/// <summary>The payload of a successful <c>p2p.ice.servers</c> reply.</summary>
-		public static P2pIceServersReplyV0? DecodeP2pIceServersReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadP2pIceServersReplyV0);
+		public static Haiven.Sdk.Contracts.V0.P2pIceServersReply? DecodeP2pIceServersReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadP2pIceServersReply);
 
 		/// <summary>Sends <c>p2p.signal</c>. Answered by <c>p2p.signal</c>, or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Schema: p2p-signal/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): internal_error, invalid_payload, peer_not_in_session, rate_limited, session_not_found.</para>
 		/// </remarks>
-		public ClientFrame P2pSignal(P2pSignalV0 payload) =>
+		public ClientFrame P2pSignal(Haiven.Sdk.Contracts.V0.P2pSignal payload) =>
 			send(WsTypes.P2pSignal, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>Sends <c>p2p.signal.ack</c>. Answered by <c>p2p.signal.ack</c>, or refused with an error code. Fans out <c>p2p.signal.ack</c>.</summary>
@@ -254,7 +257,7 @@ namespace Haiven.Sdk
 		/// <para>Schema: p2p-signal-ack/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): internal_error, invalid_payload, peer_not_in_session, rate_limited, session_not_found.</para>
 		/// </remarks>
-		public ClientFrame P2pSignalAck(P2pSignalAckV0 payload) =>
+		public ClientFrame P2pSignalAck(Haiven.Sdk.Contracts.V0.P2pSignalAck payload) =>
 			send(WsTypes.P2pSignalAck, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>Sends <c>session.peer.connected</c>. Answered by <c>session.peer.connected</c>, or refused with an error code.</summary>
@@ -262,19 +265,19 @@ namespace Haiven.Sdk
 		/// <para>Schema: session-peer-connected/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): internal_error, invalid_payload, rate_limited, session_not_found.</para>
 		/// </remarks>
-		public ClientFrame SessionPeerConnected(SessionPeerConnectedV0 payload) =>
+		public ClientFrame SessionPeerConnected(Haiven.Sdk.Contracts.V0.SessionPeerConnected payload) =>
 			send(WsTypes.SessionPeerConnected, payload ?? throw new ArgumentNullException(nameof(payload)));
 
-		/// <summary>Sends <c>session.resume</c>. Answered by <c>session.resume</c> (SessionResumeReplyV0), or refused with an error code.</summary>
+		/// <summary>Sends <c>session.resume</c>. Answered by <c>session.resume</c> (V0.SessionResumeReply), or refused with an error code.</summary>
 		/// <remarks>
 		/// <para>Schema: session-resume-request/v0</para>
 		/// <para>Error codes (open: an unlisted code is still possible): internal_error, invalid_payload, rate_limited, session_not_found.</para>
 		/// </remarks>
-		public ClientFrame SessionResume(SessionResumeRequestV0 payload) =>
+		public ClientFrame SessionResume(Haiven.Sdk.Contracts.V0.SessionResumeRequest payload) =>
 			send(WsTypes.SessionResume, payload ?? throw new ArgumentNullException(nameof(payload)));
 
 		/// <summary>The payload of a successful <c>session.resume</c> reply.</summary>
-		public static SessionResumeReplyV0? DecodeSessionResumeReply(ServerFrame frame) => Decode(frame, ContractsJson.ReadSessionResumeReplyV0);
+		public static Haiven.Sdk.Contracts.V0.SessionResumeReply? DecodeSessionResumeReply(ServerFrame frame) => Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadSessionResumeReply);
 
 		/// <summary>Sends <c>ping</c>. Answered by <c>pong</c>, or refused with an error code.</summary>
 		/// <remarks>
@@ -308,314 +311,334 @@ namespace Haiven.Sdk
 			return () => list.Remove(handler);
 		}
 
-		/// <summary><c>account.identity.link.failed</c>, carrying AccountIdentityLinkFailedV0.</summary>
+		/// <summary><c>account.identity.link.failed</c>, carrying V0.AccountIdentityLinkFailed.</summary>
 		/// <remarks>
 		/// <para>Schema: account-identity-link-failed/v0</para>
 		/// </remarks>
-		public Action OnAccountIdentityLinkFailed(Action<AccountIdentityLinkFailedV0> handler)
+		public Action OnAccountIdentityLinkFailed(Action<Haiven.Sdk.Contracts.V0.AccountIdentityLinkFailed> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.AccountIdentityLinkFailed, frame => handler(WsApi.Decode(frame, ContractsJson.ReadAccountIdentityLinkFailedV0) ?? throw new HaivenJsonException("haiven: account.identity.link.failed arrived without a payload")));
+			return On(WsTypes.AccountIdentityLinkFailed, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadAccountIdentityLinkFailed) ?? throw new HaivenJsonException("haiven: account.identity.link.failed arrived without a payload")));
 		}
 
-		/// <summary><c>account.identity.linked</c>, carrying AccountIdentityLinkedV0.</summary>
+		/// <summary><c>account.identity.linked</c>, carrying V0.AccountIdentityLinked.</summary>
 		/// <remarks>
 		/// <para>Schema: account-identity-linked/v0</para>
 		/// </remarks>
-		public Action OnAccountIdentityLinked(Action<AccountIdentityLinkedV0> handler)
+		public Action OnAccountIdentityLinked(Action<Haiven.Sdk.Contracts.V0.AccountIdentityLinked> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.AccountIdentityLinked, frame => handler(WsApi.Decode(frame, ContractsJson.ReadAccountIdentityLinkedV0) ?? throw new HaivenJsonException("haiven: account.identity.linked arrived without a payload")));
+			return On(WsTypes.AccountIdentityLinked, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadAccountIdentityLinked) ?? throw new HaivenJsonException("haiven: account.identity.linked arrived without a payload")));
 		}
 
-		/// <summary><c>agegate.updated</c>, carrying AgegateUpdatedV0.</summary>
+		/// <summary><c>agegate.updated</c>, carrying V0.AgegateUpdated.</summary>
 		/// <remarks>
 		/// <para>Schema: agegate-updated/v0</para>
 		/// </remarks>
-		public Action OnAgegateUpdated(Action<AgegateUpdatedV0> handler)
+		public Action OnAgegateUpdated(Action<Haiven.Sdk.Contracts.V0.AgegateUpdated> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.AgegateUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadAgegateUpdatedV0) ?? throw new HaivenJsonException("haiven: agegate.updated arrived without a payload")));
+			return On(WsTypes.AgegateUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadAgegateUpdated) ?? throw new HaivenJsonException("haiven: agegate.updated arrived without a payload")));
 		}
 
-		/// <summary><c>chat.channel</c>, carrying ChatChannelV0.</summary>
+		/// <summary><c>chat.channel</c>, carrying V0.ChatChannel.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-channel/v0</para>
 		/// </remarks>
-		public Action OnChatChannel(Action<ChatChannelV0> handler)
+		public Action OnChatChannel(Action<Haiven.Sdk.Contracts.V0.ChatChannel> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatChannel, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatChannelV0) ?? throw new HaivenJsonException("haiven: chat.channel arrived without a payload")));
+			return On(WsTypes.ChatChannel, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatChannel) ?? throw new HaivenJsonException("haiven: chat.channel arrived without a payload")));
 		}
 
-		/// <summary><c>chat.channel.deleted</c>, carrying ChatChannelV0.</summary>
+		/// <summary><c>chat.channel.deleted</c>, carrying V0.ChatChannel.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-channel/v0</para>
 		/// </remarks>
-		public Action OnChatChannelDeleted(Action<ChatChannelV0> handler)
+		public Action OnChatChannelDeleted(Action<Haiven.Sdk.Contracts.V0.ChatChannel> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatChannelDeleted, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatChannelV0) ?? throw new HaivenJsonException("haiven: chat.channel.deleted arrived without a payload")));
+			return On(WsTypes.ChatChannelDeleted, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatChannel) ?? throw new HaivenJsonException("haiven: chat.channel.deleted arrived without a payload")));
 		}
 
-		/// <summary><c>chat.channel.updated</c>, carrying ChatChannelV0.</summary>
+		/// <summary><c>chat.channel.removed</c>, carrying V0.ChatChannelRemoved.</summary>
+		/// <remarks>
+		/// <para>Schema: chat-channel-removed/v0</para>
+		/// </remarks>
+		public Action OnChatChannelRemoved(Action<Haiven.Sdk.Contracts.V0.ChatChannelRemoved> handler)
+		{
+			if (handler is null) throw new ArgumentNullException(nameof(handler));
+			return On(WsTypes.ChatChannelRemoved, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatChannelRemoved) ?? throw new HaivenJsonException("haiven: chat.channel.removed arrived without a payload")));
+		}
+
+		/// <summary><c>chat.channel.updated</c>, carrying V0.ChatChannel.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-channel/v0</para>
 		/// </remarks>
-		public Action OnChatChannelUpdated(Action<ChatChannelV0> handler)
+		public Action OnChatChannelUpdated(Action<Haiven.Sdk.Contracts.V0.ChatChannel> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatChannelUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatChannelV0) ?? throw new HaivenJsonException("haiven: chat.channel.updated arrived without a payload")));
+			return On(WsTypes.ChatChannelUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatChannel) ?? throw new HaivenJsonException("haiven: chat.channel.updated arrived without a payload")));
 		}
 
-		/// <summary><c>chat.community.deleted</c>, carrying ChatCommunityDeletedV0.</summary>
+		/// <summary><c>chat.community.deleted</c>, carrying V0.ChatCommunityDeleted.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-community-deleted/v0</para>
 		/// </remarks>
-		public Action OnChatCommunityDeleted(Action<ChatCommunityDeletedV0> handler)
+		public Action OnChatCommunityDeleted(Action<Haiven.Sdk.Contracts.V0.ChatCommunityDeleted> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatCommunityDeleted, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatCommunityDeletedV0) ?? throw new HaivenJsonException("haiven: chat.community.deleted arrived without a payload")));
+			return On(WsTypes.ChatCommunityDeleted, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatCommunityDeleted) ?? throw new HaivenJsonException("haiven: chat.community.deleted arrived without a payload")));
 		}
 
-		/// <summary><c>chat.community.member.joined</c>, carrying ChatCommunityMemberV0.</summary>
+		/// <summary><c>chat.community.member.joined</c>, carrying V0.ChatCommunityMember.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-community-member/v0</para>
 		/// </remarks>
-		public Action OnChatCommunityMemberJoined(Action<ChatCommunityMemberV0> handler)
+		public Action OnChatCommunityMemberJoined(Action<Haiven.Sdk.Contracts.V0.ChatCommunityMember> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatCommunityMemberJoined, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatCommunityMemberV0) ?? throw new HaivenJsonException("haiven: chat.community.member.joined arrived without a payload")));
+			return On(WsTypes.ChatCommunityMemberJoined, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatCommunityMember) ?? throw new HaivenJsonException("haiven: chat.community.member.joined arrived without a payload")));
 		}
 
-		/// <summary><c>chat.community.member.left</c>, carrying ChatCommunityMemberV0.</summary>
+		/// <summary><c>chat.community.member.left</c>, carrying V0.ChatCommunityMember.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-community-member/v0</para>
 		/// </remarks>
-		public Action OnChatCommunityMemberLeft(Action<ChatCommunityMemberV0> handler)
+		public Action OnChatCommunityMemberLeft(Action<Haiven.Sdk.Contracts.V0.ChatCommunityMember> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatCommunityMemberLeft, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatCommunityMemberV0) ?? throw new HaivenJsonException("haiven: chat.community.member.left arrived without a payload")));
+			return On(WsTypes.ChatCommunityMemberLeft, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatCommunityMember) ?? throw new HaivenJsonException("haiven: chat.community.member.left arrived without a payload")));
 		}
 
-		/// <summary><c>chat.community.updated</c>, carrying ChatCommunityUpdateV0.</summary>
+		/// <summary><c>chat.community.updated</c>, carrying V0.ChatCommunityUpdate.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-community-update/v0</para>
 		/// </remarks>
-		public Action OnChatCommunityUpdated(Action<ChatCommunityUpdateV0> handler)
+		public Action OnChatCommunityUpdated(Action<Haiven.Sdk.Contracts.V0.ChatCommunityUpdate> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatCommunityUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatCommunityUpdateV0) ?? throw new HaivenJsonException("haiven: chat.community.updated arrived without a payload")));
+			return On(WsTypes.ChatCommunityUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatCommunityUpdate) ?? throw new HaivenJsonException("haiven: chat.community.updated arrived without a payload")));
 		}
 
-		/// <summary><c>chat.dm.left</c>, carrying ChatDmV0.</summary>
+		/// <summary><c>chat.dm.left</c>, carrying V0.ChatDm.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-dm/v0</para>
 		/// </remarks>
-		public Action OnChatDmLeft(Action<ChatDmV0> handler)
+		public Action OnChatDmLeft(Action<Haiven.Sdk.Contracts.V0.ChatDm> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatDmLeft, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatDmV0) ?? throw new HaivenJsonException("haiven: chat.dm.left arrived without a payload")));
+			return On(WsTypes.ChatDmLeft, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatDm) ?? throw new HaivenJsonException("haiven: chat.dm.left arrived without a payload")));
 		}
 
-		/// <summary><c>chat.dm.new</c>, carrying ChatDmV0.</summary>
+		/// <summary><c>chat.dm.new</c>, carrying V0.ChatDm.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-dm/v0</para>
 		/// </remarks>
-		public Action OnChatDmNew(Action<ChatDmV0> handler)
+		public Action OnChatDmNew(Action<Haiven.Sdk.Contracts.V0.ChatDm> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatDmNew, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatDmV0) ?? throw new HaivenJsonException("haiven: chat.dm.new arrived without a payload")));
+			return On(WsTypes.ChatDmNew, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatDm) ?? throw new HaivenJsonException("haiven: chat.dm.new arrived without a payload")));
 		}
 
-		/// <summary><c>chat.message</c>, carrying ChatMessageV0.</summary>
+		/// <summary><c>chat.message</c>, carrying V0.ChatMessage.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-message/v0</para>
 		/// </remarks>
-		public Action OnChatMessage(Action<ChatMessageV0> handler)
+		public Action OnChatMessage(Action<Haiven.Sdk.Contracts.V0.ChatMessage> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatMessage, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatMessageV0) ?? throw new HaivenJsonException("haiven: chat.message arrived without a payload")));
+			return On(WsTypes.ChatMessage, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessage) ?? throw new HaivenJsonException("haiven: chat.message arrived without a payload")));
 		}
 
-		/// <summary><c>chat.message.deleted</c>, carrying ChatMessageV0.</summary>
+		/// <summary><c>chat.message.deleted</c>, carrying V0.ChatMessage.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-message/v0</para>
 		/// </remarks>
-		public Action OnChatMessageDeleted(Action<ChatMessageV0> handler)
+		public Action OnChatMessageDeleted(Action<Haiven.Sdk.Contracts.V0.ChatMessage> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatMessageDeleted, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatMessageV0) ?? throw new HaivenJsonException("haiven: chat.message.deleted arrived without a payload")));
+			return On(WsTypes.ChatMessageDeleted, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessage) ?? throw new HaivenJsonException("haiven: chat.message.deleted arrived without a payload")));
 		}
 
-		/// <summary><c>chat.message.moderated</c>, carrying ChatMessageModeratedV0.</summary>
+		/// <summary><c>chat.message.moderated</c>, carrying V0.ChatMessageModerated.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-message-moderated/v0</para>
 		/// </remarks>
-		public Action OnChatMessageModerated(Action<ChatMessageModeratedV0> handler)
+		public Action OnChatMessageModerated(Action<Haiven.Sdk.Contracts.V0.ChatMessageModerated> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatMessageModerated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatMessageModeratedV0) ?? throw new HaivenJsonException("haiven: chat.message.moderated arrived without a payload")));
+			return On(WsTypes.ChatMessageModerated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessageModerated) ?? throw new HaivenJsonException("haiven: chat.message.moderated arrived without a payload")));
 		}
 
-		/// <summary><c>chat.message.updated</c>, carrying ChatMessageV0.</summary>
+		/// <summary><c>chat.message.reaction</c>, carrying V0.ChatMessageReaction.</summary>
+		/// <remarks>
+		/// <para>Schema: chat-message-reaction/v0</para>
+		/// </remarks>
+		public Action OnChatMessageReaction(Action<Haiven.Sdk.Contracts.V0.ChatMessageReaction> handler)
+		{
+			if (handler is null) throw new ArgumentNullException(nameof(handler));
+			return On(WsTypes.ChatMessageReaction, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessageReaction) ?? throw new HaivenJsonException("haiven: chat.message.reaction arrived without a payload")));
+		}
+
+		/// <summary><c>chat.message.updated</c>, carrying V0.ChatMessage.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-message/v0</para>
 		/// </remarks>
-		public Action OnChatMessageUpdated(Action<ChatMessageV0> handler)
+		public Action OnChatMessageUpdated(Action<Haiven.Sdk.Contracts.V0.ChatMessage> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatMessageUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatMessageV0) ?? throw new HaivenJsonException("haiven: chat.message.updated arrived without a payload")));
+			return On(WsTypes.ChatMessageUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessage) ?? throw new HaivenJsonException("haiven: chat.message.updated arrived without a payload")));
 		}
 
-		/// <summary><c>chat.typing</c>, carrying ChatTypingV0.</summary>
+		/// <summary><c>chat.typing</c>, carrying V0.ChatTyping.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-typing/v0</para>
 		/// </remarks>
-		public Action OnChatTyping(Action<ChatTypingV0> handler)
+		public Action OnChatTyping(Action<Haiven.Sdk.Contracts.V0.ChatTyping> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.ChatTyping, frame => handler(WsApi.Decode(frame, ContractsJson.ReadChatTypingV0) ?? throw new HaivenJsonException("haiven: chat.typing arrived without a payload")));
+			return On(WsTypes.ChatTyping, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadChatTyping) ?? throw new HaivenJsonException("haiven: chat.typing arrived without a payload")));
 		}
 
-		/// <summary><c>entitlements.updated</c>, carrying EntitlementsUpdatedV0.</summary>
+		/// <summary><c>entitlements.updated</c>, carrying V0.EntitlementsUpdated.</summary>
 		/// <remarks>
 		/// <para>Schema: entitlements-updated/v0</para>
 		/// </remarks>
-		public Action OnEntitlementsUpdated(Action<EntitlementsUpdatedV0> handler)
+		public Action OnEntitlementsUpdated(Action<Haiven.Sdk.Contracts.V0.EntitlementsUpdated> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.EntitlementsUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadEntitlementsUpdatedV0) ?? throw new HaivenJsonException("haiven: entitlements.updated arrived without a payload")));
+			return On(WsTypes.EntitlementsUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadEntitlementsUpdated) ?? throw new HaivenJsonException("haiven: entitlements.updated arrived without a payload")));
 		}
 
-		/// <summary><c>friends.removed</c>, carrying FriendRemovedV0.</summary>
+		/// <summary><c>friends.removed</c>, carrying V0.FriendRemoved.</summary>
 		/// <remarks>
 		/// <para>Schema: friend-removed/v0</para>
 		/// </remarks>
-		public Action OnFriendsRemoved(Action<FriendRemovedV0> handler)
+		public Action OnFriendsRemoved(Action<Haiven.Sdk.Contracts.V0.FriendRemoved> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.FriendsRemoved, frame => handler(WsApi.Decode(frame, ContractsJson.ReadFriendRemovedV0) ?? throw new HaivenJsonException("haiven: friends.removed arrived without a payload")));
+			return On(WsTypes.FriendsRemoved, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadFriendRemoved) ?? throw new HaivenJsonException("haiven: friends.removed arrived without a payload")));
 		}
 
-		/// <summary><c>friends.request.accepted</c>, carrying FriendRelationshipV0.</summary>
+		/// <summary><c>friends.request.accepted</c>, carrying V0.FriendRelationship.</summary>
 		/// <remarks>
 		/// <para>Schema: friend-relationship/v0</para>
 		/// </remarks>
-		public Action OnFriendsRequestAccepted(Action<FriendRelationshipV0> handler)
+		public Action OnFriendsRequestAccepted(Action<Haiven.Sdk.Contracts.V0.FriendRelationship> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.FriendsRequestAccepted, frame => handler(WsApi.Decode(frame, ContractsJson.ReadFriendRelationshipV0) ?? throw new HaivenJsonException("haiven: friends.request.accepted arrived without a payload")));
+			return On(WsTypes.FriendsRequestAccepted, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadFriendRelationship) ?? throw new HaivenJsonException("haiven: friends.request.accepted arrived without a payload")));
 		}
 
-		/// <summary><c>friends.request.new</c>, carrying FriendRequestV0.</summary>
+		/// <summary><c>friends.request.new</c>, carrying V0.FriendRequest.</summary>
 		/// <remarks>
 		/// <para>Schema: friend-request/v0</para>
 		/// </remarks>
-		public Action OnFriendsRequestNew(Action<FriendRequestV0> handler)
+		public Action OnFriendsRequestNew(Action<Haiven.Sdk.Contracts.V0.FriendRequest> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.FriendsRequestNew, frame => handler(WsApi.Decode(frame, ContractsJson.ReadFriendRequestV0) ?? throw new HaivenJsonException("haiven: friends.request.new arrived without a payload")));
+			return On(WsTypes.FriendsRequestNew, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadFriendRequest) ?? throw new HaivenJsonException("haiven: friends.request.new arrived without a payload")));
 		}
 
-		/// <summary><c>motd</c>, carrying MotdV0.</summary>
+		/// <summary><c>motd</c>, carrying V0.Motd.</summary>
 		/// <remarks>
 		/// <para>Schema: motd/v0</para>
 		/// </remarks>
-		public Action OnMotd(Action<MotdV0> handler)
+		public Action OnMotd(Action<Haiven.Sdk.Contracts.V0.Motd> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.Motd, frame => handler(WsApi.Decode(frame, ContractsJson.ReadMotdV0) ?? throw new HaivenJsonException("haiven: motd arrived without a payload")));
+			return On(WsTypes.Motd, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadMotd) ?? throw new HaivenJsonException("haiven: motd arrived without a payload")));
 		}
 
-		/// <summary><c>notifications.delete</c>, carrying NotificationDeleteV0.</summary>
+		/// <summary><c>notifications.delete</c>, carrying V0.NotificationDelete.</summary>
 		/// <remarks>
 		/// <para>Schema: notification-delete/v0</para>
 		/// </remarks>
-		public Action OnNotificationsDelete(Action<NotificationDeleteV0> handler)
+		public Action OnNotificationsDelete(Action<Haiven.Sdk.Contracts.V0.NotificationDelete> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.NotificationsDelete, frame => handler(WsApi.Decode(frame, ContractsJson.ReadNotificationDeleteV0) ?? throw new HaivenJsonException("haiven: notifications.delete arrived without a payload")));
+			return On(WsTypes.NotificationsDelete, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadNotificationDelete) ?? throw new HaivenJsonException("haiven: notifications.delete arrived without a payload")));
 		}
 
-		/// <summary><c>notifications.new</c>, carrying NotificationV0.</summary>
+		/// <summary><c>notifications.new</c>, carrying V0.Notification.</summary>
 		/// <remarks>
 		/// <para>Schema: notification/v0</para>
 		/// </remarks>
-		public Action OnNotificationsNew(Action<NotificationV0> handler)
+		public Action OnNotificationsNew(Action<Haiven.Sdk.Contracts.V0.Notification> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.NotificationsNew, frame => handler(WsApi.Decode(frame, ContractsJson.ReadNotificationV0) ?? throw new HaivenJsonException("haiven: notifications.new arrived without a payload")));
+			return On(WsTypes.NotificationsNew, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadNotification) ?? throw new HaivenJsonException("haiven: notifications.new arrived without a payload")));
 		}
 
-		/// <summary><c>p2p.signal.ack</c>, carrying P2pSignalAckEventV0.</summary>
+		/// <summary><c>p2p.signal.ack</c>, carrying V0.P2pSignalAckEvent.</summary>
 		/// <remarks>
 		/// <para>Schema: p2p-signal-ack-event/v0</para>
 		/// </remarks>
-		public Action OnP2pSignalAck(Action<P2pSignalAckEventV0> handler)
+		public Action OnP2pSignalAck(Action<Haiven.Sdk.Contracts.V0.P2pSignalAckEvent> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.P2pSignalAck, frame => handler(WsApi.Decode(frame, ContractsJson.ReadP2pSignalAckEventV0) ?? throw new HaivenJsonException("haiven: p2p.signal.ack arrived without a payload")));
+			return On(WsTypes.P2pSignalAck, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadP2pSignalAckEvent) ?? throw new HaivenJsonException("haiven: p2p.signal.ack arrived without a payload")));
 		}
 
-		/// <summary><c>p2p.signal.received</c>, carrying P2pSignalReceivedV0.</summary>
+		/// <summary><c>p2p.signal.received</c>, carrying V0.P2pSignalReceived.</summary>
 		/// <remarks>
 		/// <para>Schema: p2p-signal-received/v0</para>
 		/// </remarks>
-		public Action OnP2pSignalReceived(Action<P2pSignalReceivedV0> handler)
+		public Action OnP2pSignalReceived(Action<Haiven.Sdk.Contracts.V0.P2pSignalReceived> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.P2pSignalReceived, frame => handler(WsApi.Decode(frame, ContractsJson.ReadP2pSignalReceivedV0) ?? throw new HaivenJsonException("haiven: p2p.signal.received arrived without a payload")));
+			return On(WsTypes.P2pSignalReceived, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadP2pSignalReceived) ?? throw new HaivenJsonException("haiven: p2p.signal.received arrived without a payload")));
 		}
 
-		/// <summary><c>presence.updated</c>, carrying PresenceV0.</summary>
+		/// <summary><c>presence.updated</c>, carrying V0.Presence.</summary>
 		/// <remarks>
 		/// <para>Schema: presence/v0</para>
 		/// </remarks>
-		public Action OnPresenceUpdated(Action<PresenceV0> handler)
+		public Action OnPresenceUpdated(Action<Haiven.Sdk.Contracts.V0.Presence> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.PresenceUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadPresenceV0) ?? throw new HaivenJsonException("haiven: presence.updated arrived without a payload")));
+			return On(WsTypes.PresenceUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadPresence) ?? throw new HaivenJsonException("haiven: presence.updated arrived without a payload")));
 		}
 
-		/// <summary><c>session.closed</c>, carrying SessionClosedV0.</summary>
+		/// <summary><c>session.closed</c>, carrying V0.SessionClosed.</summary>
 		/// <remarks>
 		/// <para>Schema: session-closed/v0</para>
 		/// </remarks>
-		public Action OnSessionClosed(Action<SessionClosedV0> handler)
+		public Action OnSessionClosed(Action<Haiven.Sdk.Contracts.V0.SessionClosed> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.SessionClosed, frame => handler(WsApi.Decode(frame, ContractsJson.ReadSessionClosedV0) ?? throw new HaivenJsonException("haiven: session.closed arrived without a payload")));
+			return On(WsTypes.SessionClosed, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadSessionClosed) ?? throw new HaivenJsonException("haiven: session.closed arrived without a payload")));
 		}
 
-		/// <summary><c>session.member.joined</c>, carrying SessionMemberJoinedV0.</summary>
+		/// <summary><c>session.member.joined</c>, carrying V0.SessionMemberJoined.</summary>
 		/// <remarks>
 		/// <para>Schema: session-member-joined/v0</para>
 		/// </remarks>
-		public Action OnSessionMemberJoined(Action<SessionMemberJoinedV0> handler)
+		public Action OnSessionMemberJoined(Action<Haiven.Sdk.Contracts.V0.SessionMemberJoined> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.SessionMemberJoined, frame => handler(WsApi.Decode(frame, ContractsJson.ReadSessionMemberJoinedV0) ?? throw new HaivenJsonException("haiven: session.member.joined arrived without a payload")));
+			return On(WsTypes.SessionMemberJoined, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadSessionMemberJoined) ?? throw new HaivenJsonException("haiven: session.member.joined arrived without a payload")));
 		}
 
-		/// <summary><c>session.member.left</c>, carrying SessionMemberLeftV0.</summary>
+		/// <summary><c>session.member.left</c>, carrying V0.SessionMemberLeft.</summary>
 		/// <remarks>
 		/// <para>Schema: session-member-left/v0</para>
 		/// </remarks>
-		public Action OnSessionMemberLeft(Action<SessionMemberLeftV0> handler)
+		public Action OnSessionMemberLeft(Action<Haiven.Sdk.Contracts.V0.SessionMemberLeft> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.SessionMemberLeft, frame => handler(WsApi.Decode(frame, ContractsJson.ReadSessionMemberLeftV0) ?? throw new HaivenJsonException("haiven: session.member.left arrived without a payload")));
+			return On(WsTypes.SessionMemberLeft, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadSessionMemberLeft) ?? throw new HaivenJsonException("haiven: session.member.left arrived without a payload")));
 		}
 
-		/// <summary><c>session.updated</c>, carrying SessionUpdatedV0.</summary>
+		/// <summary><c>session.updated</c>, carrying V0.SessionUpdated.</summary>
 		/// <remarks>
 		/// <para>Schema: session-updated/v0</para>
 		/// </remarks>
-		public Action OnSessionUpdated(Action<SessionUpdatedV0> handler)
+		public Action OnSessionUpdated(Action<Haiven.Sdk.Contracts.V0.SessionUpdated> handler)
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
-			return On(WsTypes.SessionUpdated, frame => handler(WsApi.Decode(frame, ContractsJson.ReadSessionUpdatedV0) ?? throw new HaivenJsonException("haiven: session.updated arrived without a payload")));
+			return On(WsTypes.SessionUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadSessionUpdated) ?? throw new HaivenJsonException("haiven: session.updated arrived without a payload")));
 		}
 
 		/// <summary>Delivers an event frame to its handlers; false when nothing handled it.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Haiven.Wire;
 
 #nullable enable
 
@@ -21,7 +22,8 @@ namespace Haiven.Sdk
     ///
     /// Construct it on the main thread (in <c>Awake</c>, <c>Start</c> or a
     /// coroutine), where <see cref="SynchronizationContext.Current"/> is Unity's.
-    /// Constructed anywhere else it throws rather than guess: a socket that
+    /// Constructed anywhere else it throws <see cref="HaivenSdkException"/> with
+    /// <c>main_thread_required</c> rather than guess: a socket that
     /// silently delivered on the receive loop would be the bug this exists to
     /// prevent. Events are posted, so they arrive in order on a later frame.
     ///
@@ -34,6 +36,7 @@ namespace Haiven.Sdk
     {
         private readonly SystemNetSocket transport = new SystemNetSocket();
         private readonly IHaivenSocket events;
+        private volatile Task? connecting;
 
         public UnitySocket(HaivenDispatch dispatch = HaivenDispatch.MainThread)
         {
@@ -53,7 +56,8 @@ namespace Haiven.Sdk
             if (context is null)
             {
                 transport.Dispose();
-                throw new InvalidOperationException(
+                throw new HaivenSdkException(
+                    SdkErrorCode.MainThreadRequired,
                     "Create UnitySocket on Unity's main thread, or pass HaivenDispatch.Direct.");
             }
 
@@ -75,9 +79,29 @@ namespace Haiven.Sdk
         }
 
         /// <summary>Connects, then starts the receive loop. Await before sending.</summary>
-        public Task ConnectAsync(Uri url) => transport.ConnectAsync(url);
+        public Task ConnectAsync(Uri url) => connecting = transport.ConnectAsync(url);
 
-        public void Send(string payload) => transport.Send(payload);
+        /// <summary>
+        /// Sends a frame. Before <see cref="ConnectAsync"/> has completed this throws
+        /// <see cref="HaivenSdkException"/> with <c>realtime_opened_before_connect</c>:
+        /// the only frame written that early is the session's handshake, from
+        /// <see cref="HaivenSessionCore.Opened"/>, and a socket that is not open
+        /// would drop it and leave the session pending for good. After a close, a
+        /// send is an ordinary race and is dropped.
+        /// </summary>
+        public void Send(string payload)
+        {
+            // The transport's own connect task, so the check holds from the moment
+            // the socket is open, before any continuation of the caller's runs.
+            var connect = connecting;
+            if (connect is null || !connect.IsCompleted || connect.IsFaulted || connect.IsCanceled)
+            {
+                throw new HaivenSdkException(
+                    SdkErrorCode.RealtimeOpenedBeforeConnect,
+                    "The session wrote to UnitySocket before ConnectAsync completed; await ConnectAsync, then call Opened.");
+            }
+            transport.Send(payload);
+        }
 
         public void Close() => transport.Close();
 

@@ -28,6 +28,7 @@ namespace Haiven.Wire
 		public static readonly MessageType ChatMessageUpdated = new("chat.message.updated");
 		public static readonly MessageType ChatMessageDeleted = new("chat.message.deleted");
 		public static readonly MessageType ChatMessageModerated = new("chat.message.moderated");
+		public static readonly MessageType ChatMessageReaction = new("chat.message.reaction");
 		public static readonly MessageType ChatDmNew = new("chat.dm.new");
 		public static readonly MessageType ChatDmLeft = new("chat.dm.left");
 		public static readonly MessageType ChatCommunityUpdated = new("chat.community.updated");
@@ -37,6 +38,7 @@ namespace Haiven.Wire
 		public static readonly MessageType ChatChannel = new("chat.channel");
 		public static readonly MessageType ChatChannelUpdated = new("chat.channel.updated");
 		public static readonly MessageType ChatChannelDeleted = new("chat.channel.deleted");
+		public static readonly MessageType ChatChannelRemoved = new("chat.channel.removed");
 		public static readonly MessageType NotificationsUpdate = new("notifications.update");
 		public static readonly MessageType NotificationsRead = new("notifications.read");
 		public static readonly MessageType NotificationsGet = new("notifications.get");
@@ -81,6 +83,7 @@ namespace Haiven.Wire
 			"chat.message.updated",
 			"chat.message.deleted",
 			"chat.message.moderated",
+			"chat.message.reaction",
 			"chat.dm.new",
 			"chat.dm.left",
 			"chat.community.updated",
@@ -90,6 +93,7 @@ namespace Haiven.Wire
 			"chat.channel",
 			"chat.channel.updated",
 			"chat.channel.deleted",
+			"chat.channel.removed",
 			"notifications.update",
 			"notifications.read",
 			"notifications.get",

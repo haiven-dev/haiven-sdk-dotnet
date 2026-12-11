@@ -3,7 +3,13 @@
 // The suite is gaming-client/v0 (conformance/gaming-client/v0 in this repository),
 // the same file the TypeScript, C++ and GDScript runners execute.
 // A scenario scripts exactly the frames the server sends; this drives the core
-// through RecordingSocket and asserts what it wrote and what it handed up.
+// through RecordingSocket and asserts what it wrote, what it handed up, and what
+// it asked of the credential owner (SDK-CREDENTIAL).
+//
+// A `configure` step constructs a HaivenConfig from a game's configuration, and
+// an `expect_guidance` step reads the guidance on the latest error the binding
+// handed over for a surface and code: a HaivenRestException, a delivered frame,
+// the session's close, or the HaivenSdkException construction threw (SDK-GUIDE).
 
 using System;
 using System.Collections.Generic;
@@ -47,13 +53,40 @@ static class ClientConformance
         return (failures, ran);
     }
 
+    /// <summary>
+    /// The credentials a scenario names, by the token the runner gives the session:
+    /// the one its first socket starts with, and the one a new handoff returns.
+    /// </summary>
+    private static readonly Dictionary<string, string> Credentials = new()
+    {
+        ["original"] = "scripted-token",
+        ["handedOff"] = "handed-off-token",
+    };
+
     private static string? RunScenario(JsonObject scenario)
     {
-        var socket = new RecordingSocket();
+        var token = Credentials["original"];
         var counter = 0;
-        var session = new HaivenSessionCore(socket, () => "scripted-token", () => $"rq-{++counter}");
         var delivered = new List<ServerFrame>();
-        session.FrameReceived += received => delivered.Add(received.Frame);
+        // What the sessions asked of the credential owner, in order.
+        var asked = new List<HaivenCredentialAction>();
+        var answered = 0;
+        RecordingSocket socket = null!;
+        HaivenSessionCore session = null!;
+        // The latest error handed over per surface, for expect_guidance.
+        HaivenRestException? latestRest = null;
+        HaivenSdkException? latestSdk = null;
+        string? lastClose = null;
+        void Connect()
+        {
+            socket = new RecordingSocket();
+            session = new HaivenSessionCore(socket, () => token, () => $"rq-{++counter}");
+            session.FrameReceived += received => delivered.Add(received.Frame);
+            session.CredentialActionRequired += asked.Add;
+            session.Closed += (code, reason) => lastClose = $"{code}:{reason}";
+        }
+
+        Connect();
         var bound = new Dictionary<string, string>();
         var read = 0;
         var seen = 0;
@@ -88,6 +121,17 @@ static class ClientConformance
                     {
                         return $"{at}: wrote {requestId}, not {(string)same!}";
                     }
+                    if (step["credential"] is { } credential)
+                    {
+                        if (!Credentials.TryGetValue((string)credential!, out var expected))
+                        {
+                            return $"{at}: unknown credential {(string)credential!}";
+                        }
+                        var offered = frame["payload"] is JsonValue value && value.TryGetValue<string>(out var text)
+                            ? text
+                            : frame["payload"]?.ToJsonString() ?? "(none)";
+                        if (offered != expected) return $"{at}: offered {offered}, not the {(string)credential!} credential";
+                    }
                     break;
                 }
                 case "expectQuiet":
@@ -109,6 +153,147 @@ static class ClientConformance
                     if (step["error"] is { } error && frame.Error != (string)error!) return $"{at}: error {frame.Error}";
                     break;
                 }
+                case "close":
+                    socket.Finish((int)step["code"]!, (string)step["reason"]!);
+                    break;
+                case "reconnect":
+                    switch ((string)step["credential"]!)
+                    {
+                        case "kept":
+                            break;
+                        case "handedOff":
+                            token = Credentials["handedOff"];
+                            break;
+                        default:
+                            return $"{at}: unknown credential {(string)step["credential"]!}";
+                    }
+
+                    session.Close();
+                    Connect();
+                    read = 0;
+                    break;
+                case "rest":
+                {
+                    // A .NET REST transport reports a non-2xx response as
+                    // HaivenRestException(status, body), and the exception reads the
+                    // error body itself, so that is the binding's REST error handling.
+                    // It asks the credential owner nothing: the suite waives the
+                    // credential scenarios that expect it to.
+                    var status = (int)step["status"]!;
+                    if (status < 400) break;
+                    var body = step["code"] is { } restCode
+                        ? new JsonObject { ["code"] = (string)restCode!, ["message"] = "scripted" }.ToJsonString()
+                        : null;
+                    latestRest = new HaivenRestException(status, body);
+                    if (latestRest.StatusCode != status) return $"{at}: failed with another status";
+                    break;
+                }
+                case "configure":
+                {
+                    var config = step["config"]?.AsObject() ?? new JsonObject();
+                    string? Key(string name) => config[name] is { } value ? (string)value! : null;
+                    HaivenConfig? configured = null;
+                    try
+                    {
+                        // HaivenConfig makes no network request: it has nothing to make one with.
+                        configured = new HaivenConfig(
+                            Key("integration_id"),
+                            Key("environment"),
+                            Key("redirect_uri"),
+                            apiBaseUrl: Key("api_base_url"));
+                    }
+                    catch (HaivenSdkException error)
+                    {
+                        latestSdk = error;
+                    }
+
+                    if (step["error"] is { } expectedError)
+                    {
+                        if (configured is not null) return $"{at}: construction did not fail";
+                        if (latestSdk!.Code.Value != (string)expectedError!) return $"{at}: failed with {latestSdk.Code.Value}";
+                        break;
+                    }
+
+                    if (configured is null) return $"{at}: construction failed with {latestSdk?.Code.Value}";
+                    if (step["urls"] is JsonObject urls)
+                    {
+                        var derived = new Dictionary<string, string>
+                        {
+                            ["rest"] = configured.RestUri.AbsoluteUri,
+                            ["realtime"] = configured.RealtimeUri.AbsoluteUri,
+                            ["sign_in"] = configured.SignInUri.AbsoluteUri,
+                            ["exchange"] = configured.ExchangeUri.AbsoluteUri,
+                        };
+                        foreach (var (name, value) in urls)
+                        {
+                            if (derived.GetValueOrDefault(name) != (string)value!)
+                            {
+                                return $"{at}: derived {name} {derived.GetValueOrDefault(name)}, not {(string)value!}";
+                            }
+                        }
+                    }
+                    break;
+                }
+                case "expect_guidance":
+                {
+                    var code = (string)step["code"]!;
+                    ErrorGuidance? guidance;
+                    // Whether the code reports itself recognised, on the surfaces whose codes are open values.
+                    bool? recognised = null;
+                    switch ((string)step["surface"]!)
+                    {
+                        case "rest":
+                            if (latestRest?.Code != code) return $"{at}: no REST error with that code";
+                            guidance = latestRest.Guidance;
+                            recognised = latestRest.IsCodeRecognised;
+                            break;
+                        case "http-status":
+                            if (latestRest is null || latestRest.Code is not null) return $"{at}: no REST error without a body";
+                            if (latestRest.StatusCode.ToString() != code) return $"{at}: no REST error with that status";
+                            guidance = latestRest.Guidance;
+                            break;
+                        case "ws":
+                        {
+                            var frame = delivered.LastOrDefault(candidate => candidate.Error == code);
+                            if (frame is null) return $"{at}: no frame with that error was handed to the caller";
+                            guidance = frame.Guidance;
+                            recognised = frame.IsErrorRecognised;
+                            break;
+                        }
+                        case "ws-close":
+                            if (lastClose != code) return $"{at}: the session did not close so";
+                            guidance = session.CloseGuidance;
+                            break;
+                        case "sdk":
+                            if (latestSdk?.Code.Value != code) return $"{at}: no SDK error with that code";
+                            guidance = latestSdk.Guidance;
+                            break;
+                        default:
+                            return $"{at}: unknown surface {(string)step["surface"]!}";
+                    }
+
+                    if (step["recognised"] is { } expected)
+                    {
+                        if (recognised is null) return $"{at}: a {(string)step["surface"]!} code reports no recognition";
+                        if (recognised != (bool)expected) return $"{at}: recognised is {recognised}";
+                    }
+                    if (GuidanceFailure(guidance, step) is { } failure) return $"{at}: {failure}";
+                    break;
+                }
+                case "expectCredential":
+                {
+                    var expected = (string)step["action"]!;
+                    if (expected == "retain")
+                    {
+                        if (answered < asked.Count) return $"{at}: asked to {ActionName(asked[answered])}";
+                        break;
+                    }
+
+                    if (answered >= asked.Count) return $"{at}: asked nothing";
+                    var action = ActionName(asked[answered++]);
+                    if (action != expected) return $"{at}: asked to {action}";
+                    break;
+                }
                 default:
                     return $"{at}: unknown step";
             }
@@ -116,6 +301,41 @@ static class ClientConformance
 
         return null;
     }
+
+    /// <summary>
+    /// Why <paramref name="guidance"/> does not meet an expect_guidance step: the
+    /// id and action it names, a next step, and an https docs URL ending in the
+    /// registry record's path, with no credential in either. Never the wording.
+    /// </summary>
+    private static string? GuidanceFailure(ErrorGuidance? guidance, JsonObject step)
+    {
+        if (guidance is null) return "the error carries no guidance";
+        if (guidance.Id != (string)step["id"]!) return $"guidance id {guidance.Id}";
+        if (step["action"] is { } action && guidance.Action != (string)action!) return $"guidance action {guidance.Action}";
+        if (string.IsNullOrWhiteSpace(guidance.NextStep)) return "empty next step";
+        if (!Uri.TryCreate(guidance.DocsUrl, UriKind.Absolute, out var docs) || docs.Scheme != Uri.UriSchemeHttps)
+        {
+            return $"docs URL {guidance.DocsUrl} is not absolute https";
+        }
+        if (!GuidanceTable.Records.TryGetValue(guidance.Id, out var record)) return $"guidance {guidance.Id} is not in the registry";
+        if (!guidance.DocsUrl.EndsWith(record.Docs, StringComparison.Ordinal)) return $"docs URL does not end in {record.Docs}";
+        foreach (var credential in Credentials.Values)
+        {
+            if (guidance.NextStep.Contains(credential) || guidance.DocsUrl.Contains(credential))
+            {
+                return "guidance carries a credential";
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The corpus name of a credential action.</summary>
+    private static string ActionName(HaivenCredentialAction action) => action switch
+    {
+        HaivenCredentialAction.Clear => "clear",
+        HaivenCredentialAction.RetryFreshSocket => "retryFreshSocket",
+        _ => "retain",
+    };
 
     /// <summary>Replaces every <c>{"ref": alias}</c> with the request id bound to that alias.</summary>
     private static JsonNode? Resolve(JsonNode? node, IReadOnlyDictionary<string, string> bound)

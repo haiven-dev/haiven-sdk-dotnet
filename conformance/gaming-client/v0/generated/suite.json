@@ -918,6 +918,1605 @@
       "why": "The server may add an event type at any time; a client that treats it as a protocol error breaks every shipped game at once."
     },
     {
+      "id": "a-dropped-socket-keeps-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-1"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "credential": "kept",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "next",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "next"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "expectState",
+          "state": "authenticated"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A socket lost without a 1008 keeps the credential, and the next socket authenticates with it",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "A lost connection or an API restart says nothing about the credential. Clearing it would send the player back to the browser for no reason."
+    },
+    {
+      "id": "a-revoked-credential-is-cleared-and-a-new-handoff-signs-in",
+      "requirements": [
+        "SDK-CREDENTIAL-2"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "credential_revoked"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "clear",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "credential": "handedOff",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "next",
+          "credential": "handedOff",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "next"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "expectState",
+          "state": "authenticated"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A close with 1008 credential_revoked clears the credential, and a credential from a new handoff authenticates the next socket",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "Revocation and account sign-out end that credential for good, so only a new browser handoff signs the player in again."
+    },
+    {
+      "id": "a-rest-401-clears-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-6"
+      ],
+      "steps": [
+        {
+          "do": "rest",
+          "status": 401
+        },
+        {
+          "action": "clear",
+          "do": "expectCredential"
+        }
+      ],
+      "title": "A game REST request answered 401 clears the credential",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST credential decision: it only builds REST requests, so the host's transport receives every status and the game clears the credential itself with Haiven::Handoff::FCore::Restart(ECredentialEndReason::RestUnauthorized).",
+        "dotnet": "The .NET REST client has no REST credential decision: its transport hands every error status to the caller as HaivenRestException and asks the credential owner nothing, so the game clears the credential itself with RestartLogin(RestUnauthorized).",
+        "gaming/godot": "The Godot REST client has no REST credential decision: its transport returns every error status to the caller as a RestError value and asks the credential owner nothing, so the game clears the credential itself with restart_login(END_REST_401).",
+        "gaming/roblox": "The Luau REST client has no REST credential decision: its transport returns every error status to the caller as a RestError value and asks the credential owner nothing.",
+        "gaming/unity": "The Unity REST client has no REST credential decision: UnityRestApiTransport hands every error status to the caller as HaivenRestException and asks the credential owner nothing, so the game clears the credential itself with RestartLogin(RestUnauthorized)."
+      },
+      "why": "The server checks revocation and the account sign-out on every request, so a 401 means it no longer accepts the credential."
+    },
+    {
+      "id": "a-rest-403-keeps-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-6"
+      ],
+      "steps": [
+        {
+          "do": "rest",
+          "status": 403
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        }
+      ],
+      "title": "A game REST request answered 403 keeps the credential",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST credential decision: it only builds REST requests, so the host's transport receives every status and the game clears the credential itself with Haiven::Handoff::FCore::Restart(ECredentialEndReason::RestUnauthorized).",
+        "dotnet": "The .NET REST client has no REST credential decision: its transport hands every error status to the caller as HaivenRestException and asks the credential owner nothing, so the game clears the credential itself with RestartLogin(RestUnauthorized).",
+        "gaming/godot": "The Godot REST client has no REST credential decision: its transport returns every error status to the caller as a RestError value and asks the credential owner nothing, so the game clears the credential itself with restart_login(END_REST_401).",
+        "gaming/roblox": "The Luau REST client has no REST credential decision: its transport returns every error status to the caller as a RestError value and asks the credential owner nothing.",
+        "gaming/unity": "The Unity REST client has no REST credential decision: UnityRestApiTransport hands every error status to the caller as HaivenRestException and asks the credential owner nothing, so the game clears the credential itself with RestartLogin(RestUnauthorized)."
+      },
+      "why": "A 403, such as a /chat/* refusal, refuses one operation. The credential is still good, and another handoff would get the same answer."
+    },
+    {
+      "id": "an-unavailable-verifier-keeps-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-4"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "code": 1013,
+          "do": "close",
+          "reason": "auth_unavailable"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "credential": "kept",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "next",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "next"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "expectState",
+          "state": "authenticated"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A handshake closed with 1013 auth_unavailable keeps the credential, and the next socket offers it again",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "The server could not check the credential, for example because a database read failed. That proves nothing about the credential, so no handoff starts."
+    },
+    {
+      "id": "a-refused-handshake-clears-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-3"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "expectState",
+          "state": "pending"
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "unauthorized"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "clear",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A handshake closed with 1008 unauthorized ends the session and clears the credential",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "The handshake refuses a revoked credential, or one issued at or before the account sign-out. A new socket with it would be refused again."
+    },
+    {
+      "id": "a-1008-unauthorized-after-authentication-keeps-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-3"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "unauthorized"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        }
+      ],
+      "title": "A close with 1008 unauthorized after the session authenticated keeps the credential",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "Only the handshake's own refusal proves the credential refused. A revocation of an authenticated socket closes it with credential_revoked."
+    },
+    {
+      "id": "a-refused-reauth-retries-on-a-fresh-socket-then-clears",
+      "requirements": [
+        "SDK-CREDENTIAL-5"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "expired_token",
+            "requestId": "",
+            "success": false,
+            "type": "auth.expired"
+          }
+        },
+        {
+          "bind": "reauth",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "invalid_token",
+            "requestId": {
+              "ref": "reauth"
+            },
+            "success": false,
+            "type": "auth.failure"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "invalid_token",
+          "type": "auth.failure"
+        },
+        {
+          "action": "retryFreshSocket",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "credential": "kept",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "retry",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "unauthorized"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "clear",
+          "do": "expectCredential"
+        }
+      ],
+      "title": "auth.failure invalid_token asks for one retry on a fresh socket, and a 1008 unauthorized there clears the credential",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "A same-socket refusal does not prove the credential invalid, so the fresh handshake decides, and its refusal does."
+    },
+    {
+      "id": "a-refused-reauth-keeps-the-credential-when-the-fresh-handshake-succeeds",
+      "requirements": [
+        "SDK-CREDENTIAL-5"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "expired_token",
+            "requestId": "",
+            "success": false,
+            "type": "auth.expired"
+          }
+        },
+        {
+          "bind": "reauth",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "unauthorized",
+            "requestId": {
+              "ref": "reauth"
+            },
+            "success": false,
+            "type": "auth.failure"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "unauthorized",
+          "type": "auth.failure"
+        },
+        {
+          "action": "retryFreshSocket",
+          "do": "expectCredential"
+        },
+        {
+          "credential": "kept",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "retry",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "retry"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "expectState",
+          "state": "authenticated"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "auth.failure unauthorized asks for one retry on a fresh socket, and an auth.success there keeps the credential",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "unauthorized on a live socket also answers a credential offered to a socket of another class, account or integration. A fresh socket that accepts it shows the credential is still good."
+    },
+    {
+      "id": "a-fresh-retry-closed-by-an-unavailable-verifier-keeps-the-credential",
+      "requirements": [
+        "SDK-CREDENTIAL-5"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "expired_token",
+            "requestId": "",
+            "success": false,
+            "type": "auth.expired"
+          }
+        },
+        {
+          "bind": "reauth",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "invalid_token",
+            "requestId": {
+              "ref": "reauth"
+            },
+            "success": false,
+            "type": "auth.failure"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "invalid_token",
+          "type": "auth.failure"
+        },
+        {
+          "action": "retryFreshSocket",
+          "do": "expectCredential"
+        },
+        {
+          "credential": "kept",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "retry",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "code": 1013,
+          "do": "close",
+          "reason": "auth_unavailable"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        }
+      ],
+      "title": "A fresh-socket retry closed with 1013 auth_unavailable keeps the credential",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "The retry's handshake could not be checked, so it decides nothing, and the credential is kept."
+    },
+    {
+      "id": "another-reauth-refusal-keeps-the-credential-without-a-retry",
+      "requirements": [
+        "SDK-CREDENTIAL-5"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "expired_token",
+            "requestId": "",
+            "success": false,
+            "type": "auth.expired"
+          }
+        },
+        {
+          "bind": "reauth",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "internal_error",
+            "requestId": {
+              "ref": "reauth"
+            },
+            "success": false,
+            "type": "auth.failure"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "internal_error",
+          "type": "auth.failure"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "An auth.failure with a code other than invalid_token or unauthorized keeps the credential and asks for no retry",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "Only those two codes say the server refused the credential on that socket. Any other refusal is about something else."
+    },
+    {
+      "id": "a-credential-handed-off-after-sign-out-stays-signed-in",
+      "requirements": [
+        "SDK-CREDENTIAL-2",
+        "SDK-CREDENTIAL-7"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "credential": "original",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "credential_revoked"
+        },
+        {
+          "action": "clear",
+          "do": "expectCredential"
+        },
+        {
+          "credential": "handedOff",
+          "do": "reconnect"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "next",
+          "credential": "handedOff",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "next"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "call",
+          "type": "ping"
+        },
+        {
+          "bind": "request",
+          "do": "expectSent",
+          "type": "ping"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "request"
+            },
+            "success": true,
+            "type": "pong"
+          }
+        },
+        {
+          "do": "expectState",
+          "state": "authenticated"
+        },
+        {
+          "action": "retain",
+          "do": "expectCredential"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A credential handed off in the same second as an account sign-out authenticates its socket and is kept",
+      "waivers": {
+        "gaming/roblox": "The Luau session has no credential lifecycle yet: it asks the credential owner for nothing."
+      },
+      "why": "The server orders a sign-out and the next credential by its own database clock, not by the one-second token issue time, so the new socket stays open. The SDK keeps that credential while the server accepts it."
+    },
+    {
+      "id": "a-refused-reauth-carries-credential-guidance",
+      "requirements": [
+        "SDK-GUIDE-1",
+        "SDK-GUIDE-3",
+        "SDK-GUIDE-5"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "expired_token",
+            "requestId": "",
+            "success": false,
+            "type": "auth.expired"
+          }
+        },
+        {
+          "bind": "reauth",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "invalid_token",
+            "requestId": {
+              "ref": "reauth"
+            },
+            "success": false,
+            "type": "auth.failure"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "invalid_token",
+          "type": "auth.failure"
+        },
+        {
+          "action": "sign-in-again",
+          "code": "invalid_token",
+          "do": "expect_guidance",
+          "id": "credential.refused",
+          "surface": "ws"
+        }
+      ],
+      "title": "An auth.failure invalid_token reaches the caller with its code and the credential.refused guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A developer whose game is refused sees what to do next without reading the message, and the guidance never echoes the credential."
+    },
+    {
+      "id": "a-refused-handshake-close-carries-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "unauthorized"
+        },
+        {
+          "do": "expectState",
+          "state": "closed"
+        },
+        {
+          "action": "sign-in-again",
+          "code": "1008:unauthorized",
+          "do": "expect_guidance",
+          "id": "credential.refused",
+          "surface": "ws-close"
+        }
+      ],
+      "title": "A handshake closed with 1008 unauthorized carries the credential.refused guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "The close is the only signal of a refused handshake, so its guidance is the only next step the developer gets."
+    },
+    {
+      "id": "a-revoked-credential-close-carries-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "code": 1008,
+          "do": "close",
+          "reason": "credential_revoked"
+        },
+        {
+          "action": "sign-in-again",
+          "code": "1008:credential_revoked",
+          "do": "expect_guidance",
+          "id": "credential.revoked",
+          "surface": "ws-close"
+        }
+      ],
+      "title": "A close with 1008 credential_revoked carries the credential.revoked guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "Revocation ends the credential for good; the guidance says a new sign-in is needed."
+    },
+    {
+      "id": "an-unavailable-verifier-close-carries-retry-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "code": 1013,
+          "do": "close",
+          "reason": "auth_unavailable"
+        },
+        {
+          "action": "retry",
+          "code": "1013:auth_unavailable",
+          "do": "expect_guidance",
+          "id": "server.auth-unavailable",
+          "surface": "ws-close"
+        }
+      ],
+      "title": "A close with 1013 auth_unavailable carries guidance whose action is retry",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "The credential is still good, so the guidance must not send the player to sign in again."
+    },
+    {
+      "id": "an-expired-session-notice-carries-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "expired_token",
+            "requestId": "",
+            "success": false,
+            "type": "auth.expired"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "expired_token",
+          "type": "auth.expired"
+        },
+        {
+          "code": "expired_token",
+          "do": "expect_guidance",
+          "id": "credential.expired",
+          "surface": "ws"
+        }
+      ],
+      "title": "An announced auth.expired expired_token reaches the caller with the credential.expired guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "The SDK recovers on its own, and the guidance explains the notice a developer sees in a log."
+    },
+    {
+      "id": "a-not-channel-member-reply-carries-guidance",
+      "requirements": [
+        "SDK-GUIDE-1",
+        "SDK-GUIDE-3"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "call",
+          "type": "ping"
+        },
+        {
+          "bind": "request",
+          "do": "expectSent",
+          "type": "ping"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "not_channel_member",
+            "requestId": {
+              "ref": "request"
+            },
+            "success": false,
+            "type": "pong"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "not_channel_member",
+          "type": "pong"
+        },
+        {
+          "code": "not_channel_member",
+          "do": "expect_guidance",
+          "id": "realtime.not-channel-member",
+          "recognised": true,
+          "surface": "ws"
+        }
+      ],
+      "title": "A reply refused with not_channel_member reaches the caller with its code and the realtime.not-channel-member guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A refused request is the most common realtime error a game meets, and the code stays what the caller branches on."
+    },
+    {
+      "id": "a-rate-limited-reply-carries-guidance",
+      "requirements": [
+        "SDK-GUIDE-1",
+        "SDK-GUIDE-3"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "call",
+          "type": "ping"
+        },
+        {
+          "bind": "request",
+          "do": "expectSent",
+          "type": "ping"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "rate_limited",
+            "requestId": {
+              "ref": "request"
+            },
+            "success": false,
+            "type": "pong"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "rate_limited",
+          "type": "pong"
+        },
+        {
+          "code": "rate_limited",
+          "do": "expect_guidance",
+          "id": "request.rate-limited",
+          "surface": "ws"
+        }
+      ],
+      "title": "A reply refused with rate_limited reaches the caller with its code and the request.rate-limited guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A refused request is the most common realtime error a game meets, and the code stays what the caller branches on."
+    },
+    {
+      "id": "an-unregistered-code-gets-the-fallback-guidance",
+      "requirements": [
+        "SDK-GUIDE-2",
+        "SDK-GUIDE-3"
+      ],
+      "steps": [
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "do": "call",
+          "type": "ping"
+        },
+        {
+          "bind": "request",
+          "do": "expectSent",
+          "type": "ping"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "error": "minted_after_this_build",
+            "requestId": {
+              "ref": "request"
+            },
+            "success": false,
+            "type": "pong"
+          }
+        },
+        {
+          "do": "expectDelivered",
+          "error": "minted_after_this_build",
+          "type": "pong"
+        },
+        {
+          "action": "report",
+          "code": "minted_after_this_build",
+          "do": "expect_guidance",
+          "id": "unknown-code",
+          "recognised": false,
+          "surface": "ws"
+        },
+        {
+          "do": "expectState",
+          "state": "authenticated"
+        }
+      ],
+      "title": "A code minted after this build keeps its value and gets the unknown-code guidance",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A shipped game cannot be updated, so a code it does not know still needs a next step, and the code itself must survive."
+    },
+    {
+      "id": "a-rest-401-carries-credential-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "code": "unauthorized",
+          "do": "rest",
+          "status": 401
+        },
+        {
+          "action": "sign-in-again",
+          "code": "unauthorized",
+          "do": "expect_guidance",
+          "id": "credential.refused",
+          "surface": "rest"
+        }
+      ],
+      "title": "A REST request refused 401 unauthorized carries the credential.refused guidance",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST response handling: it only builds REST requests, so the host's transport receives every response and the host reads its guidance with Haiven::ErrorFromHttpResponse. Unreal's runner drives its subsystem's REST response path.",
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "The REST error envelope carries only a code and a message; the guidance is the SDK's."
+    },
+    {
+      "id": "a-rest-403-carries-access-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "code": "game_access_required",
+          "do": "rest",
+          "status": 403
+        },
+        {
+          "code": "game_access_required",
+          "do": "expect_guidance",
+          "id": "access.game-access-required",
+          "surface": "rest"
+        }
+      ],
+      "title": "A REST request refused 403 game_access_required carries the access.game-access-required guidance",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST response handling: it only builds REST requests, so the host's transport receives every response and the host reads its guidance with Haiven::ErrorFromHttpResponse. Unreal's runner drives its subsystem's REST response path.",
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A missing game entitlement is fixed outside the game, and the guidance says where."
+    },
+    {
+      "id": "a-rest-failure-without-a-body-carries-status-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "do": "rest",
+          "status": 503
+        },
+        {
+          "action": "retry",
+          "code": "503",
+          "do": "expect_guidance",
+          "id": "server.unavailable",
+          "surface": "http-status"
+        }
+      ],
+      "title": "A REST request answered 503 with no body carries the guidance for the status",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST response handling: it only builds REST requests, so the host's transport receives every response and the host reads its guidance with Haiven::ErrorFromHttpResponse. Unreal's runner drives its subsystem's REST response path.",
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A proxy or load balancer can answer without the error envelope, and the caller still needs a next step."
+    },
+    {
+      "id": "a-rest-refusal-reason-selects-the-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "code": "invalid_handoff_request",
+          "do": "rest",
+          "reason": "redirect_not_allowed",
+          "status": 400
+        },
+        {
+          "action": "fix-config",
+          "code": "invalid_handoff_request",
+          "do": "expect_guidance",
+          "id": "sign-in.redirect-not-registered",
+          "recognised": true,
+          "surface": "rest"
+        },
+        {
+          "code": "invalid_handoff_request",
+          "do": "rest",
+          "reason": "minted_after_this_build",
+          "status": 400
+        },
+        {
+          "code": "invalid_handoff_request",
+          "do": "expect_guidance",
+          "id": "sign-in.handoff-request-invalid",
+          "surface": "rest"
+        }
+      ],
+      "title": "A REST refusal's reason selects its guidance, and an unlisted reason falls back to the code's",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST response handling: it only builds REST requests, so the host's transport receives every response and the host reads its guidance with Haiven::ErrorFromHttpResponse. Unreal's runner drives its subsystem's REST response path.",
+        "dotnet": "The .NET binding does not attach error guidance yet.",
+        "gaming/roblox": "The Luau binding does not attach error guidance yet.",
+        "gaming/unity": "The Unity binding does not attach error guidance yet."
+      },
+      "why": "The redirect a sign-in names is the most common onboarding mistake, and only the refusal's reason tells it apart from the other invalid_handoff_request causes."
+    },
+    {
+      "id": "an-unreachable-server-carries-network-guidance",
+      "requirements": [
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "do": "rest",
+          "unreachable": true
+        },
+        {
+          "action": "retry",
+          "code": "transport_unreachable",
+          "do": "expect_guidance",
+          "id": "network.unreachable",
+          "surface": "sdk"
+        }
+      ],
+      "title": "A REST request that never reaches Haiven fails with transport_unreachable and the network.unreachable guidance",
+      "waivers": {
+        "cpp": "The C++ SDK has no REST response handling: it only builds REST requests, so the host's transport receives every response and the host reads its guidance with Haiven::ErrorFromHttpResponse. Unreal's runner drives its subsystem's REST response path.",
+        "dotnet": "The .NET binding does not attach error guidance yet.",
+        "gaming/godot": "When no response arrives, the Godot binding's HaivenRestError carries the network.unreachable guidance but leaves its code empty instead of setting transport_unreachable.",
+        "gaming/roblox": "The Luau binding does not attach error guidance yet.",
+        "gaming/unity": "The Unity binding does not attach error guidance yet."
+      },
+      "why": "No network or a wrong host is the first failure a new game meets, and Haiven never answers it, so only the SDK can say what to do."
+    },
+    {
+      "id": "a-missing-integration-id-is-refused-at-construction",
+      "requirements": [
+        "SDK-GUIDE-4",
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "config": {
+            "environment": "sandbox",
+            "redirect_uri": "http://127.0.0.1:47615/haiven/callback"
+          },
+          "do": "configure",
+          "error": "config_missing_integration_id"
+        },
+        {
+          "action": "fix-config",
+          "code": "config_missing_integration_id",
+          "do": "expect_guidance",
+          "id": "config.integration-id-missing",
+          "surface": "sdk"
+        }
+      ],
+      "title": "A configuration without an integration id is refused at construction with config_missing_integration_id",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "Without an integration id nothing can sign in, and finding out at construction beats finding out at the first sign-in."
+    },
+    {
+      "id": "a-localhost-redirect-is-refused-at-construction",
+      "requirements": [
+        "SDK-GUIDE-4",
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "config": {
+            "environment": "sandbox",
+            "integration_id": "conformance-integration",
+            "redirect_uri": "http://localhost:47615/haiven/callback"
+          },
+          "do": "configure",
+          "error": "redirect_uri_localhost"
+        },
+        {
+          "action": "fix-config",
+          "code": "redirect_uri_localhost",
+          "do": "expect_guidance",
+          "id": "sign-in.loopback-literal",
+          "surface": "sdk"
+        }
+      ],
+      "title": "A redirect on localhost is refused at construction with redirect_uri_localhost",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "Sign-in redirects are compared byte for byte, and the registered loopback redirect is the literal 127.0.0.1."
+    },
+    {
+      "id": "an-unknown-environment-is-refused-at-construction",
+      "requirements": [
+        "SDK-GUIDE-4",
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "config": {
+            "environment": "moon",
+            "integration_id": "conformance-integration"
+          },
+          "do": "configure",
+          "error": "config_environment_unknown"
+        },
+        {
+          "action": "fix-config",
+          "code": "config_environment_unknown",
+          "do": "expect_guidance",
+          "id": "config.environment-unknown",
+          "surface": "sdk"
+        }
+      ],
+      "title": "An environment the setup manifest does not list is refused at construction with config_environment_unknown",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A misspelt environment would otherwise send every request to the wrong place."
+    },
+    {
+      "id": "an-unavailable-environment-is-refused-at-construction",
+      "requirements": [
+        "SDK-GUIDE-4",
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "config": {
+            "environment": "production",
+            "integration_id": "conformance-integration"
+          },
+          "do": "configure",
+          "error": "environment_not_available"
+        },
+        {
+          "action": "fix-config",
+          "code": "environment_not_available",
+          "do": "expect_guidance",
+          "id": "config.environment-not-available",
+          "surface": "sdk"
+        }
+      ],
+      "title": "An environment that is not available yet is refused at construction with environment_not_available",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "Production is listed but not deployed, and the guidance points to the environments that are."
+    },
+    {
+      "id": "an-insecure-api-base-url-is-refused-at-construction",
+      "requirements": [
+        "SDK-GUIDE-4",
+        "SDK-GUIDE-1"
+      ],
+      "steps": [
+        {
+          "config": {
+            "api_base_url": "http://mirror.invalid/v0",
+            "environment": "sandbox",
+            "integration_id": "conformance-integration"
+          },
+          "do": "configure",
+          "error": "config_invalid_base_url"
+        },
+        {
+          "action": "fix-config",
+          "code": "config_invalid_base_url",
+          "do": "expect_guidance",
+          "id": "config.base-url-invalid",
+          "surface": "sdk"
+        }
+      ],
+      "title": "An api_base_url override that is not https is refused at construction with config_invalid_base_url",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "The override carries the player's credential, so it must not be sent in the clear."
+    },
+    {
+      "id": "an-environment-preset-derives-every-url",
+      "requirements": [
+        "SDK-GUIDE-4"
+      ],
+      "steps": [
+        {
+          "config": {
+            "environment": "sandbox",
+            "integration_id": "conformance-integration",
+            "redirect_uri": "http://127.0.0.1:47615/haiven/callback"
+          },
+          "do": "configure",
+          "urls": {
+            "exchange": "https://sbx.haiven.gg/v0/auth/handoff/exchange",
+            "realtime": "wss://sbx.haiven.gg/v0/ws",
+            "rest": "https://sbx.haiven.gg/v0",
+            "sign_in": "https://sbx.haiven.gg/connect/game"
+          }
+        }
+      ],
+      "title": "The sandbox environment preset derives the REST, realtime, sign-in and exchange URLs",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "A developer configures an environment and an integration, never four URLs that can disagree."
+    },
+    {
+      "id": "an-api-base-url-overrides-the-preset",
+      "requirements": [
+        "SDK-GUIDE-4"
+      ],
+      "steps": [
+        {
+          "config": {
+            "api_base_url": "https://mirror.invalid/v0",
+            "environment": "staging",
+            "integration_id": "conformance-integration"
+          },
+          "do": "configure",
+          "urls": {
+            "exchange": "https://mirror.invalid/v0/auth/handoff/exchange",
+            "realtime": "wss://mirror.invalid/v0/ws",
+            "rest": "https://mirror.invalid/v0",
+            "sign_in": "https://mirror.invalid/connect/game"
+          }
+        }
+      ],
+      "title": "An explicit api_base_url overrides the preset, and the other URLs follow its origin",
+      "waivers": {
+        "gaming/roblox": "The Luau binding does not attach error guidance yet."
+      },
+      "why": "Mirrors and proxies serve the whole API from another origin, so the override moves every URL with it."
+    },
+    {
       "id": "explored-001",
       "steps": [
         {
@@ -13947,11 +15546,17 @@
   ],
   "steps": {
     "call": "The caller sends a frame of `type`, with an optional `payload`, through the SDK.",
+    "close": "The scripted server closes the socket with the WebSocket close `code` and `reason`.",
+    "configure": "The SDK is constructed from `config`, in the canonical setup keys (`environment`, `integration_id`, `redirect_uri`, `api_base_url`). With `error`, construction fails with that SDK error code and makes no network request. Without it, construction succeeds; `urls`, when given, are the `rest`, `realtime`, `sign_in` and `exchange` URLs the SDK derived.",
+    "expectCredential": "`action` is what the SDK has asked of the credential owner since the previous expectCredential: `clear` it, `retryFreshSocket` with it, or, for `retain`, nothing: the credential is kept.",
     "expectDelivered": "A frame of `type` has been handed to the caller since the previous expectDelivered, with `error` as its code when given.",
     "expectQuiet": "The SDK has written nothing that an expectSent has not consumed.",
-    "expectSent": "The next frame the SDK wrote has `type`. `bind` names an alias for its requestId; `same` asserts its requestId equals the one bound to that alias.",
+    "expectSent": "The next frame the SDK wrote has `type`. `bind` names an alias for its requestId; `same` asserts its requestId equals the one bound to that alias. On an `auth` frame, `credential` asserts which credential its payload offers: `original`, the one the scenario's first socket was given, or `handedOff`, the one a new browser handoff returned at a `reconnect`.",
     "expectState": "The SDK session is in `state`: pending, authenticated, expired, or closed.",
+    "expect_guidance": "The most recent error the SDK handed to the caller for `code` on `surface` (`rest`, `http-status`, `ws`, `ws-close` as `<close code>:<reason>`, or `sdk`) carries guidance `id`, with `action` when given, a non-empty next step, and an absolute https docs URL ending in that record's docs path. The code it carries is still `code`; with `recognised` (on `rest` and `ws` only), the code also reports whether this build recognises it, separately from its value. When the SDK handed over no such error, the step fails. Neither the next step nor the docs URL contains a credential the scenario used. Message and next-step wording is never asserted.",
     "open": "The transport becomes writable and the SDK starts its session.",
+    "reconnect": "The credential owner lets go of the current socket and opens a new one, which later steps act on. `credential` is what the new socket's handshake offers: `kept`, the credential the last socket used, or `handedOff`, one a new browser handoff returned.",
+    "rest": "A game REST request made through the SDK with the current credential is answered with HTTP `status`, and with the error envelope `{code, message}` when `code` is given, carrying `reason` too when that is given (no body otherwise). With `unreachable: true` in place of `status`, the request never reaches Haiven: the transport fails before any response. The runner drives the binding's own REST response handling, so the step proves only what that code does with the status and code; a binding whose REST client asks the credential owner nothing waives the credential scenarios that use it.",
     "serve": "The scripted server delivers `frame` to the SDK. Every object {\"ref\": alias} inside it is replaced by the request id bound to that alias."
   },
   "surface": "gaming",

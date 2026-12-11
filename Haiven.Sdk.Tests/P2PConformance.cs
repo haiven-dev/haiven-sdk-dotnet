@@ -18,7 +18,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Haiven.Sdk;
-using Haiven.Sdk.Contracts;
+using Haiven.Sdk.Contracts.V0;
 using Haiven.Sdk.Rest;
 using Haiven.Sdk.Tests;
 
@@ -85,7 +85,7 @@ static class P2PConformance
         {
             this.scenario = scenario;
             peers = new Roster(this);
-            controller = new HaivenP2PSession(new HaivenSessionsClient(new ScriptedRest(this), 7), () => now) { Peers = peers };
+            controller = new HaivenP2PSession(new HaivenSessionsClient(new ScriptedRest(this), "100427-k3f9x2m7q4wd"), () => now) { Peers = peers };
             controller.Ended += (reason, code) => Report("ended", ("reason", Snake(reason.ToString())), ("code", code));
             controller.Ended += (_, _) => connections?.Dispose();
             controller.MemberLeft += (userId, reason) => Report("memberLeft", ("userId", userId), ("reason", reason));
@@ -105,7 +105,7 @@ static class P2PConformance
                 var step = steps[index]!.AsObject();
                 var verb = (string)step["do"]!;
                 var failure = Do(verb, step);
-                await Settle(verb == "serveRest" || verb == "serve");
+                await Settle(verb == "serveRest" || verb == "serve" || verb == "close" || verb == "dispose");
                 if (failure != null) return $"step {index + 1} ({verb}): {failure}";
             }
 
@@ -330,7 +330,7 @@ static class P2PConformance
             return null;
         }
 
-        private static JsonObject Message(ChatMessageV0 message) => new JsonObject
+        private static JsonObject Message(ChatMessage message) => new JsonObject
         {
             ["id"] = message.Id,
             ["channelId"] = message.ChannelId,
@@ -369,7 +369,8 @@ static class P2PConformance
         /// Delivers what is queued and runs the controller and its signaling
         /// until nothing moves. A REST reply completes its waiter through the
         /// thread pool before the await returns to this loop, so the last rounds
-        /// wait for that hop.
+        /// wait for that hop. A frame, a close or a dispose wakes a create or join
+        /// waiting for the socket to authenticate through the same hop.
         /// </summary>
         private async Task Settle(bool waitForReply)
         {

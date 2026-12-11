@@ -5,6 +5,7 @@ using System.Text;
 using Haiven.Sdk.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Haiven.Wire;
 
 namespace Haiven.Sdk
 {
@@ -35,6 +36,13 @@ namespace Haiven.Sdk
         public Uri RedirectUri { get; }
         public string? InstructionsId { get; set; }
         public string? ScreenHint { get; set; }
+
+        /// <summary>
+        /// The configured environment, whose docs host the guidance on handoff
+        /// errors links to; null uses the default environment's docs.
+        /// <see cref="HaivenConfig.CreateHandoffOptions"/> sets it.
+        /// </summary>
+        public string? Environment { get; set; }
         public TimeSpan TransactionLifetime
         {
             get => transactionLifetime;
@@ -136,7 +144,7 @@ namespace Haiven.Sdk
                 var root = HaivenJson.Parse(json);
                 HaivenJsonRead.ExpectObject(root, "exchange");
                 if (root.TryGetProperty("refresh_token", out _))
-                    throw new HandoffException("The handoff exchange returned a forbidden refresh credential.");
+                    throw new HandoffException("The handoff exchange returned a forbidden refresh credential.", SdkErrorCode.InvalidCredential);
                 return new HandoffExchangeResponse(
                     Member(root, "access_token", HaivenJsonRead.NullableString) ?? "",
                     Member(root, "token_type", HaivenJsonRead.NullableString) ?? "",
@@ -154,7 +162,7 @@ namespace Haiven.Sdk
                 || error is ArgumentException
                 || error is OverflowException)
             {
-                throw new HandoffException("The handoff exchange returned an invalid credential.", error);
+                throw new HandoffException("The handoff exchange returned an invalid credential.", SdkErrorCode.InvalidCredential, error);
             }
         }
 
@@ -187,9 +195,23 @@ namespace Haiven.Sdk
     /// <summary>The finite events that invalidate an opaque game credential.</summary>
     public enum HandoffCredentialEndReason
     {
+        /// <summary>The credential's own metadata expiry passed.</summary>
         Expired,
+        /// <summary>An authenticated REST request answered <c>401</c>.</summary>
         RestUnauthorized,
+        /// <summary>The realtime socket sent <c>auth.expired</c> for this credential.</summary>
         WebSocketExpired,
+        /// <summary>
+        /// The realtime socket closed with <c>1008 credential_revoked</c>: the
+        /// player or an operator revoked the credential.
+        /// </summary>
+        CredentialRevoked,
+        /// <summary>
+        /// The server refused the credential when a socket authenticated with it:
+        /// a first-frame handshake closed with <c>1008 unauthorized</c>, including
+        /// the fresh-socket retry after a refused same-socket re-auth.
+        /// </summary>
+        CredentialRefused,
     }
 
     public interface IHandoffBrowser
@@ -316,10 +338,67 @@ namespace Haiven.Sdk
         public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
     }
 
+    /// <summary>
+    /// A game-login handoff failure. Branch on <see cref="Code"/>, never on the
+    /// message. <see cref="Code"/> is null for a failure no SDK code names; its
+    /// guidance is then a refused exchange's REST guidance, or <c>unknown-code</c>.
+    /// </summary>
     public sealed class HandoffException : Exception
     {
-        public HandoffException(string message) : base(message) { }
-        public HandoffException(string message, Exception innerException) : base(message, innerException) { }
+        public HandoffException(string message) : this(message, null, null, null) { }
+        public HandoffException(string message, Exception innerException) : this(message, null, innerException, null) { }
+
+        /// <summary>A failure with its SDK code.</summary>
+        public HandoffException(string message, SdkErrorCode code) : this(message, code, null, null) { }
+
+        /// <summary>A failure with its SDK code and cause.</summary>
+        public HandoffException(string message, SdkErrorCode code, Exception? innerException) : this(message, code, innerException, null) { }
+
+        internal HandoffException(string message, SdkErrorCode? code, Exception? innerException, string? environment)
+            : base(message, innerException)
+        {
+            Code = code;
+            Guidance = GuidanceFor(code, innerException, environment);
+            hasEnvironment = environment != null;
+        }
+
+        /// <summary>The SDK code, or null when none names the failure.</summary>
+        public SdkErrorCode? Code { get; }
+
+        /// <summary>What to do about it.</summary>
+        public ErrorGuidance Guidance { get; private set; }
+
+        private bool hasEnvironment;
+
+        /// <summary>
+        /// Links <see cref="Guidance"/> to <paramref name="environment"/>'s docs when
+        /// the failure was raised without one, as an exchange transport raises it.
+        /// Guidance built for an environment is kept.
+        /// </summary>
+        internal void UseEnvironment(string? environment)
+        {
+            if (hasEnvironment || environment is null) return;
+            if (InnerException is HaivenRestException rest) rest.UseEnvironment(environment);
+            Guidance = GuidanceFor(Code, InnerException, environment);
+            hasEnvironment = true;
+        }
+
+        private static ErrorGuidance GuidanceFor(SdkErrorCode? code, Exception? innerException, string? environment) =>
+            code is SdkErrorCode known
+                ? ErrorGuidance.For(ErrorGuidanceSurface.Sdk, known.Value ?? "", null, environment)
+                : innerException is HaivenRestException rest
+                    ? rest.Guidance
+                    : ErrorGuidance.For(ErrorGuidanceSurface.Sdk, "", null, environment);
+
+        /// <summary>The exception, then the next step and docs URL.</summary>
+        public override string ToString() => base.ToString() + System.Environment.NewLine + Guidance;
+
+        /// <summary>The code the log line names: the SDK code, a refused exchange's REST code, or <c>unknown</c>.</summary>
+        internal string LogCode =>
+            Code?.Value
+            ?? (InnerException is HaivenRestException rest
+                ? rest.Code ?? rest.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : "unknown");
     }
 
     public sealed class HandoffCoordinator
@@ -398,9 +477,10 @@ namespace Haiven.Sdk
         }
 
         /// <summary>
-        /// Clears a handoff bearer rejected by local expiry, REST 401, or
-        /// auth.expired, then starts a fresh handoff. There is deliberately no
-        /// web refresh-token path for a game credential.
+        /// Clears a handoff bearer ended by local expiry, REST 401, auth.expired,
+        /// a <c>1008 credential_revoked</c> close, or a handshake refused with
+        /// <c>1008 unauthorized</c>, then starts a fresh handoff. There is
+        /// deliberately no web refresh-token path for a game credential.
         /// </summary>
         public HandoffStart RestartLogin(HandoffCredentialEndReason reason)
         {
@@ -413,35 +493,54 @@ namespace Haiven.Sdk
         public async Task<HandoffCredential> CompleteAsync(Uri callbackUri, CancellationToken cancellationToken = default)
         {
             if (callbackUri is null) throw new ArgumentNullException(nameof(callbackUri));
-            if (!callbackUri.IsAbsoluteUri) throw new HandoffException("The handoff callback URI must be absolute.");
+            if (!callbackUri.IsAbsoluteUri) throw Fail("The handoff callback URI must be absolute.", null);
             if (!IsExpectedCallback(callbackUri))
-                throw new HandoffException("The handoff callback does not match the configured redirect URI.");
+                throw Fail("The handoff callback does not match the configured redirect URI.", null);
 
             var query = ParseQuery(callbackUri.Query);
             if (!query.TryGetValue("state", out var state) || string.IsNullOrEmpty(state))
-                throw new HandoffException("The handoff callback has no state.");
+                throw Fail("The handoff callback has no state.", SdkErrorCode.StateMismatch);
             if (query.TryGetValue("error", out var callbackError) && !string.IsNullOrEmpty(callbackError))
             {
                 transactions.Remove(state);
-                throw new HandoffException("The handoff callback failed: " + callbackError);
+                throw Fail(
+                    "The handoff callback failed: " + callbackError,
+                    callbackError == "access_denied" ? SdkErrorCode.LoginCancelled : (SdkErrorCode?)null);
             }
             if (!query.TryGetValue("code", out var code) || string.IsNullOrEmpty(code))
             {
                 transactions.Remove(state);
-                throw new HandoffException("The handoff callback has no code.");
+                throw Fail("The handoff callback has no code.", null);
             }
 
             var transaction = transactions.Take(state);
             if (transaction is null)
-                throw new HandoffException("The handoff state is unknown, expired, or already consumed.");
+                throw Fail("The handoff state is unknown, expired, or already consumed.", SdkErrorCode.StateMismatch);
             if (clock.UtcNow - transaction.CreatedAt > options.TransactionLifetime)
-                throw new HandoffException("The handoff transaction has expired.");
+                throw Fail("The handoff transaction has expired.", SdkErrorCode.LoginTimeout);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var response = await http.ExchangeAsync(
-                options.ExchangeUri,
-                new HandoffExchangeRequest(code, transaction.CodeVerifier, options.IntegrationId, options.RedirectUri),
-                cancellationToken);
+            HandoffExchangeResponse response;
+            try
+            {
+                response = await http.ExchangeAsync(
+                    options.ExchangeUri,
+                    new HandoffExchangeRequest(code, transaction.CodeVerifier, options.IntegrationId, options.RedirectUri),
+                    cancellationToken);
+            }
+            catch (HandoffException error)
+            {
+                // A transport does not know the configuration, so its failures
+                // (an unreachable exchange, a refusal, an invalid credential) link
+                // to the configured environment's docs from here.
+                error.UseEnvironment(options.Environment);
+                throw;
+            }
+            catch (HaivenRestException error)
+            {
+                error.UseEnvironment(options.Environment);
+                throw;
+            }
             var credential = new HandoffCredential(
                 response.AccessToken,
                 response.TokenType,
@@ -467,6 +566,9 @@ namespace Haiven.Sdk
                 await dispatcher.RunAsync(() => Failed?.Invoke(error), CancellationToken.None);
             }
         }
+
+        private HandoffException Fail(string message, SdkErrorCode? code) =>
+            new HandoffException(message, code, null, options.Environment);
 
         public static string Sha256Base64Url(string verifier)
         {

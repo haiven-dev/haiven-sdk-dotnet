@@ -93,31 +93,33 @@ namespace Haiven.Sdk
 
     /// <summary>
     /// The REST half of P2P sessions for one game, over the
-    /// generated <see cref="RestApi"/>. Every admission names the game socket
-    /// it binds to, which must be opened with the game credential. A refusal
-    /// surfaces as a <see cref="HaivenRestException"/>; branch on its <c>Code</c>.
+    /// generated <see cref="RestApi"/>. The game is the one the environment id
+    /// names. Every admission names the game socket it binds to, which must be
+    /// opened with the game credential. A refusal surfaces as a
+    /// <see cref="HaivenRestException"/>; branch on its <c>Code</c>. Without an
+    /// environment id, each call fails with <see cref="InvalidOperationException"/>.
     /// </summary>
     public sealed class HaivenSessionsClient
     {
         private readonly RestApi api;
 
-        public HaivenSessionsClient(IRestApiTransport transport, long gameId)
-            : this(new RestApi(transport ?? throw new ArgumentNullException(nameof(transport))), gameId)
+        /// <param name="transport">Sends the session requests.</param>
+        /// <param name="environmentId">The environment id from Studio.</param>
+        public HaivenSessionsClient(IRestApiTransport transport, string environmentId)
+            : this(new RestApi(transport ?? throw new ArgumentNullException(nameof(transport)), null, environmentId))
         {
         }
 
-        public HaivenSessionsClient(RestApi api, long gameId)
+        /// <param name="api">A client built with the environment id from Studio.</param>
+        public HaivenSessionsClient(RestApi api)
         {
             this.api = api ?? throw new ArgumentNullException(nameof(api));
-            GameId = gameId;
         }
-
-        public long GameId { get; }
 
         /// <summary>The sessions this player may join. The server filters by age group and never lists mixed-age sessions.</summary>
         public async Task<IReadOnlyList<ListedSession>> ListAsync(int limit = 50, CancellationToken cancellationToken = default)
         {
-            var list = await api.GetGamesGameIdSessionsAsync(GameId, null, limit, cancellationToken).ConfigureAwait(false);
+            var list = await api.GetGamesSessionsAsync(null, limit, cancellationToken).ConfigureAwait(false);
             return (IReadOnlyList<ListedSession>?)list?.Items ?? Array.Empty<ListedSession>();
         }
 
@@ -139,7 +141,7 @@ namespace Haiven.Sdk
             CancellationToken cancellationToken)
         {
             if (options is null) throw new ArgumentNullException(nameof(options));
-            var created = await api.PostGamesGameIdSessionsAsync(GameId, new CreateRequest
+            var created = await api.PostGamesSessionsAsync(new CreateRequest
             {
                 ConnectionId = connectionId,
                 AdmissionId = admissionId,
@@ -160,7 +162,7 @@ namespace Haiven.Sdk
             string connectionId, string sessionId, string? joinCode, string admissionId, string resumeToken,
             CancellationToken cancellationToken)
         {
-            var joined = await api.PostGamesGameIdSessionsSessionIdMembersAsync(GameId, sessionId, new JoinRequest
+            var joined = await api.PostGamesSessionsSessionIdMembersAsync(sessionId, new JoinRequest
             {
                 ConnectionId = connectionId,
                 AdmissionId = admissionId,
@@ -174,12 +176,12 @@ namespace Haiven.Sdk
 
         /// <summary>The session as a member sees it, with its members.</summary>
         public async Task<Roster> RosterAsync(string sessionId, CancellationToken cancellationToken = default) =>
-            await api.GetGamesGameIdSessionsSessionIdAsync(GameId, sessionId, cancellationToken).ConfigureAwait(false)
+            await api.GetGamesSessionsSessionIdAsync(sessionId, cancellationToken).ConfigureAwait(false)
                 ?? throw Empty();
 
         /// <summary>Leaves the session; the host leaving closes it for everyone.</summary>
         public Task LeaveAsync(string sessionId, CancellationToken cancellationToken = default) =>
-            api.DeleteGamesGameIdSessionsSessionIdMembersMeAsync(GameId, sessionId, cancellationToken);
+            api.DeleteGamesSessionsSessionIdMembersMeAsync(sessionId, cancellationToken);
 
         internal static string Wire(HaivenSessionVisibility visibility) => visibility switch
         {
@@ -285,6 +287,12 @@ namespace Haiven.Sdk
         /// <summary>How long to wait before fetching ICE servers again after a failed fetch (SDK-P2P-14).</summary>
         public const double IceRetrySeconds = 30;
 
+        /// <summary>
+        /// The default <see cref="AuthenticationTimeout"/>: how long a create or join
+        /// waits for the attached socket to authenticate, the same as the resume window.
+        /// </summary>
+        public const double AuthenticationTimeoutSeconds = ResumeWindowSeconds;
+
         private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
         private readonly HaivenSessionsClient sessions;
@@ -301,6 +309,13 @@ namespace Haiven.Sdk
         private bool entering;
         private Admission? unanswered;
 
+        // Set while a create or join waits for the attached socket to authenticate.
+        // When the game attaches a replacement for a socket that had already closed
+        // or been refused, from its Closed handler say, the refusal that close owed
+        // the waiting call is kept here, so the call ends with it (SDK-P2P-1).
+        private volatile bool awaitingAuthentication;
+        private InvalidOperationException? refusedDuringWait;
+
         /// <param name="sessions">The sessions REST client for this game.</param>
         /// <param name="clock">Seconds from any fixed point; a monotonic clock when null.</param>
         public HaivenP2PSession(HaivenSessionsClient sessions, Func<double>? clock = null)
@@ -310,6 +325,28 @@ namespace Haiven.Sdk
         }
 
         public HaivenP2PState State { get; private set; } = HaivenP2PState.Idle;
+
+        /// <summary>
+        /// How long <see cref="CreateAsync"/> and <see cref="JoinAsync"/> wait for an
+        /// attached socket that is still authenticating, in real time. 30 seconds by default.
+        /// <see cref="Timeout.InfiniteTimeSpan"/> waits with no deadline, until the socket
+        /// authenticates, fails or closes, or the call is cancelled.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">The value is negative, other than
+        /// <see cref="Timeout.InfiniteTimeSpan"/>, or longer than <see cref="int.MaxValue"/> milliseconds.</exception>
+        public TimeSpan AuthenticationTimeout
+        {
+            get => authenticationTimeout;
+            set
+            {
+                if (value != Timeout.InfiniteTimeSpan && (value < TimeSpan.Zero || value.TotalMilliseconds > int.MaxValue))
+                    throw new ArgumentOutOfRangeException(nameof(value), value,
+                        "haiven: AuthenticationTimeout is zero or more, at most int.MaxValue milliseconds, or Timeout.InfiniteTimeSpan.");
+                authenticationTimeout = value;
+            }
+        }
+
+        private TimeSpan authenticationTimeout = TimeSpan.FromSeconds(AuthenticationTimeoutSeconds);
 
         /// <summary>The session joined or hosted; null when idle.</summary>
         public HaivenSessionAdmission? Room => room;
@@ -353,9 +390,13 @@ namespace Haiven.Sdk
 
         /// <summary>
         /// Uses a game socket, the first one or the one that replaced a dropped
-        /// socket. In a session, the participation resumes on it once it has
-        /// authenticated. Pass <paramref name="connectionId"/> when the socket
-        /// authenticated before this call.
+        /// socket, before or after it has authenticated. In a session, the
+        /// participation resumes on it once it has authenticated.
+        /// <see cref="CreateAsync"/> and <see cref="JoinAsync"/> wait, up to
+        /// <see cref="AuthenticationTimeout"/>, for the attached socket to authenticate
+        /// (<see cref="HaivenSessionCore.Authenticated"/>).
+        /// <paramref name="connectionId"/> is optional: the controller reads
+        /// <see cref="HaivenSessionCore.ConnectionId"/>.
         /// </summary>
         public void Attach(HaivenSessionCore session, string? connectionId = null)
         {
@@ -367,6 +408,9 @@ namespace Haiven.Sdk
             channel.Lost += OnLost;
             if (previous != null)
             {
+                // Composed before the dispose below, from what the old socket's close or refusal said.
+                if (awaitingAuthentication && previous.Ended)
+                    Interlocked.CompareExchange(ref refusedDuringWait, SocketNotReady(previous), null);
                 previous.Event -= OnEvent;
                 previous.Lost -= OnLost;
                 previous.Dispose();
@@ -380,14 +424,22 @@ namespace Haiven.Sdk
         /// body and proof, including after the game socket is replaced.
         /// The controller then resumes that participation
         /// on the new socket before it fetches ICE servers.
+        /// On an attached socket that is still authenticating, it first waits for
+        /// <see cref="HaivenSessionCore.Authenticated"/>, up to
+        /// <see cref="AuthenticationTimeout"/> or until <paramref name="cancellationToken"/>
+        /// is cancelled, sending nothing until then. With no socket attached it throws at once.
         /// </summary>
         public async Task<HaivenSessionAdmission> CreateAsync(HaivenSessionCreateOptions options, CancellationToken cancellationToken = default)
         {
             if (options is null) throw new ArgumentNullException(nameof(options));
-            var connectionId = BeginAdmission();
+            // Taken before any wait for the socket: the game may change or reuse the
+            // options object it passed while this call waits, and neither the request
+            // nor the replay key may follow it.
+            var requested = Snapshot(options);
+            var connectionId = await BeginAdmissionAsync(cancellationToken);
             try
             {
-                var attempt = Repeat("create", connectionId, CreateKey(options), options, null, null);
+                var attempt = Repeat("create", connectionId, CreateKey(requested), requested, null, null);
                 var admission = await Admit(attempt, () =>
                     sessions.CreateAsync(attempt.ConnectionId, attempt.Options!, attempt.AdmissionId, attempt.ResumeToken, cancellationToken));
                 try
@@ -415,10 +467,11 @@ namespace Haiven.Sdk
         /// repeats that admission, including after the game socket is replaced.
         /// The controller then resumes that participation
         /// on the new socket before it fetches ICE servers.
+        /// It waits for an attached socket to authenticate as <see cref="CreateAsync"/> does.
         /// </summary>
         public async Task<HaivenSessionAdmission> JoinAsync(string sessionId, string? joinCode = null, CancellationToken cancellationToken = default)
         {
-            var connectionId = BeginAdmission();
+            var connectionId = await BeginAdmissionAsync(cancellationToken);
             try
             {
                 var attempt = Repeat("join", connectionId, sessionId + "\n" + joinCode, null, sessionId, joinCode);
@@ -457,7 +510,7 @@ namespace Haiven.Sdk
         public void ReportPeerConnected(string userId)
         {
             if (room == null || !room.Hosting || channel == null) return;
-            channel.Send(WsTypes.SessionPeerConnected, new Contracts.SessionPeerConnectedV0
+            channel.Send(WsTypes.SessionPeerConnected, new Contracts.V0.SessionPeerConnected
             {
                 SessionId = room.SessionId,
                 UserId = userId,
@@ -504,22 +557,18 @@ namespace Haiven.Sdk
         }
 
         /// <summary>Reads a <c>p2p.ice.servers</c> reply into connection settings and when to fetch them again.</summary>
-        public static PeerConnectionOptions ReadIceServers(Contracts.P2pIceServersReplyV0 reply, out DateTimeOffset? refreshAt)
+        public static PeerConnectionOptions ReadIceServers(Contracts.V0.P2pIceServersReply reply, out DateTimeOffset? refreshAt)
         {
             if (reply is null) throw new ArgumentNullException(nameof(reply));
             var servers = new List<PeerIceServer>();
-            foreach (var server in reply.IceServers ?? Array.Empty<Contracts.P2pIceServersReplyV0IceServersItem>())
+            foreach (var server in reply.IceServers ?? Array.Empty<Contracts.V0.P2pIceServersReplyIceServersItem>())
             {
                 if (server?.Urls == null || server.Urls.Length == 0) continue;
                 servers.Add(new PeerIceServer(server.Urls, server.Username, server.Credential));
             }
-            // The generated reader keeps refreshAfter as the JSON node it read: a string or null.
-            var text = reply.RefreshAfter switch
-            {
-                string value => value,
-                Json.IHaivenJsonNode { Kind: Json.HaivenJsonKind.String } node => node.GetString(),
-                _ => null,
-            };
+            // A date-time, or null when the reply lists STUN servers only.
+            // RefreshAfter stays the Preview 1 object accessor; this is the decoded string.
+            var text = reply.RefreshAfterString;
             refreshAt = text != null
                 && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
                     ? at
@@ -528,7 +577,9 @@ namespace Haiven.Sdk
             return new PeerConnectionOptions(servers, policy);
         }
 
-        private string BeginAdmission()
+        // The checks that refuse at once run before the controller is marked
+        // admitting, so a refused call never resets another call's state.
+        private Task<string> BeginAdmissionAsync(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             if (State != HaivenP2PState.Idle) throw new InvalidOperationException("haiven: already in a session");
@@ -536,11 +587,151 @@ namespace Haiven.Sdk
             // leaves the controller idle before that call returns. The call
             // still owns the controller until it fails.
             if (entering) throw new InvalidOperationException("haiven: an earlier create or join is still entering");
-            var connectionId = channel?.IsOpen == true ? channel.ConnectionId : null;
-            // SDK-P2P-1: admission binds the participation to this socket.
-            if (connectionId == null) throw new InvalidOperationException("haiven: the game socket has not authenticated");
+            cancellationToken.ThrowIfCancellationRequested();
+            var current = channel;
+            var ready = current == null ? null : OpenConnectionId(current);
+            if (ready != null)
+            {
+                State = HaivenP2PState.Admitting;
+                return Task.FromResult(ready);
+            }
+            // SDK-P2P-1: admission binds the participation to this socket, so no
+            // request goes out until the socket has authenticated. A socket that
+            // never will is refused now; one still authenticating is awaited.
+            if (current == null) throw SocketNotReady(null);
+            if (!MayStillAuthenticate(current))
+            {
+                // auth.success may have landed on the socket thread since the first read.
+                var landed = OpenConnectionId(current) ?? throw SocketNotReady(current);
+                State = HaivenP2PState.Admitting;
+                return Task.FromResult(landed);
+            }
             State = HaivenP2PState.Admitting;
-            return connectionId;
+            return AwaitAuthenticationAsync(cancellationToken);
+        }
+
+        // The id of an open channel, else null. The id is read once, before
+        // IsOpen: a close or dispose on the socket thread between two reads could
+        // otherwise pair "open" with a cleared id and send admission without one.
+        private static string? OpenConnectionId(HaivenSessionChannel current)
+        {
+            var id = current.ConnectionId;
+            return id != null && current.IsOpen ? id : null;
+        }
+
+        private static bool MayStillAuthenticate(HaivenSessionChannel current) =>
+            !current.IsClosed && current.AuthenticationFailure == null
+            && current.Session.State != HaivenSessionState.Authenticated;
+
+        // Waits on whichever socket is attached: one attached during the wait
+        // replaces the one before it.
+        private async Task<string> AwaitAuthenticationAsync(CancellationToken cancellationToken)
+        {
+            var deadline = System.Diagnostics.Stopwatch.StartNew();
+            Volatile.Write(ref refusedDuringWait, null);
+            awaitingAuthentication = true;
+            try
+            {
+                while (true)
+                {
+                    ThrowIfDisposed();
+                    // The socket this call waited on closed or was refused before a
+                    // replacement was attached: that ends the call, with no request.
+                    if (Volatile.Read(ref refusedDuringWait) is { } refused) throw refused;
+                    var current = channel!;
+                    var changed = current.Changed;
+                    var ready = OpenConnectionId(current);
+                    if (ready != null) return ready;
+                    if (!MayStillAuthenticate(current))
+                    {
+                        // A socket attached since the read above replaces this one: wait on it instead.
+                        if (!ReferenceEquals(current, channel)) continue;
+                        // As in BeginAdmissionAsync: auth.success may have landed since the first read.
+                        return OpenConnectionId(current) ?? throw SocketNotReady(current);
+                    }
+                    // Infinity is decided from the setting, never from remaining, which
+                    // is itself -1 ms when the wake lands exactly 1 ms past the deadline.
+                    var infinite = authenticationTimeout == Timeout.InfiniteTimeSpan;
+                    var remaining = infinite ? Timeout.InfiniteTimeSpan : authenticationTimeout - deadline.Elapsed;
+                    if (!infinite && remaining <= TimeSpan.Zero) throw SocketNotReady(current, timedOut: true);
+                    using (var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                    {
+                        await Task.WhenAny(changed, Task.Delay(remaining, stop.Token));
+                        stop.Cancel();
+                    }
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+            }
+            catch
+            {
+                if (State == HaivenP2PState.Admitting) State = HaivenP2PState.Idle;
+                throw;
+            }
+            finally
+            {
+                awaitingAuthentication = false;
+                Volatile.Write(ref refusedDuringWait, null);
+            }
+        }
+
+        // Why admission cannot start on the current socket, and what the game
+        // does first. The text keeps the original first clause so a search for
+        // the old message still finds it.
+        private InvalidOperationException SocketNotReady(HaivenSessionChannel? target, bool timedOut = false)
+        {
+            const string NotAuthenticated = "haiven: the game socket has not authenticated. ";
+            const string Then = " Then call CreateAsync or JoinAsync.";
+            const string Reconnect = "connect a new socket, Attach its HaivenSessionCore, call session.Opened() and wait for session.Authenticated.";
+            var seconds = AuthenticationTimeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+            if (target == null)
+                return new InvalidOperationException(NotAuthenticated
+                    + "No game socket is attached: call Attach(session) with the HaivenSessionCore of the game socket, "
+                    + "call session.Opened() once the socket connects, and wait for session.Authenticated." + Then);
+            if (target.IsClosed)
+            {
+                // A handshake the server refuses ends in a 1008 close, not auth.failure
+                // (SDK-SESSION-5), and a new socket with the same credential is refused again.
+                // A 1008 unauthorized after authentication keeps the credential (SDK-CREDENTIAL-3).
+                if ((target.CloseKind ?? target.Session.CloseKind) is { } kind && !HaivenSessionClose.MayReconnect(kind))
+                {
+                    // A channel attached after the close, or one the game replaced from its
+                    // Closed handler before the channel heard the close, reads the session's.
+                    var reason = target.CloseReason ?? target.Session.CloseReason ?? kind.ToString();
+                    // SDK-CREDENTIAL-2 and -3: the advice follows the action the close
+                    // asked of the credential, which depends on the state it closed in.
+                    if (HaivenSessionClose.RequiresSignIn(kind) && target.Session.CloseCredentialAction == HaivenCredentialAction.Clear)
+                        return new InvalidOperationException(NotAuthenticated
+                            + "The attached game socket is closed: the server refused its credential (" + reason + "). "
+                            + "Discard the credential, sign the player in again, then " + Reconnect + Then);
+                    if (HaivenSessionClose.RequiresSignIn(kind))
+                        return new InvalidOperationException(NotAuthenticated
+                            + "The attached game socket is closed: the server closed it (" + reason + ") after it had authenticated. "
+                            + "Keep the credential: " + Reconnect + Then);
+                    return new InvalidOperationException(NotAuthenticated
+                        + "The attached game socket is closed: the server refused it (" + reason + "). "
+                        + "A new socket with the same credential is refused the same way: see session.CloseGuidance for what the player must do first.");
+                }
+                return new InvalidOperationException(NotAuthenticated + "The attached game socket is closed: " + Reconnect + Then);
+            }
+            if (target.AuthenticationFailure != null)
+                return new InvalidOperationException(NotAuthenticated
+                    + "The server refused its re-authentication (" + target.AuthenticationFailure + "): "
+                    + "sign the player in again if session.CredentialActionRequired asks, then " + Reconnect + Then);
+            if (target.Session.State == HaivenSessionState.Authenticated)
+                return new InvalidOperationException(NotAuthenticated
+                    + "Its auth.success carried no connectionId, which P2P sessions need; check the API base URL "
+                    + "points at a Haiven game service with P2P sessions.");
+            if (target.Session.State == HaivenSessionState.Expired)
+                return new InvalidOperationException(NotAuthenticated
+                    + (timedOut ? "It did not finish re-authenticating within " + seconds + " seconds" : "Its credential lapsed and it is re-authenticating")
+                    + ": wait for session.Authenticated. If session.AuthenticationFailed fired instead, " + Reconnect + Then);
+            if (timedOut)
+                return new InvalidOperationException(NotAuthenticated
+                    + "It did not authenticate within " + seconds + " seconds: call session.Opened() once the socket connects, "
+                    + "open it with the game credential, and wait for session.Authenticated." + Then);
+            return new InvalidOperationException(NotAuthenticated
+                + "It is still authenticating: call session.Opened() once the socket connects, "
+                + "and wait for session.Authenticated." + Then);
         }
 
         // The admission the server may have taken without its reply arriving.
@@ -557,7 +748,8 @@ namespace Haiven.Sdk
             if (unanswered != null && unanswered.Key == key) return unanswered;
             return new Admission(key, connectionId, HaivenSessionsClient.NewAdmissionId(), HaivenSessionsClient.NewResumeToken())
             {
-                Options = options == null ? null : Snapshot(options),
+                // CreateAsync passes its own snapshot, taken before the call could wait.
+                Options = options,
                 SessionId = sessionId,
                 JoinCode = joinCode,
             };
@@ -728,9 +920,8 @@ namespace Haiven.Sdk
         private async Task ResumeRecoveredAdmission(HaivenSessionAdmission admission)
         {
             if (channel != null && channel.IsOpen && channel.ConnectionId == admission.ConnectionId) return;
-            if (channel == null || !channel.IsOpen)
-                throw new InvalidOperationException("haiven: the game socket has not authenticated");
-            var reply = await channel.RequestAsync(WsTypes.SessionResume, new Contracts.SessionResumeRequestV0
+            if (channel == null || !channel.IsOpen) throw SocketNotReady(channel);
+            var reply = await channel.RequestAsync(WsTypes.SessionResume, new Contracts.V0.SessionResumeRequest
             {
                 ParticipationId = admission.ParticipationId,
                 PreviousConnectionId = admission.ConnectionId,
@@ -853,7 +1044,7 @@ namespace Haiven.Sdk
             var current = room!;
             try
             {
-                var reply = await resumed.RequestAsync(WsTypes.SessionResume, new Contracts.SessionResumeRequestV0
+                var reply = await resumed.RequestAsync(WsTypes.SessionResume, new Contracts.V0.SessionResumeRequest
                 {
                     ParticipationId = current.ParticipationId,
                     PreviousConnectionId = current.ConnectionId,
@@ -942,14 +1133,14 @@ namespace Haiven.Sdk
                 switch (frame.Type)
                 {
                     case WsTypes.SessionMemberJoined:
-                        var joined = Json.ContractsJson.ReadSessionMemberJoinedV0(frame.Payload, "payload");
+                        var joined = Json.V0.ContractsJson.ReadSessionMemberJoined(frame.Payload, "payload");
                         if (joined.SessionId == room.SessionId) MemberJoined?.Invoke(joined.UserId);
                         break;
                     case WsTypes.SessionMemberLeft:
-                        OnMemberLeft(Json.ContractsJson.ReadSessionMemberLeftV0(frame.Payload, "payload"));
+                        OnMemberLeft(Json.V0.ContractsJson.ReadSessionMemberLeft(frame.Payload, "payload"));
                         break;
                     case WsTypes.SessionClosed:
-                        var closed = Json.ContractsJson.ReadSessionClosedV0(frame.Payload, "payload");
+                        var closed = Json.V0.ContractsJson.ReadSessionClosed(frame.Payload, "payload");
                         if (closed.SessionId == room.SessionId) End(HaivenP2PEndReason.Closed, closed.Reason);
                         break;
                 }
@@ -962,7 +1153,7 @@ namespace Haiven.Sdk
 
         // The server ended this participation; close the peer at once rather
         // than wait for the connection to fail (SDK-P2P-11).
-        private void OnMemberLeft(Contracts.SessionMemberLeftV0 left)
+        private void OnMemberLeft(Contracts.V0.SessionMemberLeft left)
         {
             if (room == null || left.SessionId != room.SessionId) return;
             if (left.ParticipationId == room.ParticipationId)
