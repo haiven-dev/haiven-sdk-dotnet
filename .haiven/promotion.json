@@ -1,7 +1,9 @@
 {
-  "artifact_digest": "sha256:6247ec00c5afecbd7abecffdb1aeeab94832cc90ddb1c1b3f79bd3fe4cf36200",
+  "artifact_digest": "sha256:8a70ceff5cf0467221c280bb59155d9759fc6ecdff31b38849ab4c879a529a4e",
   "paths": [
+    "CHANGELOG.md",
     "CONTRIBUTING.md",
+    "CONTRIBUTORS.md",
     "Haiven.Sdk.AotProbe/Haiven.Sdk.AotProbe.csproj",
     "Haiven.Sdk.AotProbe/Program.cs",
     "Haiven.Sdk.AotProbe/aot-baseline.txt",
@@ -79,6 +81,7 @@
     "codegen/emitted-contracts/v0/ChatSendRequest.cs",
     "codegen/emitted-contracts/v0/ChatTyping.cs",
     "codegen/emitted-contracts/v0/ContentSafetyInput.cs",
+    "codegen/emitted-contracts/v0/DepotBuild.cs",
     "codegen/emitted-contracts/v0/EntitlementsUpdated.cs",
     "codegen/emitted-contracts/v0/ErrorGuidance.cs",
     "codegen/emitted-contracts/v0/FriendRelationship.cs",
@@ -102,6 +105,7 @@
     "codegen/emitted-contracts/v0/P2pSignalReceived.cs",
     "codegen/emitted-contracts/v0/Presence.cs",
     "codegen/emitted-contracts/v0/SafetyBundleManifest.cs",
+    "codegen/emitted-contracts/v0/SessionChatDeclared.cs",
     "codegen/emitted-contracts/v0/SessionClosed.cs",
     "codegen/emitted-contracts/v0/SessionMemberJoined.cs",
     "codegen/emitted-contracts/v0/SessionMemberLeft.cs",
@@ -110,6 +114,7 @@
     "codegen/emitted-contracts/v0/SessionResumeRequest.cs",
     "codegen/emitted-contracts/v0/SessionUpdated.cs",
     "codegen/emitted-contracts/v0/SetupManifest.cs",
+    "codegen/emitted-contracts/v0/SignedDepotBuild.cs",
     "codegen/emitted-contracts/v0/WsAuthExpiredDropped.cs",
     "codegen/emitted-contracts/v0/WsAuthRequest.cs",
     "codegen/emitted-contracts/v0/WsAuthToken.cs",
@@ -142,13 +147,13 @@
     "global.json",
     "sdks/unity/com.haiven.sdk/Runtime/UnitySocket.cs"
   ],
-  "plan_id": "sha256:849e99d5f8459eabf4022bc12ad1aad9ad86040b189c269fce2be5ff4dfee2c6",
+  "plan_id": "sha256:4953994a15e14503e649372e380d9c69468c06d1dedc8b60e1488d9436a2f793",
   "reviewed_ref": "refs/remotes/origin/main",
-  "reviewed_sha": "f6575683c4fb93632ba08cb1c3ad717ccec291bc",
+  "reviewed_sha": "3fbd0f3d8e6f68cee3302379c17fd49e5b8c72bf",
   "schema_version": 1,
-  "source_sha": "f6575683c4fb93632ba08cb1c3ad717ccec291bc",
-  "source_tree_sha": "3e995849bfbb1ca4dbdb637496c8af257499521a",
-  "target_base_sha": "e272ead695088780f622b0937cb478dded670436",
+  "source_sha": "3fbd0f3d8e6f68cee3302379c17fd49e5b8c72bf",
+  "source_tree_sha": "170b4dedb146b5536c68cd969d677571c2dc2d1e",
+  "target_base_sha": "8612e0cd738f00ad1c12d4a67990b37a8a3adee4",
   "target_repository": "haiven-dev/haiven-sdk-dotnet",
   "version_policy_sha": null
 }

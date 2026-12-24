@@ -23,14 +23,15 @@ namespace Haiven.Sdk
         private readonly HaivenChat chat;
         private readonly HaivenP2PSession? p2p;
         private readonly Func<HaivenSessionCore, bool>? mayWrite;
+        private HaivenSessionAdmission? boundRoom;
         private bool disposed;
 
         /// <summary>
         /// Filters <paramref name="chat"/> to the channel of the session
-        /// <paramref name="session"/> is in, holds sends on it during a resume, and
-        /// marks that channel open again each time the participation resumes on a
-        /// new socket. Attach the same game sockets to both, as each one replaces
-        /// the last.
+        /// <paramref name="session"/> is in and holds sends on it during a resume.
+        /// When the participation resumes, it restores whichever channel the game
+        /// has open, using the admission channel if none is open. Attach the same
+        /// game sockets to both, as each one replaces the last.
         /// </summary>
         /// <exception cref="InvalidOperationException">
         /// <paramref name="session"/> is not in a session: it is idle, or its create
@@ -44,20 +45,50 @@ namespace Haiven.Sdk
         /// <c>not_channel_member</c>.
         /// </remarks>
         public SessionChatChannelFilter(HaivenChat chat, HaivenP2PSession session)
-            : this(chat, RoomOf(session))
+            : this(chat, RoomOf(session).ChatChannelId, session)
         {
-            p2p = session;
+        }
+
+        /// <summary>
+        /// Filters <paramref name="chat"/> to <paramref name="channelId"/>, a member
+        /// chat or a game-defined global chat of the session <paramref name="session"/>
+        /// is in: the <c>ChatChannelId</c> of <see cref="HaivenP2PSession.DeclareChatAsync"/>,
+        /// <see cref="HaivenP2PSession.DeclareGlobalChatAsync"/>,
+        /// <see cref="HaivenP2PSession.ChatDeclared"/> or the roster's
+        /// <c>MemberChats</c> or <c>GlobalChats</c>. A global chat's declaration
+        /// event carries kind and the key. Sends wait during a resume as on the
+        /// session's automatic chat. Building it marks this chat open once the
+        /// participation is on the attached socket, so typing on another chat
+        /// stops arriving until that chat is marked open again
+        /// with <see cref="HaivenChat.SetActiveChannel"/>.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">
+        /// <paramref name="session"/> is not in a session: it is idle, or its create
+        /// or join has not returned yet.
+        /// </exception>
+        /// <exception cref="ArgumentException"><paramref name="channelId"/> is empty.</exception>
+        public SessionChatChannelFilter(HaivenChat chat, HaivenP2PSession session, string channelId)
+            : this(chat, MemberChatOf(session, channelId), session)
+        {
+        }
+
+        // Holds sends on the channel while the participation is off the chat's
+        // socket, and follows the session's resume and end.
+        private Func<HaivenSessionCore, bool> Bind(HaivenChat chat, HaivenP2PSession session)
+        {
             var room = session.Room;
+            boundRoom = room;
             // Write on the socket the participation is bound to, or anywhere once
             // this session is over, when a send gets the server's final answer.
             // That socket may be re-authenticating after auth.expired: the core
             // queues the frame until auth.success, and the chat already holds
             // sends from a closed core.
-            mayWrite = core => session.Room != room
+            Func<HaivenSessionCore, bool> gate = core => session.Room != room
                 || (session.State == HaivenP2PState.InSession && session.Channel?.Session == core);
-            chat.Gate(ChannelId, mayWrite);
+            chat.Gate(ChannelId, gate);
             session.Resumed += OnResumed;
             session.Ended += OnEnded;
+            return gate;
         }
 
         /// <summary>
@@ -84,6 +115,11 @@ namespace Haiven.Sdk
         /// session-channel sends from any other socket with <c>not_channel_member</c>.
         /// </remarks>
         public SessionChatChannelFilter(HaivenChat chat, string channelId)
+            : this(chat, channelId, null)
+        {
+        }
+
+        private SessionChatChannelFilter(HaivenChat chat, string channelId, HaivenP2PSession? session)
         {
             this.chat = chat ?? throw new ArgumentNullException(nameof(chat));
             if (string.IsNullOrEmpty(channelId))
@@ -93,6 +129,8 @@ namespace Haiven.Sdk
             chat.MessageUpdated += OnMessageUpdated;
             chat.MessageDeleted += OnMessageDeleted;
             chat.Typing += OnTyping;
+            p2p = session;
+            if (session != null) mayWrite = Bind(chat, session);
             chat.SetActiveChannel(channelId);
         }
 
@@ -157,15 +195,37 @@ namespace Haiven.Sdk
             return session.Room ?? throw new InvalidOperationException("haiven: the P2P session has no room yet");
         }
 
+        private static string MemberChatOf(HaivenP2PSession session, string channelId)
+        {
+            RoomOf(session);
+            if (string.IsNullOrEmpty(channelId))
+                throw new ArgumentException("haiven: the member chat's chatChannelId is required", nameof(channelId));
+            return channelId;
+        }
+
         // The server forgot the mark with the old socket and refused it from the
-        // new one until now, when the participation moved to it.
+        // new one until now, when the participation moved to it. The channel the
+        // game has open is marked again, whichever it is, so a member chat keeps
+        // the mark; with none open, the session's own chat is. Every filter on
+        // this admission restores that same channel, and the chat writes it once
+        // on the resumed socket. Chat still attached to the previous socket
+        // leaves the mark pending for its attach. A filter left over from an
+        // earlier session marks nothing. Each filter still retries its own held sends.
         private void OnResumed()
         {
-            if (p2p!.Room?.ChatChannelId == ChannelId) chat.SetActiveChannel(ChannelId);
+            if (boundRoom != null && p2p!.Room == boundRoom)
+            {
+                var open = chat.ActiveChannelId ?? boundRoom.ChatChannelId;
+                if (!string.IsNullOrEmpty(open)) chat.RestoreActiveChannel(open, p2p.Channel?.Session);
+            }
             chat.Resend(ChannelId);
         }
 
-        private void OnEnded(HaivenP2PEndReason reason, string? code) => chat.Resend(ChannelId);
+        private void OnEnded(HaivenP2PEndReason reason, string? code)
+        {
+            chat.RetryUnfilteredActiveChannel();
+            chat.Resend(ChannelId);
+        }
 
         private void OnMessageReceived(ChatMessage message)
         {

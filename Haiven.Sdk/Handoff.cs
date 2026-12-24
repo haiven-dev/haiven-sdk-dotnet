@@ -13,13 +13,28 @@ namespace Haiven.Sdk
     {
         private TimeSpan transactionLifetime = TimeSpan.FromMinutes(15);
 
-        public HandoffOptions(Uri entryUri, Uri exchangeUri, string integrationId, Uri redirectUri)
+        public HandoffOptions(Uri entryUri, Uri exchangeUri, string? integrationId, Uri redirectUri)
+            : this(entryUri, exchangeUri, integrationId, redirectUri, null)
+        {
+        }
+
+        public HandoffOptions(Uri entryUri, Uri exchangeUri, Uri redirectUri, string environmentId)
+            : this(entryUri, exchangeUri, null, redirectUri, environmentId)
+        {
+        }
+
+        public HandoffOptions(Uri entryUri, Uri exchangeUri, string? integrationId, Uri redirectUri, string? environmentId)
         {
             EntryUri = entryUri ?? throw new ArgumentNullException(nameof(entryUri));
             ExchangeUri = exchangeUri ?? throw new ArgumentNullException(nameof(exchangeUri));
-            IntegrationId = !string.IsNullOrWhiteSpace(integrationId)
-                ? integrationId
-                : throw new ArgumentException("An integration id is required.", nameof(integrationId));
+            if (integrationId != null && environmentId != null && integrationId != environmentId)
+            {
+                throw new HaivenSdkException(SdkErrorCode.ConfigMissingIntegrationId, "environmentId and integrationId must match.");
+            }
+            var id = environmentId ?? integrationId;
+            EnvironmentId = !string.IsNullOrWhiteSpace(id)
+                ? id
+                : throw new ArgumentException("An environment id is required.", nameof(environmentId));
             RedirectUri = redirectUri ?? throw new ArgumentNullException(nameof(redirectUri));
 
             RequireSecureWebUri(EntryUri, nameof(entryUri));
@@ -32,7 +47,10 @@ namespace Haiven.Sdk
 
         public Uri EntryUri { get; }
         public Uri ExchangeUri { get; }
-        public string IntegrationId { get; }
+        /// <summary>The public environment id. <see cref="IntegrationId"/> is the same value.</summary>
+        public string EnvironmentId { get; }
+        /// <summary>Alias of <see cref="EnvironmentId"/>. The same value. Not removed.</summary>
+        public string IntegrationId => EnvironmentId;
         public Uri RedirectUri { get; }
         public string? InstructionsId { get; set; }
         public string? ScreenHint { get; set; }

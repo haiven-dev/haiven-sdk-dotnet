@@ -94,6 +94,8 @@ namespace Haiven.Sdk
 		public const string Pong = "pong";
 		/// <summary><c>presence.updated</c>: a server event.</summary>
 		public const string PresenceUpdated = "presence.updated";
+		/// <summary><c>session.chat.declared</c>: a server event.</summary>
+		public const string SessionChatDeclared = "session.chat.declared";
 		/// <summary><c>session.closed</c>: a server event.</summary>
 		public const string SessionClosed = "session.closed";
 		/// <summary><c>session.member.joined</c>: a server event.</summary>
@@ -152,7 +154,7 @@ namespace Haiven.Sdk
 		/// <summary>Sends <c>chat.channel.active</c>. Answered only when refused, with an error code.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-active-channel/v0</para>
-		/// <para>Error codes (open: an unlisted code is still possible): forbidden, internal_error, invalid_payload, not_channel_member.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): age_assurance_unavailable, age_verification_required, child_lite_access_available, forbidden, internal_error, invalid_payload, jurisdiction_prohibited, not_channel_member, own_age_verification_required, parental_consent_required, player_opt_in_required.</para>
 		/// </remarks>
 		public ClientFrame ChatChannelActive(string payload) =>
 			send(WsTypes.ChatChannelActive, payload ?? throw new ArgumentNullException(nameof(payload)));
@@ -160,7 +162,7 @@ namespace Haiven.Sdk
 		/// <summary>Sends <c>chat.edit</c>. Answered by <c>chat.edit</c> (V0.ChatMessageSubmission), or refused with an error code. Fans out <c>chat.message.updated</c>.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-edit-request/v0</para>
-		/// <para>Error codes (open: an unlisted code is still possible): emoji_not_owned, forbidden, internal_error, invalid_emoji, invalid_payload, message_not_found.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): age_assurance_unavailable, age_verification_required, child_lite_access_available, emoji_not_owned, forbidden, internal_error, invalid_emoji, invalid_payload, jurisdiction_prohibited, message_not_found, own_age_verification_required, parental_consent_required, player_opt_in_required.</para>
 		/// </remarks>
 		public ClientFrame ChatEdit(Haiven.Sdk.Contracts.V0.ChatEditRequest payload) =>
 			send(WsTypes.ChatEdit, payload ?? throw new ArgumentNullException(nameof(payload)));
@@ -171,7 +173,7 @@ namespace Haiven.Sdk
 		/// <summary>Sends <c>chat.send</c>. Answered by <c>chat.send</c> (V0.ChatMessageSubmission), or refused with an error code. Fans out <c>chat.message</c>.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-send-request/v0</para>
-		/// <para>Error codes (open: an unlisted code is still possible): client_message_id_conflict, client_message_id_invalid, content_required, content_too_long, emoji_not_owned, forbidden, internal_error, invalid_channel_id, invalid_emoji, invalid_parent_message_id, invalid_payload, not_channel_member.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): age_assurance_unavailable, age_verification_required, child_lite_access_available, client_message_id_conflict, client_message_id_invalid, content_required, content_too_long, emoji_not_owned, forbidden, internal_error, invalid_channel_id, invalid_emoji, invalid_parent_message_id, invalid_payload, jurisdiction_prohibited, not_channel_member, own_age_verification_required, parental_consent_required, player_opt_in_required.</para>
 		/// </remarks>
 		public ClientFrame ChatSend(Haiven.Sdk.Contracts.V0.ChatSendRequest payload) =>
 			send(WsTypes.ChatSend, payload ?? throw new ArgumentNullException(nameof(payload)));
@@ -182,7 +184,7 @@ namespace Haiven.Sdk
 		/// <summary>Sends <c>chat.typing</c>. Answered only when refused, with an error code. Fans out <c>chat.typing</c>.</summary>
 		/// <remarks>
 		/// <para>Schema: chat-typing/v0</para>
-		/// <para>Error codes (open: an unlisted code is still possible): forbidden, internal_error, invalid_payload, not_channel_member.</para>
+		/// <para>Error codes (open: an unlisted code is still possible): age_assurance_unavailable, age_verification_required, child_lite_access_available, forbidden, internal_error, invalid_payload, jurisdiction_prohibited, not_channel_member, own_age_verification_required, parental_consent_required, player_opt_in_required.</para>
 		/// </remarks>
 		public ClientFrame ChatTyping(Haiven.Sdk.Contracts.V0.ChatTyping payload) =>
 			send(WsTypes.ChatTyping, payload ?? throw new ArgumentNullException(nameof(payload)));
@@ -599,6 +601,16 @@ namespace Haiven.Sdk
 		{
 			if (handler is null) throw new ArgumentNullException(nameof(handler));
 			return On(WsTypes.PresenceUpdated, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadPresence) ?? throw new HaivenJsonException("haiven: presence.updated arrived without a payload")));
+		}
+
+		/// <summary><c>session.chat.declared</c>, carrying V0.SessionChatDeclared.</summary>
+		/// <remarks>
+		/// <para>Schema: session-chat-declared/v0</para>
+		/// </remarks>
+		public Action OnSessionChatDeclared(Action<Haiven.Sdk.Contracts.V0.SessionChatDeclared> handler)
+		{
+			if (handler is null) throw new ArgumentNullException(nameof(handler));
+			return On(WsTypes.SessionChatDeclared, frame => handler(WsApi.Decode(frame, Haiven.Sdk.Json.V0.ContractsJson.ReadSessionChatDeclared) ?? throw new HaivenJsonException("haiven: session.chat.declared arrived without a payload")));
 		}
 
 		/// <summary><c>session.closed</c>, carrying V0.SessionClosed.</summary>

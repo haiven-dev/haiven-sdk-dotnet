@@ -27,6 +27,8 @@ namespace Haiven.Wire
 		public static readonly SdkErrorCode RealtimeOpenedBeforeConnect = new("realtime_opened_before_connect");
 		public static readonly SdkErrorCode MainThreadRequired = new("main_thread_required");
 		public static readonly SdkErrorCode TransportUnreachable = new("transport_unreachable");
+		/// <summary>The SDK cannot identify the game because its environment ID is missing or invalid.</summary>
+		public static readonly SdkErrorCode ConfigInvalidEnvironmentId = new("config_invalid_environment_id");
 
 		private static readonly HashSet<string> Registered = new()
 		{
@@ -44,6 +46,7 @@ namespace Haiven.Wire
 			"realtime_opened_before_connect",
 			"main_thread_required",
 			"transport_unreachable",
+			"config_invalid_environment_id",
 		};
 
 		public SdkErrorCode(string value) => Value = value;

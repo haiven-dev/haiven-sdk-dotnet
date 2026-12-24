@@ -31,7 +31,7 @@ namespace Haiven.Sdk.Contracts.V0
 		/// <summary>The Studio anchor id where the step happens, when it happens in Studio.</summary>
 		public string? Studio { get; set; }
 
-		/// <summary>The docs path, relative to the environment's docs origin, that explains the step.</summary>
+		/// <summary>The docs path, relative to the Haiven deployment's docs origin, that explains the step.</summary>
 		public string Docs { get; set; } = null!;
 	}
 
@@ -96,19 +96,19 @@ namespace Haiven.Sdk.Contracts.V0
 		public string Description { get; set; } = null!;
 	}
 
-	/// <summary>One item in environments. Every environment a game can be configured for, including ones that are not available yet.</summary>
+	/// <summary>One item in environments. Every Haiven deployment preset a game can be configured for, including ones that are not available yet.</summary>
 	public sealed class SetupManifestEnvironmentsItem
 	{
-		/// <summary>The environment name a game config uses.</summary>
+		/// <summary>The Haiven deployment preset name a game config uses.</summary>
 		public string Id { get; set; } = null!;
 
 		/// <summary>A display name.</summary>
 		public string Title { get; set; } = null!;
 
-		/// <summary>The environment value the server records on an integration.</summary>
+		/// <summary>The Haiven deployment code for this preset: sbx, stg, or prd.</summary>
 		public string IntegrationEnvironment { get; set; } = null!;
 
-		/// <summary>Whether games can use this environment now. An SDK refuses an unavailable one at construction with environment_not_available.</summary>
+		/// <summary>Whether games can use this Haiven deployment now. An SDK refuses an unavailable one at construction with environment_not_available.</summary>
 		public bool Available { get; set; }
 
 		/// <summary>The https origin serving the REST API, sign-in and exchange.</summary>
@@ -117,14 +117,14 @@ namespace Haiven.Sdk.Contracts.V0
 		/// <summary>The host serving the realtime socket.</summary>
 		public string? Host { get; set; }
 
-		/// <summary>The https origin of the docs for this environment; guidance docs paths are appended to it.</summary>
+		/// <summary>The https origin of the docs for this Haiven deployment; guidance docs paths are appended to it.</summary>
 		public string? DocsOrigin { get; set; }
 
-		/// <summary>Why the environment is limited or unavailable.</summary>
+		/// <summary>Why the Haiven deployment is limited or unavailable.</summary>
 		public string? Note { get; set; }
 	}
 
-	/// <summary>How an SDK derives each URL from an available environment's origin and host.</summary>
+	/// <summary>How an SDK derives each URL from an available Haiven deployment's origin and host.</summary>
 	public sealed class SetupManifestUrlTemplates
 	{
 		/// <summary>A URL template using the placeholders origin and host.</summary>
@@ -140,19 +140,19 @@ namespace Haiven.Sdk.Contracts.V0
 		public string Exchange { get; set; } = null!;
 	}
 
-	/// <summary>The ordered setup a game developer follows per engine, and the environment presets an SDK derives its URLs from, so the SDKs, the CLI, the docs and Studio show the same steps.</summary>
+	/// <summary>The ordered setup a game developer follows per engine, and the Haiven deployment presets an SDK derives its URLs from, so the SDKs, the CLI, the docs and Studio show the same steps.</summary>
 	public sealed class SetupManifest
 	{
 		/// <summary>The guidance line this manifest belongs to.</summary>
 		public object? GuidanceVersion { get; set; } = null!;
 
-		/// <summary>The environment a config without an environment uses. An integration belongs to the environment of the Studio it is created in.</summary>
+		/// <summary>The Haiven deployment preset used when a config has no environment value.</summary>
 		public string DefaultEnvironment { get; set; } = null!;
 
-		/// <summary>How an SDK derives each URL from an available environment's origin and host.</summary>
+		/// <summary>How an SDK derives each URL from an available Haiven deployment's origin and host.</summary>
 		public SetupManifestUrlTemplates? UrlTemplates { get; set; }
 
-		/// <summary>Every environment a game can be configured for, including ones that are not available yet.</summary>
+		/// <summary>Every Haiven deployment preset a game can be configured for, including ones that are not available yet.</summary>
 		public SetupManifestEnvironmentsItem[] Environments { get; set; } = null!;
 
 		/// <summary>The canonical game configuration keys. Engine-native config files spell them in their own style.</summary>

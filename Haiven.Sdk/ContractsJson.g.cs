@@ -410,6 +410,10 @@ namespace Haiven.Sdk.Json.V0
 				value.CoverUrl = HaivenJsonRead.String(member, "ChatCommunityUpdate.coverUrl");
 			else
 				throw HaivenJsonRead.Missing("ChatCommunityUpdate.coverUrl");
+			if (node.TryGetProperty("ownerUserId", out member))
+				value.OwnerUserId = HaivenJsonRead.NullableString(member, "ChatCommunityUpdate.ownerUserId");
+			else
+				throw HaivenJsonRead.Missing("ChatCommunityUpdate.ownerUserId");
 			return value;
 		}
 
@@ -435,6 +439,16 @@ namespace Haiven.Sdk.Json.V0
 			{
 				writer.WritePropertyName("coverUrl");
 				writer.WriteString(value.CoverUrl);
+			}
+			if (value.OwnerUserId != null)
+			{
+				writer.WritePropertyName("ownerUserId");
+				writer.WriteString(value.OwnerUserId);
+			}
+			else
+			{
+				writer.WritePropertyName("ownerUserId");
+				writer.WriteNull();
 			}
 			writer.WriteEndObject();
 		}
@@ -1362,6 +1376,112 @@ namespace Haiven.Sdk.Json.V0
 					throw new HaivenJsonException("haiven: ContentSafetyInput.policy_runtime_summary: expected an object");
 				writer.WritePropertyName("policy_runtime_summary");
 				writer.WriteNode(objectNode);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static DepotBuildLaunch ReadDepotBuildLaunch(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new DepotBuildLaunch();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("executable", out member))
+				value.Executable = HaivenJsonRead.String(member, "DepotBuildLaunch.executable");
+			else
+				throw HaivenJsonRead.Missing("DepotBuildLaunch.executable");
+			if (node.TryGetProperty("arguments", out member))
+				value.Arguments = HaivenJsonRead.Array<string>(member, "DepotBuildLaunch.arguments", HaivenJsonRead.String);
+			else
+				throw HaivenJsonRead.Missing("DepotBuildLaunch.arguments");
+			if (node.TryGetProperty("working_folder", out member))
+				value.WorkingFolder = HaivenJsonRead.NullableString(member, "DepotBuildLaunch.working_folder");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, DepotBuildLaunch value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Executable != null)
+			{
+				writer.WritePropertyName("executable");
+				writer.WriteString(value.Executable);
+			}
+			if (value.Arguments != null)
+			{
+				writer.WritePropertyName("arguments");
+				writer.WriteStartArray();
+				foreach (var item in value.Arguments)
+				{
+					writer.WriteString(item);
+				}
+				writer.WriteEndArray();
+			}
+			if (value.WorkingFolder != null)
+			{
+				writer.WritePropertyName("working_folder");
+				writer.WriteString(value.WorkingFolder);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static DepotBuild ReadDepotBuild(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new DepotBuild();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("schema_name", out member))
+				value.SchemaName = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("DepotBuild.schema_name");
+			if (node.TryGetProperty("schema_version", out member))
+				value.SchemaVersion = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("DepotBuild.schema_version");
+			if (node.TryGetProperty("game_id", out member))
+				value.GameId = HaivenJsonRead.String(member, "DepotBuild.game_id");
+			else
+				throw HaivenJsonRead.Missing("DepotBuild.game_id");
+			if (node.TryGetProperty("depot", out member))
+				value.Depot = HaivenJsonRead.String(member, "DepotBuild.depot");
+			else
+				throw HaivenJsonRead.Missing("DepotBuild.depot");
+			if (node.TryGetProperty("manifest_id", out member))
+				value.ManifestId = HaivenJsonRead.String(member, "DepotBuild.manifest_id");
+			else
+				throw HaivenJsonRead.Missing("DepotBuild.manifest_id");
+			if (node.TryGetProperty("launch", out member))
+				value.Launch = HaivenJsonRead.OrNull<DepotBuildLaunch>(member, "DepotBuild.launch", ReadDepotBuildLaunch);
+			else
+				throw HaivenJsonRead.Missing("DepotBuild.launch");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, DepotBuild value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			writer.WritePropertyName("schema_name");
+			HaivenJsonWrite.Value(writer, value.SchemaName, codec);
+			writer.WritePropertyName("schema_version");
+			HaivenJsonWrite.Value(writer, value.SchemaVersion, codec);
+			if (value.GameId != null)
+			{
+				writer.WritePropertyName("game_id");
+				writer.WriteString(value.GameId);
+			}
+			if (value.Depot != null)
+			{
+				writer.WritePropertyName("depot");
+				writer.WriteString(value.Depot);
+			}
+			if (value.ManifestId != null)
+			{
+				writer.WritePropertyName("manifest_id");
+				writer.WriteString(value.ManifestId);
+			}
+			if (value.Launch != null)
+			{
+				writer.WritePropertyName("launch");
+				Write(writer, value.Launch, codec);
 			}
 			writer.WriteEndObject();
 		}
@@ -2571,6 +2691,8 @@ namespace Haiven.Sdk.Json.V0
 				value.Sub = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.sub");
 			else
 				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.sub");
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.Int64(member, "OfflineEntitlementsSnapshot.appId");
 			if (node.TryGetProperty("integrationId", out member))
 				value.IntegrationId = HaivenJsonRead.String(member, "OfflineEntitlementsSnapshot.integrationId");
 			else
@@ -2613,8 +2735,12 @@ namespace Haiven.Sdk.Json.V0
 				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.entitlements");
 			if (node.TryGetProperty("gameId", out member))
 				value.GameId = HaivenJsonRead.Int64(member, "OfflineEntitlementsSnapshot.gameId");
+			else if (value.AppId.HasValue)
+				value.GameId = value.AppId;
 			else
 				throw HaivenJsonRead.Missing("OfflineEntitlementsSnapshot.gameId");
+			if (value.AppId.HasValue && value.AppId != value.GameId)
+				throw new HaivenJsonException("haiven: OfflineEntitlementsSnapshot.appId: must match gameId");
 			return value;
 		}
 
@@ -2635,6 +2761,11 @@ namespace Haiven.Sdk.Json.V0
 			{
 				writer.WritePropertyName("sub");
 				writer.WriteString(value.Sub);
+			}
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteNumber(value.AppId.Value);
 			}
 			if (value.IntegrationId != null)
 			{
@@ -2689,6 +2820,8 @@ namespace Haiven.Sdk.Json.V0
 				if (prefix == null) throw new HaivenJsonException("haiven: OfflineEntitlementsSnapshot.gameId: expected a valid integrationId for a new snapshot");
 				gameId = long.Parse(prefix, CultureInfo.InvariantCulture);
 			}
+			if (value.AppId.HasValue && value.AppId.Value != gameId.Value)
+				throw new HaivenJsonException("haiven: OfflineEntitlementsSnapshot.appId: must match gameId");
 			writer.WritePropertyName("gameId");
 			writer.WriteNumber(gameId.Value);
 			writer.WriteEndObject();
@@ -2769,6 +2902,8 @@ namespace Haiven.Sdk.Json.V0
 				value.Sub = HaivenJsonRead.String(member, "OfflineInventorySnapshot.sub");
 			else
 				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.sub");
+			if (node.TryGetProperty("appId", out member))
+				value.AppId = HaivenJsonRead.Int64(member, "OfflineInventorySnapshot.appId");
 			if (node.TryGetProperty("integrationId", out member))
 				value.IntegrationId = HaivenJsonRead.String(member, "OfflineInventorySnapshot.integrationId");
 			else
@@ -2811,8 +2946,12 @@ namespace Haiven.Sdk.Json.V0
 				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.items");
 			if (node.TryGetProperty("gameId", out member))
 				value.GameId = HaivenJsonRead.Int64(member, "OfflineInventorySnapshot.gameId");
+			else if (value.AppId.HasValue)
+				value.GameId = value.AppId;
 			else
 				throw HaivenJsonRead.Missing("OfflineInventorySnapshot.gameId");
+			if (value.AppId.HasValue && value.AppId != value.GameId)
+				throw new HaivenJsonException("haiven: OfflineInventorySnapshot.appId: must match gameId");
 			return value;
 		}
 
@@ -2833,6 +2972,11 @@ namespace Haiven.Sdk.Json.V0
 			{
 				writer.WritePropertyName("sub");
 				writer.WriteString(value.Sub);
+			}
+			if (value.AppId != null)
+			{
+				writer.WritePropertyName("appId");
+				writer.WriteNumber(value.AppId.Value);
 			}
 			if (value.IntegrationId != null)
 			{
@@ -2884,6 +3028,8 @@ namespace Haiven.Sdk.Json.V0
 				if (prefix == null) throw new HaivenJsonException("haiven: OfflineInventorySnapshot.gameId: expected a valid integrationId for a new snapshot");
 				gameId = long.Parse(prefix, CultureInfo.InvariantCulture);
 			}
+			if (value.AppId.HasValue && value.AppId.Value != gameId.Value)
+				throw new HaivenJsonException("haiven: OfflineInventorySnapshot.appId: must match gameId");
 			writer.WritePropertyName("gameId");
 			writer.WriteNumber(gameId.Value);
 			writer.WriteEndObject();
@@ -3593,6 +3739,68 @@ namespace Haiven.Sdk.Json.V0
 			{
 				writer.WritePropertyName("signature");
 				writer.WriteString(value.Signature);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SessionChatDeclared ReadSessionChatDeclared(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SessionChatDeclared();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("sessionId", out member))
+				value.SessionId = HaivenJsonRead.String(member, "SessionChatDeclared.sessionId");
+			else
+				throw HaivenJsonRead.Missing("SessionChatDeclared.sessionId");
+			if (node.TryGetProperty("chatChannelId", out member))
+				value.ChatChannelId = HaivenJsonRead.String(member, "SessionChatDeclared.chatChannelId");
+			else
+				throw HaivenJsonRead.Missing("SessionChatDeclared.chatChannelId");
+			if (node.TryGetProperty("kind", out member))
+				value.Kind = HaivenJsonRead.String(member, "SessionChatDeclared.kind");
+			else
+				throw HaivenJsonRead.Missing("SessionChatDeclared.kind");
+			if (node.TryGetProperty("key", out member))
+				value.Key = HaivenJsonRead.NullableString(member, "SessionChatDeclared.key");
+			if (node.TryGetProperty("memberUserIds", out member))
+				value.MemberUserIds = HaivenJsonRead.Array<string>(member, "SessionChatDeclared.memberUserIds", HaivenJsonRead.String);
+			else
+				throw HaivenJsonRead.Missing("SessionChatDeclared.memberUserIds");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SessionChatDeclared value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.SessionId != null)
+			{
+				writer.WritePropertyName("sessionId");
+				writer.WriteString(value.SessionId);
+			}
+			if (value.ChatChannelId != null)
+			{
+				writer.WritePropertyName("chatChannelId");
+				writer.WriteString(value.ChatChannelId);
+			}
+			if (value.Kind != null)
+			{
+				writer.WritePropertyName("kind");
+				writer.WriteString(value.Kind);
+			}
+			if (value.Key != null)
+			{
+				writer.WritePropertyName("key");
+				writer.WriteString(value.Key);
+			}
+			if (value.MemberUserIds != null)
+			{
+				writer.WritePropertyName("memberUserIds");
+				writer.WriteStartArray();
+				foreach (var item in value.MemberUserIds)
+				{
+					writer.WriteString(item);
+				}
+				writer.WriteEndArray();
 			}
 			writer.WriteEndObject();
 		}
@@ -4379,6 +4587,81 @@ namespace Haiven.Sdk.Json.V0
 				writer.WritePropertyName("engines");
 				writer.WriteStartArray();
 				foreach (var item in value.Engines)
+				{
+					Write(writer, item, codec);
+				}
+				writer.WriteEndArray();
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SignedDepotBuildSignaturesItem ReadSignedDepotBuildSignaturesItem(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SignedDepotBuildSignaturesItem();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("keyid", out member))
+				value.Keyid = HaivenJsonRead.String(member, "SignedDepotBuildSignaturesItem.keyid");
+			else
+				throw HaivenJsonRead.Missing("SignedDepotBuildSignaturesItem.keyid");
+			if (node.TryGetProperty("sig", out member))
+				value.Sig = HaivenJsonRead.String(member, "SignedDepotBuildSignaturesItem.sig");
+			else
+				throw HaivenJsonRead.Missing("SignedDepotBuildSignaturesItem.sig");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SignedDepotBuildSignaturesItem value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			if (value.Keyid != null)
+			{
+				writer.WritePropertyName("keyid");
+				writer.WriteString(value.Keyid);
+			}
+			if (value.Sig != null)
+			{
+				writer.WritePropertyName("sig");
+				writer.WriteString(value.Sig);
+			}
+			writer.WriteEndObject();
+		}
+
+		internal static SignedDepotBuild ReadSignedDepotBuild(IHaivenJsonNode node, string path)
+		{
+			HaivenJsonRead.ExpectObject(node, path);
+			var value = new SignedDepotBuild();
+			IHaivenJsonNode member;
+			if (node.TryGetProperty("payloadType", out member))
+				value.PayloadType = HaivenJsonRead.Any(member);
+			else
+				throw HaivenJsonRead.Missing("SignedDepotBuild.payloadType");
+			if (node.TryGetProperty("payload", out member))
+				value.Payload = HaivenJsonRead.String(member, "SignedDepotBuild.payload");
+			else
+				throw HaivenJsonRead.Missing("SignedDepotBuild.payload");
+			if (node.TryGetProperty("signatures", out member))
+				value.Signatures = HaivenJsonRead.Array<SignedDepotBuildSignaturesItem>(member, "SignedDepotBuild.signatures", ReadSignedDepotBuildSignaturesItem);
+			else
+				throw HaivenJsonRead.Missing("SignedDepotBuild.signatures");
+			return value;
+		}
+
+		internal static void Write(IHaivenJsonWriter writer, SignedDepotBuild value, IHaivenJsonCodec codec)
+		{
+			writer.WriteStartObject();
+			writer.WritePropertyName("payloadType");
+			HaivenJsonWrite.Value(writer, value.PayloadType, codec);
+			if (value.Payload != null)
+			{
+				writer.WritePropertyName("payload");
+				writer.WriteString(value.Payload);
+			}
+			if (value.Signatures != null)
+			{
+				writer.WritePropertyName("signatures");
+				writer.WriteStartArray();
+				foreach (var item in value.Signatures)
 				{
 					Write(writer, item, codec);
 				}
@@ -5745,88 +6028,93 @@ namespace Haiven.Sdk.Json.V0
 				case ChatSendRequest v24: Write(writer, v24, codec); return true;
 				case ChatTyping v25: Write(writer, v25, codec); return true;
 				case ContentSafetyInput v26: Write(writer, v26, codec); return true;
-				case EntitlementsUpdated v27: Write(writer, v27, codec); return true;
-				case ErrorGuidanceMapItem v28: Write(writer, v28, codec); return true;
-				case ErrorGuidanceRecordsItemTombstone v29: Write(writer, v29, codec); return true;
-				case ErrorGuidanceRecordsItem v30: Write(writer, v30, codec); return true;
-				case ErrorGuidanceCategoriesItem v31: Write(writer, v31, codec); return true;
-				case ErrorGuidance v32: Write(writer, v32, codec); return true;
-				case FriendRelationshipPresenceStatusEmoji v33: Write(writer, v33, codec); return true;
-				case FriendRelationshipPresenceStatus v34: Write(writer, v34, codec); return true;
-				case FriendRelationshipPresenceAvailability v35: Write(writer, v35, codec); return true;
-				case FriendRelationshipPresence v36: Write(writer, v36, codec); return true;
-				case FriendRelationship v37: Write(writer, v37, codec); return true;
-				case FriendRemoved v38: Write(writer, v38, codec); return true;
-				case FriendRequest v39: Write(writer, v39, codec); return true;
-				case LocalSafetyAssessment v40: Write(writer, v40, codec); return true;
-				case Motd v41: Write(writer, v41, codec); return true;
-				case NotificationDelete v42: Write(writer, v42, codec); return true;
-				case NotificationGetRequest v43: Write(writer, v43, codec); return true;
-				case NotificationListItem v44: Write(writer, v44, codec); return true;
-				case NotificationReadRequest v45: Write(writer, v45, codec); return true;
-				case NotificationUpdateRequest v46: Write(writer, v46, codec); return true;
-				case Notification v47: Write(writer, v47, codec); return true;
-				case OfflineEntitlementsSnapshotEntitlementsItem v48: Write(writer, v48, codec); return true;
-				case OfflineEntitlementsSnapshot v49: Write(writer, v49, codec); return true;
-				case OfflineInventorySnapshotItemsItem v50: Write(writer, v50, codec); return true;
-				case OfflineInventorySnapshot v51: Write(writer, v51, codec); return true;
-				case OfflineKeySetKeysItem v52: Write(writer, v52, codec); return true;
-				case OfflineKeySet v53: Write(writer, v53, codec); return true;
-				case P2pIceServersReplyIceServersItem v54: Write(writer, v54, codec); return true;
-				case P2pIceServersReply v55: Write(writer, v55, codec); return true;
-				case P2pSignalAckEvent v56: Write(writer, v56, codec); return true;
-				case P2pSignalAck v57: Write(writer, v57, codec); return true;
-				case P2pSignalReceived v58: Write(writer, v58, codec); return true;
-				case P2pSignal v59: Write(writer, v59, codec); return true;
-				case PresenceStatusEmoji v60: Write(writer, v60, codec); return true;
-				case PresenceStatus v61: Write(writer, v61, codec); return true;
-				case PresenceAvailability v62: Write(writer, v62, codec); return true;
-				case Presence v63: Write(writer, v63, codec); return true;
-				case SafetyBundleManifest v64: Write(writer, v64, codec); return true;
-				case SessionClosed v65: Write(writer, v65, codec); return true;
-				case SessionMemberJoined v66: Write(writer, v66, codec); return true;
-				case SessionMemberLeft v67: Write(writer, v67, codec); return true;
-				case SessionPeerConnected v68: Write(writer, v68, codec); return true;
-				case SessionResumeReply v69: Write(writer, v69, codec); return true;
-				case SessionResumeRequest v70: Write(writer, v70, codec); return true;
-				case SessionUpdated v71: Write(writer, v71, codec); return true;
-				case SetupManifestEnginesItemStepsItem v72: Write(writer, v72, codec); return true;
-				case SetupManifestEnginesItemInstall v73: Write(writer, v73, codec); return true;
-				case SetupManifestEnginesItemConfigFile v74: Write(writer, v74, codec); return true;
-				case SetupManifestEnginesItem v75: Write(writer, v75, codec); return true;
-				case SetupManifestConfigKeysItem v76: Write(writer, v76, codec); return true;
-				case SetupManifestEnvironmentsItem v77: Write(writer, v77, codec); return true;
-				case SetupManifestUrlTemplates v78: Write(writer, v78, codec); return true;
-				case SetupManifest v79: Write(writer, v79, codec); return true;
-				case WsAuthExpiredDroppedTypesItem v80: Write(writer, v80, codec); return true;
-				case WsAuthExpiredDropped v81: Write(writer, v81, codec); return true;
-				case WsAuthRequestSdk v82: Write(writer, v82, codec); return true;
-				case WsAuthRequest v83: Write(writer, v83, codec); return true;
-				case WsChatChannelEvent v84: Write(writer, v84, codec); return true;
-				case WsChatDmEventFriend v85: Write(writer, v85, codec); return true;
-				case WsChatDmEvent v86: Write(writer, v86, codec); return true;
-				case WsChatEditRequest v87: Write(writer, v87, codec); return true;
-				case WsChatMemberEvent v88: Write(writer, v88, codec); return true;
-				case WsChatMessageEvent v89: Write(writer, v89, codec); return true;
-				case WsChatSendRequest v90: Write(writer, v90, codec); return true;
-				case WsChatServerEvent v91: Write(writer, v91, codec); return true;
-				case WsChatTypingEvent v92: Write(writer, v92, codec); return true;
-				case WsChatTypingRequest v93: Write(writer, v93, codec); return true;
-				case WsClientFrame v94: Write(writer, v94, codec); return true;
-				case WsDroppedFramesTypesItem v95: Write(writer, v95, codec); return true;
-				case WsDroppedFrames v96: Write(writer, v96, codec); return true;
-				case WsHandshakeSdk v97: Write(writer, v97, codec); return true;
-				case WsHandshakeContract v98: Write(writer, v98, codec); return true;
-				case WsHandshake v99: Write(writer, v99, codec); return true;
-				case WsNotificationGetRequest v100: Write(writer, v100, codec); return true;
-				case WsNotificationReadRequest v101: Write(writer, v101, codec); return true;
-				case WsNotificationUpdateRequest v102: Write(writer, v102, codec); return true;
-				case WsNotification v103: Write(writer, v103, codec); return true;
-				case WsPresenceEventStatus v104: Write(writer, v104, codec); return true;
-				case WsPresenceEventAvailability v105: Write(writer, v105, codec); return true;
-				case WsPresenceEvent v106: Write(writer, v106, codec); return true;
-				case WsServerEvent v107: Write(writer, v107, codec); return true;
-				case WsServerReply v108: Write(writer, v108, codec); return true;
+				case DepotBuildLaunch v27: Write(writer, v27, codec); return true;
+				case DepotBuild v28: Write(writer, v28, codec); return true;
+				case EntitlementsUpdated v29: Write(writer, v29, codec); return true;
+				case ErrorGuidanceMapItem v30: Write(writer, v30, codec); return true;
+				case ErrorGuidanceRecordsItemTombstone v31: Write(writer, v31, codec); return true;
+				case ErrorGuidanceRecordsItem v32: Write(writer, v32, codec); return true;
+				case ErrorGuidanceCategoriesItem v33: Write(writer, v33, codec); return true;
+				case ErrorGuidance v34: Write(writer, v34, codec); return true;
+				case FriendRelationshipPresenceStatusEmoji v35: Write(writer, v35, codec); return true;
+				case FriendRelationshipPresenceStatus v36: Write(writer, v36, codec); return true;
+				case FriendRelationshipPresenceAvailability v37: Write(writer, v37, codec); return true;
+				case FriendRelationshipPresence v38: Write(writer, v38, codec); return true;
+				case FriendRelationship v39: Write(writer, v39, codec); return true;
+				case FriendRemoved v40: Write(writer, v40, codec); return true;
+				case FriendRequest v41: Write(writer, v41, codec); return true;
+				case LocalSafetyAssessment v42: Write(writer, v42, codec); return true;
+				case Motd v43: Write(writer, v43, codec); return true;
+				case NotificationDelete v44: Write(writer, v44, codec); return true;
+				case NotificationGetRequest v45: Write(writer, v45, codec); return true;
+				case NotificationListItem v46: Write(writer, v46, codec); return true;
+				case NotificationReadRequest v47: Write(writer, v47, codec); return true;
+				case NotificationUpdateRequest v48: Write(writer, v48, codec); return true;
+				case Notification v49: Write(writer, v49, codec); return true;
+				case OfflineEntitlementsSnapshotEntitlementsItem v50: Write(writer, v50, codec); return true;
+				case OfflineEntitlementsSnapshot v51: Write(writer, v51, codec); return true;
+				case OfflineInventorySnapshotItemsItem v52: Write(writer, v52, codec); return true;
+				case OfflineInventorySnapshot v53: Write(writer, v53, codec); return true;
+				case OfflineKeySetKeysItem v54: Write(writer, v54, codec); return true;
+				case OfflineKeySet v55: Write(writer, v55, codec); return true;
+				case P2pIceServersReplyIceServersItem v56: Write(writer, v56, codec); return true;
+				case P2pIceServersReply v57: Write(writer, v57, codec); return true;
+				case P2pSignalAckEvent v58: Write(writer, v58, codec); return true;
+				case P2pSignalAck v59: Write(writer, v59, codec); return true;
+				case P2pSignalReceived v60: Write(writer, v60, codec); return true;
+				case P2pSignal v61: Write(writer, v61, codec); return true;
+				case PresenceStatusEmoji v62: Write(writer, v62, codec); return true;
+				case PresenceStatus v63: Write(writer, v63, codec); return true;
+				case PresenceAvailability v64: Write(writer, v64, codec); return true;
+				case Presence v65: Write(writer, v65, codec); return true;
+				case SafetyBundleManifest v66: Write(writer, v66, codec); return true;
+				case SessionChatDeclared v67: Write(writer, v67, codec); return true;
+				case SessionClosed v68: Write(writer, v68, codec); return true;
+				case SessionMemberJoined v69: Write(writer, v69, codec); return true;
+				case SessionMemberLeft v70: Write(writer, v70, codec); return true;
+				case SessionPeerConnected v71: Write(writer, v71, codec); return true;
+				case SessionResumeReply v72: Write(writer, v72, codec); return true;
+				case SessionResumeRequest v73: Write(writer, v73, codec); return true;
+				case SessionUpdated v74: Write(writer, v74, codec); return true;
+				case SetupManifestEnginesItemStepsItem v75: Write(writer, v75, codec); return true;
+				case SetupManifestEnginesItemInstall v76: Write(writer, v76, codec); return true;
+				case SetupManifestEnginesItemConfigFile v77: Write(writer, v77, codec); return true;
+				case SetupManifestEnginesItem v78: Write(writer, v78, codec); return true;
+				case SetupManifestConfigKeysItem v79: Write(writer, v79, codec); return true;
+				case SetupManifestEnvironmentsItem v80: Write(writer, v80, codec); return true;
+				case SetupManifestUrlTemplates v81: Write(writer, v81, codec); return true;
+				case SetupManifest v82: Write(writer, v82, codec); return true;
+				case SignedDepotBuildSignaturesItem v83: Write(writer, v83, codec); return true;
+				case SignedDepotBuild v84: Write(writer, v84, codec); return true;
+				case WsAuthExpiredDroppedTypesItem v85: Write(writer, v85, codec); return true;
+				case WsAuthExpiredDropped v86: Write(writer, v86, codec); return true;
+				case WsAuthRequestSdk v87: Write(writer, v87, codec); return true;
+				case WsAuthRequest v88: Write(writer, v88, codec); return true;
+				case WsChatChannelEvent v89: Write(writer, v89, codec); return true;
+				case WsChatDmEventFriend v90: Write(writer, v90, codec); return true;
+				case WsChatDmEvent v91: Write(writer, v91, codec); return true;
+				case WsChatEditRequest v92: Write(writer, v92, codec); return true;
+				case WsChatMemberEvent v93: Write(writer, v93, codec); return true;
+				case WsChatMessageEvent v94: Write(writer, v94, codec); return true;
+				case WsChatSendRequest v95: Write(writer, v95, codec); return true;
+				case WsChatServerEvent v96: Write(writer, v96, codec); return true;
+				case WsChatTypingEvent v97: Write(writer, v97, codec); return true;
+				case WsChatTypingRequest v98: Write(writer, v98, codec); return true;
+				case WsClientFrame v99: Write(writer, v99, codec); return true;
+				case WsDroppedFramesTypesItem v100: Write(writer, v100, codec); return true;
+				case WsDroppedFrames v101: Write(writer, v101, codec); return true;
+				case WsHandshakeSdk v102: Write(writer, v102, codec); return true;
+				case WsHandshakeContract v103: Write(writer, v103, codec); return true;
+				case WsHandshake v104: Write(writer, v104, codec); return true;
+				case WsNotificationGetRequest v105: Write(writer, v105, codec); return true;
+				case WsNotificationReadRequest v106: Write(writer, v106, codec); return true;
+				case WsNotificationUpdateRequest v107: Write(writer, v107, codec); return true;
+				case WsNotification v108: Write(writer, v108, codec); return true;
+				case WsPresenceEventStatus v109: Write(writer, v109, codec); return true;
+				case WsPresenceEventAvailability v110: Write(writer, v110, codec); return true;
+				case WsPresenceEvent v111: Write(writer, v111, codec); return true;
+				case WsServerEvent v112: Write(writer, v112, codec); return true;
+				case WsServerReply v113: Write(writer, v113, codec); return true;
 				default: return false;
 			}
 		}
@@ -5860,6 +6148,8 @@ namespace Haiven.Sdk.Json.V0
 			if (type == typeof(ChatSendRequest)) { value = ReadChatSendRequest(node, "ChatSendRequest"); return true; }
 			if (type == typeof(ChatTyping)) { value = ReadChatTyping(node, "ChatTyping"); return true; }
 			if (type == typeof(ContentSafetyInput)) { value = ReadContentSafetyInput(node, "ContentSafetyInput"); return true; }
+			if (type == typeof(DepotBuildLaunch)) { value = ReadDepotBuildLaunch(node, "DepotBuildLaunch"); return true; }
+			if (type == typeof(DepotBuild)) { value = ReadDepotBuild(node, "DepotBuild"); return true; }
 			if (type == typeof(EntitlementsUpdated)) { value = ReadEntitlementsUpdated(node, "EntitlementsUpdated"); return true; }
 			if (type == typeof(ErrorGuidanceMapItem)) { value = ReadErrorGuidanceMapItem(node, "ErrorGuidanceMapItem"); return true; }
 			if (type == typeof(ErrorGuidanceRecordsItemTombstone)) { value = ReadErrorGuidanceRecordsItemTombstone(node, "ErrorGuidanceRecordsItemTombstone"); return true; }
@@ -5898,6 +6188,7 @@ namespace Haiven.Sdk.Json.V0
 			if (type == typeof(PresenceAvailability)) { value = ReadPresenceAvailability(node, "PresenceAvailability"); return true; }
 			if (type == typeof(Presence)) { value = ReadPresence(node, "Presence"); return true; }
 			if (type == typeof(SafetyBundleManifest)) { value = ReadSafetyBundleManifest(node, "SafetyBundleManifest"); return true; }
+			if (type == typeof(SessionChatDeclared)) { value = ReadSessionChatDeclared(node, "SessionChatDeclared"); return true; }
 			if (type == typeof(SessionClosed)) { value = ReadSessionClosed(node, "SessionClosed"); return true; }
 			if (type == typeof(SessionMemberJoined)) { value = ReadSessionMemberJoined(node, "SessionMemberJoined"); return true; }
 			if (type == typeof(SessionMemberLeft)) { value = ReadSessionMemberLeft(node, "SessionMemberLeft"); return true; }
@@ -5913,6 +6204,8 @@ namespace Haiven.Sdk.Json.V0
 			if (type == typeof(SetupManifestEnvironmentsItem)) { value = ReadSetupManifestEnvironmentsItem(node, "SetupManifestEnvironmentsItem"); return true; }
 			if (type == typeof(SetupManifestUrlTemplates)) { value = ReadSetupManifestUrlTemplates(node, "SetupManifestUrlTemplates"); return true; }
 			if (type == typeof(SetupManifest)) { value = ReadSetupManifest(node, "SetupManifest"); return true; }
+			if (type == typeof(SignedDepotBuildSignaturesItem)) { value = ReadSignedDepotBuildSignaturesItem(node, "SignedDepotBuildSignaturesItem"); return true; }
+			if (type == typeof(SignedDepotBuild)) { value = ReadSignedDepotBuild(node, "SignedDepotBuild"); return true; }
 			if (type == typeof(WsAuthExpiredDroppedTypesItem)) { value = ReadWsAuthExpiredDroppedTypesItem(node, "WsAuthExpiredDroppedTypesItem"); return true; }
 			if (type == typeof(WsAuthExpiredDropped)) { value = ReadWsAuthExpiredDropped(node, "WsAuthExpiredDropped"); return true; }
 			if (type == typeof(WsAuthRequestSdk)) { value = ReadWsAuthRequestSdk(node, "WsAuthRequestSdk"); return true; }

@@ -513,7 +513,7 @@ namespace Haiven.Sdk
                 ["sdk"] = new Dictionary<string, string>
                 {
                     ["name"] = "haiven-unity",
-                    ["version"] = "0.1.0-preview.2", // x-release-please-version
+                    ["version"] = "0.1.0-preview.3", // x-release-please-version
                     ["platform"] = "unity",
                 },
             };

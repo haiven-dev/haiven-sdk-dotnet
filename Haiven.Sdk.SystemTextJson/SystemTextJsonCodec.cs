@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -66,7 +67,59 @@ namespace Haiven.Sdk.Json.SystemTextJson
                     ["policyRuntimeSummary"] = "policy_runtime_summary",
                 },
                 "fused_severity"));
+            // Snapshot IDs are internal properties. The generated readers and writers
+            // preserve the wire ID and check both spellings even in a game's payload.
+            options.Converters.Add(new GeneratedContractConverter<OfflineEntitlementsSnapshot>(
+                Haiven.Sdk.Json.V0.ContractsJson.ReadOfflineEntitlementsSnapshot,
+                (writer, value) => Haiven.Sdk.Json.V0.ContractsJson.Write(writer, value, Instance),
+                WithLegacyEntitlements));
+            options.Converters.Add(new GeneratedContractConverter<OfflineInventorySnapshot>(
+                Haiven.Sdk.Json.V0.ContractsJson.ReadOfflineInventorySnapshot,
+                (writer, value) => Haiven.Sdk.Json.V0.ContractsJson.Write(writer, value, Instance),
+                WithLegacySnapshotId));
             return options;
+        }
+
+        // A game's previous reflective payload omitted the internal wire ID.
+        // Only that nested decoding path can recover it from the Environment ID.
+        // A direct signed-snapshot read continues to require a wire ID.
+        private static IHaivenJsonNode WithLegacySnapshotId(IHaivenJsonNode node)
+        {
+            if (node.Kind != HaivenJsonKind.Object || node.TryGetProperty("appId", out _)
+                || node.TryGetProperty("gameId", out _) || !node.TryGetProperty("integrationId", out var id)
+                || id.Kind != HaivenJsonKind.String) return node;
+            var prefix = EnvironmentIds.AppIdPrefix(id.GetString());
+            if (prefix == null) return node;
+            var snapshot = JsonNode.Parse(node.ToJson()) as JsonObject;
+            if (snapshot == null) return node;
+            snapshot["gameId"] = long.Parse(prefix, CultureInfo.InvariantCulture);
+            return Instance.Parse(snapshot.ToJsonString());
+        }
+
+        private static IHaivenJsonNode WithLegacyEntitlements(IHaivenJsonNode node)
+        {
+            node = WithLegacySnapshotId(node);
+            if (node.Kind != HaivenJsonKind.Object
+                || !node.TryGetProperty("entitlements", out var items)
+                || items.Kind != HaivenJsonKind.Array) return node;
+
+            // Older reflective writers omitted null expiry dates for permanent
+            // entitlements even when the payload included a public wire ID.
+            foreach (var item in items.EnumerateArray())
+            {
+                if (item.Kind != HaivenJsonKind.Object || item.TryGetProperty("validTo", out _))
+                    continue;
+
+                var snapshot = JsonNode.Parse(node.ToJson()) as JsonObject;
+                if (snapshot == null || snapshot["entitlements"] is not JsonArray entitlements) return node;
+                foreach (var entry in entitlements)
+                {
+                    if (entry is JsonObject entitlement && !entitlement.ContainsKey("validTo"))
+                        entitlement["validTo"] = null;
+                }
+                return Instance.Parse(snapshot.ToJsonString());
+            }
+            return node;
         }
 
         public string Name => "system-text-json";
@@ -822,6 +875,16 @@ namespace Haiven.Sdk.Json.SystemTextJson
         private readonly Action<IHaivenJsonWriter, T> write;
         private readonly string[] omittedNullable;
         private readonly IReadOnlyDictionary<string, string>? legacyNames;
+        private readonly Func<IHaivenJsonNode, IHaivenJsonNode>? normalizeNested;
+
+        public GeneratedContractConverter(
+            Func<IHaivenJsonNode, string, T> read,
+            Action<IHaivenJsonWriter, T> write,
+            Func<IHaivenJsonNode, IHaivenJsonNode> normalizeNested)
+            : this(read, write)
+        {
+            this.normalizeNested = normalizeNested;
+        }
 
         public GeneratedContractConverter(
             Func<IHaivenJsonNode, string, T> read,
@@ -845,6 +908,7 @@ namespace Haiven.Sdk.Json.SystemTextJson
 
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            var nested = reader.CurrentDepth > 0;
             using (var document = JsonDocument.ParseValue(ref reader))
             {
                 var element = document.RootElement;
@@ -886,7 +950,9 @@ namespace Haiven.Sdk.Json.SystemTextJson
 
                 try
                 {
-                    return read(new SystemTextJsonNode(element.Clone()), typeToConvert.Name);
+                    IHaivenJsonNode node = new SystemTextJsonNode(element.Clone());
+                    if (nested && normalizeNested != null) node = normalizeNested(node);
+                    return read(node, typeToConvert.Name);
                 }
                 finally
                 {

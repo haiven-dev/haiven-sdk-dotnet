@@ -41,6 +41,9 @@ namespace Haiven.Sdk.Contracts.V0
 		/// <summary>The player's account id.</summary>
 		public string Sub { get; set; } = null!;
 
+		/// <summary>The public App ID of the game the snapshot is for. Absent on a snapshot signed before this name was added.</summary>
+		public long? AppId { get; set; }
+
 		/// <summary>The integration of the game credential the snapshot was signed for.</summary>
 		public string IntegrationId { get; set; } = null!;
 

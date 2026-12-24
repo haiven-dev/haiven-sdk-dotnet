@@ -220,13 +220,86 @@ namespace Haiven.Sdk.Json
         public static long Int64(IHaivenJsonNode node, string path)
         {
             if (node.Kind != HaivenJsonKind.Number
-                || !long.TryParse(node.GetNumberText(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value))
+                || !TryParseInt64Number(node.GetNumberText(), out var value))
             {
                 throw Expected("a 64-bit integer", node, path);
             }
 
             return value;
         }
+
+        // JSON Schema integers can have fractional or exponent syntax as long
+        // as their mathematical value is integral. Check the original digits,
+        // since both double and decimal conversions can round true fractions.
+        private static bool TryParseInt64Number(string text, out long value)
+        {
+            value = 0;
+            if (text.Length == 0) return false;
+            var negative = text[0] == '-';
+            var at = negative ? 1 : 0;
+            var start = at;
+            while (at < text.Length && IsDigit(text[at])) at++;
+            if (at == start || (at - start > 1 && text[start] == '0')) return false;
+            if (at == text.Length)
+                return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
+            var integerDigits = at - start;
+            if (at < text.Length && text[at] == '.')
+            {
+                var fraction = ++at;
+                while (at < text.Length && IsDigit(text[at])) at++;
+                if (at == fraction) return false;
+            }
+            var mantissaEnd = at;
+            long exponent = 0;
+            if (at < text.Length && (text[at] == 'e' || text[at] == 'E'))
+            {
+                at++;
+                var negativeExponent = at < text.Length && text[at] == '-';
+                if (at < text.Length && (text[at] == '-' || text[at] == '+')) at++;
+                var exponentStart = at;
+                // Larger exponents cannot yield a nonzero signed 64-bit value.
+                var limit = (long)text.Length + 20;
+                while (at < text.Length && IsDigit(text[at]))
+                {
+                    var digit = text[at++] - '0';
+                    exponent = exponent > (limit - digit) / 10 ? limit : exponent * 10 + digit;
+                }
+                if (at == exponentStart) return false;
+                if (negativeExponent) exponent = -exponent;
+            }
+            if (at != text.Length) return false;
+
+            Span<char> significant = stackalloc char[20];
+            var signLength = negative ? 1 : 0;
+            if (negative) significant[0] = '-';
+            var stored = signLength;
+            var first = -1;
+            var last = -1;
+            var position = 0;
+            for (var index = start; index < mantissaEnd; index++)
+            {
+                var digit = text[index];
+                if (digit == '.') continue;
+                if (digit != '0')
+                {
+                    if (first < 0) first = position;
+                    last = position;
+                }
+                if (first >= 0 && stored < signLength + 19) significant[stored++] = digit;
+                position++;
+            }
+            if (first < 0) return true;
+            // The exponent moves the decimal point. Nonzero digits beyond it
+            // make the value a fraction. Keep only the integer digits.
+            var decimalPoint = integerDigits + exponent;
+            if (decimalPoint <= last || decimalPoint - first > 19) return false;
+            var length = (int)(decimalPoint - first) + signLength;
+            if (stored < length) significant.Slice(stored, length - stored).Fill('0');
+            return long.TryParse(significant.Slice(0, length), NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out value);
+        }
+
+        private static bool IsDigit(char value) => value >= '0' && value <= '9';
 
         public static long? NullableInt64(IHaivenJsonNode node, string path) =>
             node.Kind == HaivenJsonKind.Null ? (long?)null : Int64(node, path);

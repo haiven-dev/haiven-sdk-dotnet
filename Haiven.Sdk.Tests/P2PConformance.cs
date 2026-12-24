@@ -71,6 +71,8 @@ static class P2PConformance
         private ScriptedPeerTransport? created;
         private HaivenChat? chat;
         private SessionChatChannelFilter? sessionChat;
+        private readonly Dictionary<string, SessionChatChannelFilter> filters = new Dictionary<string, SessionChatChannelFilter>();
+        private string? frameAfterAdmission;
         private readonly Dictionary<string, ScriptedPeerTransport> transports = new Dictionary<string, ScriptedPeerTransport>();
         private double now;
         private int requests;
@@ -88,11 +90,21 @@ static class P2PConformance
             controller = new HaivenP2PSession(new HaivenSessionsClient(new ScriptedRest(this), "100427-k3f9x2m7q4wd"), () => now) { Peers = peers };
             controller.Ended += (reason, code) => Report("ended", ("reason", Snake(reason.ToString())), ("code", code));
             controller.Ended += (_, _) => connections?.Dispose();
+            // A filter's gate treats a room it did not bind as over, so it would
+            // allow writes through the next admission's reconnect. Drop them when
+            // this admission ends; the next openChat binds the new one.
+            controller.Ended += (_, _) => ReleaseChatFilters();
             controller.MemberLeft += (userId, reason) => Report("memberLeft", ("userId", userId), ("reason", reason));
             controller.MemberJoined += userId => Report("memberJoined", ("userId", userId));
             controller.ConnectionLost += () => Report("connectionLost");
             controller.Resumed += () => Report("resumed");
             controller.IceOptionsChanged += options => Report("iceOptions", ("policy", Policy(options)), ("servers", options.IceServers.Count));
+            controller.ChatDeclared += declaration => chatEvents.Add(("declared", new JsonObject
+            {
+                ["sessionId"] = declaration.SessionId,
+                ["channelId"] = declaration.ChatChannelId,
+                ["state"] = Snake(controller.State.ToString()),
+            }));
         }
 
         private ScriptedSocket? Socket => sockets.LastOrDefault();
@@ -123,8 +135,10 @@ static class P2PConformance
                     sockets.Add(socket);
                     sent = 0;
                     controller.Attach(socket.Core);
-                    // A game attaches its chat to the same new socket.
-                    chat?.Attach(socket.Core);
+                    // A game attaches its chat to the same new socket, unless this
+                    // step leaves chat on the previous one so a later attachChat
+                    // can follow the resume.
+                    if ((bool?)step["chat"] != false) chat?.Attach(socket.Core);
                     return null;
                 }
                 case "open":
@@ -139,8 +153,12 @@ static class P2PConformance
                 case "call":
                     return Call(step);
                 case "serve":
-                    Socket!.Deliver(Resolve(step["frame"]!)!.ToJsonString());
+                {
+                    var frame = Resolve(step["frame"]!)!.ToJsonString();
+                    if ((bool?)step["afterAdmission"] == true) frameAfterAdmission = frame;
+                    else Socket!.Deliver(frame);
                     return null;
+                }
                 case "expectSent":
                 {
                     var socket = Socket!;
@@ -293,7 +311,16 @@ static class P2PConformance
                     controller.Peers = connections;
                     return connections.Start(controller.Room.Hosting, controller.Room.HostUserId) ? null : "could not start";
                 case "openChat":
-                    return OpenChat();
+                    return OpenChat((string?)step["channelId"]);
+                case "attachChat":
+                    if (chat == null) return "session chat is not open";
+                    if (Socket?.Core == null) return "no socket is attached";
+                    chat.Attach(Socket.Core);
+                    return null;
+                case "markChat":
+                    if (chat == null) return "session chat is not open";
+                    chat.SetActiveChannel((string)step["channelId"]!);
+                    return null;
                 case "sendChat":
                     if (sessionChat == null) return "session chat is not open";
                     sessionChat.Send((string)step["content"]!);
@@ -308,27 +335,87 @@ static class P2PConformance
         }
 
         /// <summary>
-        /// Opens session chat as a game does: headless chat on the socket the
-        /// controller is attached to, filtered to the current admission's channel.
+        /// Opens a filter on the one chat for this scenario, for the admission
+        /// channel or an explicit channel from the roster or a declaration.
+        /// Reopening a channel keeps that filter and its send gate. Disposing
+        /// it would drop the last gate and write a held send before resume.
+        /// Leaving disposes every filter, so the next admission binds its own.
         /// </summary>
-        private string? OpenChat()
+        private string? OpenChat(string? channelId)
         {
             if (controller.Room == null) return "not admitted";
             if (Socket?.Core == null) return "no socket is attached";
-            chat = new HaivenChat();
-            chat.Attach(Socket.Core);
-            sessionChat = new SessionChatChannelFilter(chat, controller);
-            sessionChat.MessageReceived += message => chatEvents.Add(("message", Message(message)));
-            sessionChat.MessageUpdated += message => chatEvents.Add(("updated", Message(message)));
-            sessionChat.MessageDeleted += message => chatEvents.Add(("deleted", Message(message)));
-            sessionChat.Typing += typing => chatEvents.Add(("typing", new JsonObject
+            if (chat == null)
             {
-                ["channelId"] = typing.ChannelId,
-                ["userId"] = typing.UserId,
-                ["isTyping"] = typing.IsTyping,
-            }));
+                chat = new HaivenChat();
+                chat.Attach(Socket.Core);
+            }
+
+            var explicitChannel = string.IsNullOrEmpty(channelId) ? null : channelId;
+            var key = explicitChannel ?? controller.Room.ChatChannelId;
+            if (!filters.TryGetValue(key, out var filter))
+            {
+                filter = explicitChannel == null
+                    ? new SessionChatChannelFilter(chat, controller)
+                    : new SessionChatChannelFilter(chat, controller, explicitChannel);
+                filters[key] = filter;
+            }
+            else
+            {
+                chat.SetActiveChannel(filter.ChannelId);
+            }
+
+            Observe(filter);
             return null;
         }
+
+        private void ReleaseChatFilters()
+        {
+            if (sessionChat != null)
+            {
+                sessionChat.MessageReceived -= OnChatMessage;
+                sessionChat.MessageUpdated -= OnChatUpdated;
+                sessionChat.MessageDeleted -= OnChatDeleted;
+                sessionChat.Typing -= OnChatTyping;
+                sessionChat = null;
+            }
+
+            foreach (var filter in filters.Values) filter.Dispose();
+            filters.Clear();
+        }
+
+        // The panel shows one filter. Filters for other channels stay gated,
+        // so a held send still waits for resume after the game switches panels.
+        private void Observe(SessionChatChannelFilter filter)
+        {
+            if (ReferenceEquals(sessionChat, filter)) return;
+            if (sessionChat != null)
+            {
+                sessionChat.MessageReceived -= OnChatMessage;
+                sessionChat.MessageUpdated -= OnChatUpdated;
+                sessionChat.MessageDeleted -= OnChatDeleted;
+                sessionChat.Typing -= OnChatTyping;
+            }
+
+            sessionChat = filter;
+            sessionChat.MessageReceived += OnChatMessage;
+            sessionChat.MessageUpdated += OnChatUpdated;
+            sessionChat.MessageDeleted += OnChatDeleted;
+            sessionChat.Typing += OnChatTyping;
+        }
+
+        private void OnChatMessage(ChatMessage message) => chatEvents.Add(("message", Message(message)));
+
+        private void OnChatUpdated(ChatMessage message) => chatEvents.Add(("updated", Message(message)));
+
+        private void OnChatDeleted(ChatMessage message) => chatEvents.Add(("deleted", Message(message)));
+
+        private void OnChatTyping(ChatTyping typing) => chatEvents.Add(("typing", new JsonObject
+        {
+            ["channelId"] = typing.ChannelId,
+            ["userId"] = typing.UserId,
+            ["isTyping"] = typing.IsTyping,
+        }));
 
         private static JsonObject Message(ChatMessage message) => new JsonObject
         {
@@ -377,6 +464,11 @@ static class P2PConformance
             for (var round = 0; round < 40; round++)
             {
                 if (waitForReply && round >= 30) await Task.Delay(2);
+                if (controller.State == HaivenP2PState.InSession && frameAfterAdmission != null)
+                {
+                    Socket!.Deliver(frameAfterAdmission);
+                    frameAfterAdmission = null;
+                }
                 controller.Tick();
                 if (controller.Signaling != signaling)
                 {

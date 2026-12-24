@@ -189,7 +189,9 @@ namespace Haiven.Sdk
                 revision = motdRevision;
             }
 
-            var response = await rest.GetMotdAsync(integrationId, cancellationToken).ConfigureAwait(false);
+            var response = await rest.GetMotdAsync(
+                integrationId: integrationId,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             var value = response is null ? null : NormalizeMotd(response);
             lock (sync)
             {

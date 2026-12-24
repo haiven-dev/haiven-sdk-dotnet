@@ -214,19 +214,27 @@ namespace Haiven.Sdk
         /// <summary>The environment a configuration without one uses.</summary>
         public const string DefaultEnvironment = GuidanceTable.DefaultEnvironment;
 
-        /// <param name="integrationId">The public integration id from Studio &gt; SDK.</param>
-        /// <param name="environment">Copied from the config you download in Studio at https://haiven.gg. It selects every URL. Do not change it.</param>
+        /// <summary>Constructs a configuration with the legacy integration id argument.</summary>
+        public HaivenConfig(string? integrationId, string? environment, string? redirectUri, string? appId, string? apiBaseUrl)
+            : this(integrationId, environment, redirectUri, appId, apiBaseUrl, null)
+        {
+        }
+
+        /// <param name="integrationId">Alias of <paramref name="environmentId"/>. The same value. Not removed.</param>
+        /// <param name="environment">Copied from the config you download in Studio at https://haiven.gg. It selects the default REST, realtime, sign-in, and exchange URLs. Do not change it.</param>
         /// <param name="redirectUri">The sign-in redirect registered on the integration, when this game signs in.</param>
         /// <param name="appId">The app id from Studio, for calls that name the app.</param>
         /// <param name="apiBaseUrl">An absolute https REST root ending in <c>/v0</c>, overriding the URLs from the Studio config.</param>
+        /// <param name="environmentId">The public environment id from Studio. <paramref name="integrationId"/> is the same value. Set either. When both are set they must match.</param>
         /// <exception cref="HaivenSdkException">The configuration is refused; see its <c>Code</c>.</exception>
         /// <exception cref="ArgumentException"><paramref name="redirectUri"/> is not an absolute URI.</exception>
         public HaivenConfig(
-            string? integrationId,
+            string? integrationId = null,
             string? environment = null,
             string? redirectUri = null,
             string? appId = null,
-            string? apiBaseUrl = null)
+            string? apiBaseUrl = null,
+            string? environmentId = null)
         {
             var name = environment ?? DefaultEnvironment;
             var selected = ErrorGuidance.Preset(name);
@@ -242,9 +250,14 @@ namespace Haiven.Sdk
                     SdkErrorCode.EnvironmentNotAvailable,
                     "This Haiven site is not available to games yet. Use the config from Studio at https://haiven.gg.");
             }
-            if (string.IsNullOrWhiteSpace(integrationId))
+            if (integrationId != null && environmentId != null && integrationId != environmentId)
             {
-                throw new HaivenSdkException(SdkErrorCode.ConfigMissingIntegrationId, "integrationId is required.", name);
+                throw new HaivenSdkException(SdkErrorCode.ConfigMissingIntegrationId, "environmentId and integrationId must match.", name);
+            }
+            var id = environmentId ?? integrationId;
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                throw new HaivenSdkException(SdkErrorCode.ConfigMissingIntegrationId, "environmentId or integrationId is required.", name);
             }
 
             Uri? redirect = null;
@@ -265,7 +278,7 @@ namespace Haiven.Sdk
             }
 
             Environment = name;
-            IntegrationId = integrationId!;
+            EnvironmentId = id!;
             RedirectUri = redirect;
             AppId = appId;
             if (apiBaseUrl is null)
@@ -303,8 +316,11 @@ namespace Haiven.Sdk
         /// <summary>The value from the Studio config. Its docs origin prefixes guidance URLs.</summary>
         public string Environment { get; }
 
-        /// <summary>The public integration id.</summary>
-        public string IntegrationId { get; }
+        /// <summary>The public environment id. <see cref="IntegrationId"/> is the same value.</summary>
+        public string EnvironmentId { get; }
+
+        /// <summary>Alias of <see cref="EnvironmentId"/>. The same value. Not removed.</summary>
+        public string IntegrationId => EnvironmentId;
 
         /// <summary>The sign-in redirect, or null when none was configured.</summary>
         public Uri? RedirectUri { get; }
@@ -344,8 +360,9 @@ namespace Haiven.Sdk
         /// <summary>
         /// Reads and validates a configuration file in the form Studio's config
         /// download takes: a JSON object with <c>environment</c>, <c>integration_id</c>,
-        /// <c>redirect_uri</c>, <c>app_id</c> and <c>api_base_url</c>, each optional
-        /// except <c>integration_id</c>.
+        /// <c>redirect_uri</c>, <c>app_id</c> and <c>api_base_url</c>. <c>environment_id</c>
+        /// is the same value as <c>integration_id</c>. Either key supplies it. Both, when
+        /// set, must match. <c>integration_id</c> is not removed.
         /// </summary>
         /// <exception cref="System.IO.FileNotFoundException">The file does not exist.</exception>
         /// <exception cref="HaivenJsonException">The file is not a JSON object of strings.</exception>
@@ -366,8 +383,14 @@ namespace Haiven.Sdk
             HaivenJsonRead.ExpectObject(root, "config");
             string? Key(string name) =>
                 root.TryGetProperty(name, out var value) ? HaivenJsonRead.NullableString(value, "config." + name) : null;
+            var integrationId = Key("integration_id");
+            var environmentId = Key("environment_id");
+            if (integrationId != null && environmentId != null && integrationId != environmentId)
+            {
+                throw new HaivenJsonException("config.environment_id and config.integration_id must match.");
+            }
             return new HaivenConfig(
-                Key("integration_id"),
+                integrationId ?? environmentId,
                 Key("environment"),
                 Key("redirect_uri"),
                 Key("app_id"),

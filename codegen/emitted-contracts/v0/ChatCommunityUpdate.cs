@@ -21,5 +21,8 @@ namespace Haiven.Sdk.Contracts.V0
 
 		/// <summary>The URL of the chat community cover image, or null when it has no cover.</summary>
 		public string CoverUrl { get; set; } = null!;
+
+		/// <summary>The player who owns the chat community, or null when a studio owns it.</summary>
+		public string? OwnerUserId { get; set; }
 	}
 }

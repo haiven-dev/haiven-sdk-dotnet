@@ -21,6 +21,17 @@ namespace Haiven.Sdk.Tests
             await ReportsPermanentDrops(check);
             await PreservesHostContextAcrossPumpAndRetry(check);
             await SchedulerStartFailureSettlesFlushAndRecovers(check);
+            await ConsentDefaultsToDisabled(check);
+            await EssentialSendsOnlyAnonymousLaunchAndHealth(check);
+            await LoweringConsentPurgesQueuedEvents(check);
+            await DisablingConsentDeletesUnsentEvents(check);
+            await LoweringConsentDuringRetryDropsTheBatch(check);
+            await EachBatchUsesTheClientForItsMode(check);
+            await EssentialBatchKeepsTheAnonymousClientAcrossRetry(check);
+            await EssentialWithoutAnAnonymousClientSendsNothing(check);
+            await QueuedEssentialStaysAnonymousAfterRaise(check);
+            await DropSignedInWorkAbandonsTheSignedInBatch(check);
+            await DropSignedInWorkDropsExtendedEventsKeptByEssential(check);
 
             var rejected = false;
             try { _ = new AnalyticsBatcherOptions { BatchSize = 101 }; }
@@ -261,6 +272,7 @@ namespace Haiven.Sdk.Tests
                     },
                     new AnalyticsBatcherOptions
                     {
+                        Consent = TelemetryConsent.Extended,
                         BatchSize = 1,
                         MaxBufferedEvents = 1,
                         MaxRetries = 1,
@@ -306,6 +318,7 @@ namespace Haiven.Sdk.Tests
                 },
                 new AnalyticsBatcherOptions
                 {
+                    Consent = TelemetryConsent.Extended,
                     BatchSize = 1,
                     MaxBufferedEvents = 1,
                     FlushInterval = TimeSpan.Zero,
@@ -345,12 +358,370 @@ namespace Haiven.Sdk.Tests
                 && !transport.Bodies[0].Contains("scheduler.destroyed"));
         }
 
+        private static async Task ConsentDefaultsToDisabled(Action<string, bool> check)
+        {
+            var transport = new RecordingTransport();
+            var options = new AnalyticsBatcherOptions { FlushInterval = TimeSpan.Zero };
+            check("analytics consent defaults to disabled", options.Consent == TelemetryConsent.Disabled);
+            using var batcher = new AnalyticsBatcher(
+                new RestApi(transport),
+                new AnalyticsContext { IntegrationId = "integration", Platform = "unity" },
+                options);
+
+            check("disabled analytics refuses even an essential event", !batcher.TryEnqueue(Event("game.launch")));
+            check("disabled analytics refuses an extended event", !batcher.TryEnqueue(Event("session.start")));
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("disabled analytics queues and sends nothing",
+                batcher.Consent == TelemetryConsent.Disabled
+                && batcher.BufferedEventCount == 0
+                && batcher.DroppedEventCount == 0
+                && transport.Bodies.Count == 0);
+
+            batcher.SetConsent(TelemetryConsent.Extended);
+            batcher.SetConsent((TelemetryConsent)42);
+            check("an unrecognised consent value is treated as disabled", batcher.Consent == TelemetryConsent.Disabled);
+        }
+
+        private static async Task EssentialSendsOnlyAnonymousLaunchAndHealth(Action<string, bool> check)
+        {
+            var transport = new RecordingTransport();
+            using var batcher = new AnalyticsBatcher(
+                new RestApi(new RecordingTransport()),
+                new AnalyticsContext { IntegrationId = "integration", Platform = "unity" },
+                new AnalyticsBatcherOptions { Consent = TelemetryConsent.Essential, FlushInterval = TimeSpan.Zero },
+                "essential-session",
+                anonymousApi: new RestApi(transport));
+
+            var health = new AnalyticsEvent { Type = "sdk.health", AnalyticsSessionId = "caller-session" };
+            check("essential analytics accepts game.launch", batcher.TryEnqueue(Event("game.launch")));
+            check("essential analytics accepts sdk.health", batcher.TryEnqueue(health));
+            foreach (var type in new[] { "session.start", "session.end", "playtime", "sdk.error", "chat.message.sent", "reward.claimed" })
+                check($"essential analytics drops {type}", !batcher.TryEnqueue(Event(type)));
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+
+            var body = transport.Bodies.Single();
+            check("essential analytics sends only game.launch and sdk.health",
+                body.Contains("\"game.launch\"") && body.Contains("\"sdk.health\"")
+                && !body.Contains("session.") && !body.Contains("playtime") && !body.Contains("chat.")
+                && !body.Contains("reward."));
+            check("essential analytics sends no analytics session id",
+                !body.Contains("analyticsSessionId") && !body.Contains("essential-session")
+                && !body.Contains("caller-session"));
+            check("essential analytics does not count withheld events as dropped", batcher.DroppedEventCount == 0);
+        }
+
+        private static async Task LoweringConsentPurgesQueuedEvents(Action<string, bool> check)
+        {
+            var sent = new List<AnalyticsEvent>();
+            var delay = new FirstDelayGate();
+            var ids = 0;
+            Func<IngestAnalyticsRequest, Task<IngestAnalyticsResponse?>> record = request =>
+            {
+                lock (sent) sent.AddRange(request.Events!);
+                return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+            };
+            using var batcher = Create(
+                record,
+                delay,
+                new AnalyticsBatcherOptions(),
+                () => $"event-{++ids}",
+                sendAnonymous: record);
+            var dropped = new TaskCompletionSource<AnalyticsDiagnostic>(TaskCreationOptions.RunContinuationsAsynchronously);
+            batcher.Diagnostic += diagnostic =>
+            {
+                if (diagnostic.Kind == AnalyticsDiagnosticKind.BatchDropped) dropped.TrySetResult(diagnostic);
+            };
+
+            batcher.TryEnqueue(Event("game.launch"));
+            batcher.TryEnqueue(Event("session.start"));
+            batcher.TryEnqueue(Event("sdk.health"));
+            await delay.Entered;
+            batcher.SetConsent(TelemetryConsent.Essential);
+            check("lowering to essential deletes queued extended events at once",
+                batcher.BufferedEventCount == 2 && batcher.DroppedEventCount == 1);
+            batcher.SetConsent(TelemetryConsent.Extended);
+            delay.Release();
+            await batcher.FlushAsync();
+            var diagnostic = await dropped.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+            check("raising consent again does not restore a deleted event",
+                sent.Select(item => item.Type).SequenceEqual(new[] { "game.launch", "sdk.health" }));
+            check("lowering to essential strips the session id from queued essential events",
+                sent.All(item => item.AnalyticsSessionId is null));
+            check("lowering consent reports the deleted event ids",
+                diagnostic.EventIds.SequenceEqual(new[] { "event-2" })
+                && diagnostic.Reason == "telemetry consent withdrawn");
+        }
+
+        private static async Task DisablingConsentDeletesUnsentEvents(Action<string, bool> check)
+        {
+            var sent = 0;
+            var delay = new FirstDelayGate();
+            using var batcher = Create(
+                request =>
+                {
+                    Interlocked.Add(ref sent, request.Events!.Count);
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                },
+                delay,
+                new AnalyticsBatcherOptions(),
+                () => Guid.NewGuid().ToString("D"));
+
+            batcher.TryEnqueue(Event("game.launch"));
+            batcher.TryEnqueue(Event("playtime"));
+            await delay.Entered;
+            batcher.SetConsent(TelemetryConsent.Disabled);
+            check("revoking consent deletes every unsent event at once",
+                batcher.BufferedEventCount == 0 && batcher.DroppedEventCount == 2);
+            check("revoked analytics refuses new events", !batcher.TryEnqueue(Event("sdk.health")));
+            delay.Release();
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("revoked analytics sends nothing", Volatile.Read(ref sent) == 0);
+        }
+
+        private static async Task LoweringConsentDuringRetryDropsTheBatch(Action<string, bool> check)
+        {
+            var attempts = 0;
+            var retryDelay = new FirstDelayGate();
+            using var batcher = Create(
+                _ =>
+                {
+                    Interlocked.Increment(ref attempts);
+                    throw new InvalidOperationException("offline");
+                },
+                retryDelay,
+                new AnalyticsBatcherOptions { FlushInterval = TimeSpan.Zero, MaxRetries = 3 },
+                () => "retry-consent-event");
+
+            batcher.TryEnqueue(Event("sdk.health"));
+            await retryDelay.Entered;
+            batcher.SetConsent(TelemetryConsent.Essential);
+            retryDelay.Release();
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+
+            check("lowering consent stops the retry of a batch taken under the old mode",
+                Volatile.Read(ref attempts) == 1 && batcher.DroppedEventCount == 1 && batcher.BufferedEventCount == 0);
+        }
+
+
+        private static async Task EachBatchUsesTheClientForItsMode(Action<string, bool> check)
+        {
+            var signedIn = new RecordingTransport();
+            var anonymous = new RecordingTransport();
+            using var batcher = new AnalyticsBatcher(
+                new RestApi(signedIn),
+                new AnalyticsContext { IntegrationId = "integration", Platform = "unity" },
+                new AnalyticsBatcherOptions { Consent = TelemetryConsent.Essential, FlushInterval = TimeSpan.Zero },
+                anonymousApi: new RestApi(anonymous));
+
+            batcher.TryEnqueue(Event("game.launch"));
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("an essential batch goes through the anonymous client",
+                anonymous.Bodies.Count == 1 && anonymous.Bodies[0].Contains("game.launch") && signedIn.Bodies.Count == 0);
+
+            batcher.SetConsent(TelemetryConsent.Extended);
+            batcher.TryEnqueue(Event("session.start"));
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("an extended batch goes through the signed-in client",
+                signedIn.Bodies.Count == 1 && signedIn.Bodies[0].Contains("session.start") && anonymous.Bodies.Count == 1);
+        }
+
+        private static async Task EssentialBatchKeepsTheAnonymousClientAcrossRetry(Action<string, bool> check)
+        {
+            var signedInAttempts = 0;
+            var anonymousAttempts = 0;
+            var retryDelay = new FirstDelayGate();
+            using var batcher = Create(
+                _ =>
+                {
+                    Interlocked.Increment(ref signedInAttempts);
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                },
+                retryDelay,
+                new AnalyticsBatcherOptions { FlushInterval = TimeSpan.Zero, MaxRetries = 3 },
+                () => "essential-retry-event",
+                TelemetryConsent.Essential,
+                _ =>
+                {
+                    if (Interlocked.Increment(ref anonymousAttempts) == 1) throw new InvalidOperationException("offline");
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                });
+
+            batcher.TryEnqueue(Event("game.launch"));
+            await retryDelay.Entered;
+            batcher.SetConsent(TelemetryConsent.Extended);
+            retryDelay.Release();
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("an essential batch keeps the anonymous client when retried after the mode is raised",
+                Volatile.Read(ref anonymousAttempts) == 2
+                && Volatile.Read(ref signedInAttempts) == 0
+                && batcher.DroppedEventCount == 0);
+        }
+
+        private static async Task EssentialWithoutAnAnonymousClientSendsNothing(Action<string, bool> check)
+        {
+            var transport = new RecordingTransport();
+            using var batcher = new AnalyticsBatcher(
+                new RestApi(transport),
+                new AnalyticsContext { IntegrationId = "integration", Platform = "unity" },
+                new AnalyticsBatcherOptions { Consent = TelemetryConsent.Essential, FlushInterval = TimeSpan.Zero });
+
+            check("essential without an anonymous client refuses game.launch", !batcher.TryEnqueue(Event("game.launch")));
+            check("essential without an anonymous client refuses sdk.health", !batcher.TryEnqueue(Event("sdk.health")));
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("essential without an anonymous client sends nothing through the signed-in client",
+                transport.Bodies.Count == 0 && batcher.Consent == TelemetryConsent.Essential);
+
+            var delay = new FirstDelayGate();
+            var sent = 0;
+            using var lowered = Create(
+                request =>
+                {
+                    Interlocked.Add(ref sent, request.Events!.Count);
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                },
+                delay,
+                new AnalyticsBatcherOptions(),
+                () => Guid.NewGuid().ToString("D"));
+            lowered.TryEnqueue(Event("game.launch"));
+            lowered.TryEnqueue(Event("session.start"));
+            await delay.Entered;
+            lowered.SetConsent(TelemetryConsent.Essential);
+            check("lowering to essential without an anonymous client deletes every unsent event",
+                lowered.BufferedEventCount == 0 && lowered.DroppedEventCount == 2);
+            delay.Release();
+            await lowered.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("lowering to essential without an anonymous client sends nothing", Volatile.Read(ref sent) == 0);
+        }
+
+        private static async Task QueuedEssentialStaysAnonymousAfterRaise(Action<string, bool> check)
+        {
+            var signedIn = new List<string>();
+            var anonymous = new List<string>();
+            var delay = new FirstDelayGate();
+            using var batcher = Create(
+                request =>
+                {
+                    signedIn.Add(string.Join(",", request.Events!.Select(item => item.Type)));
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                },
+                delay,
+                new AnalyticsBatcherOptions { FlushInterval = TimeSpan.FromMilliseconds(1) },
+                () => Guid.NewGuid().ToString("D"),
+                TelemetryConsent.Essential,
+                request =>
+                {
+                    anonymous.Add(string.Join(",", request.Events!.Select(item => item.Type)));
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                });
+
+            check("essential accepts a launch before the drain", batcher.TryEnqueue(Event("game.launch")));
+            await delay.Entered;
+            batcher.SetConsent(TelemetryConsent.Extended);
+            check("extended accepts a session event beside the queued launch", batcher.TryEnqueue(Event("session.start")));
+            delay.Release();
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("a launch accepted under essential stays on the anonymous client after a raise",
+                anonymous.Count == 1 && anonymous[0] == "game.launch" && signedIn.Count == 1 && signedIn[0] == "session.start");
+        }
+
+        private static async Task DropSignedInWorkAbandonsTheSignedInBatch(Action<string, bool> check)
+        {
+            var attempts = 0;
+            var delay = new FirstDelayGate();
+            using var batcher = Create(
+                _ =>
+                {
+                    Interlocked.Increment(ref attempts);
+                    throw new InvalidOperationException("offline");
+                },
+                delay,
+                new AnalyticsBatcherOptions { FlushInterval = TimeSpan.Zero, MaxRetries = 3 },
+                () => "signed-in-retry",
+                TelemetryConsent.Extended);
+
+            batcher.TryEnqueue(Event("playtime"));
+            await delay.Entered;
+            batcher.DropSignedInWork();
+            delay.Release();
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("ending the sign-in drops a signed-in batch instead of retrying it",
+                Volatile.Read(ref attempts) == 1 && batcher.DroppedEventCount == 1 && batcher.BufferedEventCount == 0);
+
+            var sent = new List<string>();
+            var hold = new FirstDelayGate();
+            using var queued = Create(
+                request =>
+                {
+                    sent.Add(string.Join(",", request.Events!.Select(item => item.Type)));
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                },
+                hold,
+                new AnalyticsBatcherOptions { FlushInterval = TimeSpan.FromMilliseconds(1) },
+                () => Guid.NewGuid().ToString("D"),
+                TelemetryConsent.Essential,
+                request =>
+                {
+                    sent.Add("anon:" + string.Join(",", request.Events!.Select(item => item.Type)));
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                });
+            queued.TryEnqueue(Event("game.launch"));
+            await hold.Entered;
+            queued.SetConsent(TelemetryConsent.Extended);
+            queued.TryEnqueue(Event("session.start"));
+            queued.DropSignedInWork();
+            hold.Release();
+            await queued.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("ending the sign-in keeps a queued essential event and drops the signed-in one",
+                sent.Count == 1 && sent[0] == "anon:game.launch" && queued.DroppedEventCount == 1);
+        }
+
+        private static async Task DropSignedInWorkDropsExtendedEventsKeptByEssential(Action<string, bool> check)
+        {
+            var signedIn = new List<string>();
+            var anonymous = new List<string>();
+            var delay = new FirstDelayGate();
+            using var batcher = Create(
+                request =>
+                {
+                    signedIn.Add(string.Join(",", request.Events!.Select(item => item.Type)));
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                },
+                delay,
+                new AnalyticsBatcherOptions { FlushInterval = TimeSpan.FromMilliseconds(1) },
+                () => Guid.NewGuid().ToString("D"),
+                TelemetryConsent.Extended,
+                request =>
+                {
+                    anonymous.Add(string.Join(",", request.Events!.Select(item => item.Type)));
+                    return Task.FromResult<IngestAnalyticsResponse?>(new IngestAnalyticsResponse());
+                });
+
+            check("extended accepts a launch before the sign-in ends", batcher.TryEnqueue(Event("game.launch")));
+            check("extended accepts a session event beside that launch", batcher.TryEnqueue(Event("session.start")));
+            await delay.Entered;
+            batcher.SetConsent(TelemetryConsent.Essential);
+            check("essential keeps the launch a lower did not delete", batcher.BufferedEventCount == 1);
+            batcher.DropSignedInWork();
+            check("ending the sign-in under essential drops the launch accepted under extended",
+                batcher.BufferedEventCount == 0 && batcher.DroppedEventCount == 2);
+            batcher.SetConsent(TelemetryConsent.Extended);
+            check("the next account can enqueue after the drop", batcher.TryEnqueue(Event("session.start")));
+            delay.Release();
+            await batcher.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            check("a later raise does not send the previous account's launch",
+                anonymous.Count == 0 && signedIn.Count == 1 && signedIn[0] == "session.start");
+        }
+
         private static AnalyticsBatcher Create(
             Func<IngestAnalyticsRequest, Task<IngestAnalyticsResponse?>> send,
             FirstDelayGate delay,
             AnalyticsBatcherOptions options,
-            Func<string> nextId)
+            Func<string> nextId,
+            TelemetryConsent consent = TelemetryConsent.Extended,
+            Func<IngestAnalyticsRequest, Task<IngestAnalyticsResponse?>>? sendAnonymous = null)
         {
+            options.Consent = consent;
             return new AnalyticsBatcher(
                 (request, _) => send(request),
                 new AnalyticsContext
@@ -364,7 +735,8 @@ namespace Haiven.Sdk.Tests
                 "analytics-session",
                 delay.Wait,
                 nextId,
-                () => DateTimeOffset.Parse("2026-10-09T00:00:00Z"));
+                () => DateTimeOffset.Parse("2026-10-09T00:00:00Z"),
+                sendAnonymous is null ? null : (request, _) => sendAnonymous(request));
         }
 
         private static AnalyticsEvent Event(string type) => new AnalyticsEvent { Type = type };

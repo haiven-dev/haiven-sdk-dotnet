@@ -6827,6 +6827,634 @@
       "why": "The server forgets the mark with the old socket and refuses it from a socket the participation has not resumed on, so a mark sent any earlier is lost and the player stops receiving typing for the rest of the session."
     },
     {
+      "id": "member-chat-filters-traffic-and-resumes-the-open-channel",
+      "requirements": [
+        "SDK-P2P-17"
+      ],
+      "steps": [
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-1",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "capture": {
+            "token": "resumeToken"
+          },
+          "do": "expectRest",
+          "method": "POST",
+          "path": "/games/100427/sessions/s-1/members"
+        },
+        {
+          "body": {
+            "chatChannelId": "ch-9f2c",
+            "hostUserId": "host",
+            "participationId": "p-guest",
+            "relayPolicy": "auto",
+            "sessionId": "s-1",
+            "state": "open"
+          },
+          "do": "serveRest",
+          "status": 201
+        },
+        {
+          "bind": "ice",
+          "do": "expectSent",
+          "type": "p2p.ice.servers"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "expiresAt": null,
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.example.test:3478"
+                  ]
+                }
+              ],
+              "refreshAfter": null,
+              "relayPolicy": "auto"
+            },
+            "requestId": {
+              "ref": "ice"
+            },
+            "success": true,
+            "type": "p2p.ice.servers"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "admitted",
+          "fields": {
+            "chatChannelId": "ch-9f2c",
+            "hosting": false
+          }
+        },
+        {
+          "call": "openChat",
+          "channelId": "ch-member",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-member"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "authorId": "host",
+              "channelId": "ch-9f2c",
+              "content": "not in this panel",
+              "id": "m-other"
+            },
+            "type": "chat.message"
+          }
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "authorId": "host",
+              "channelId": "ch-member",
+              "content": "welcome",
+              "id": "m-member"
+            },
+            "type": "chat.message"
+          }
+        },
+        {
+          "do": "expectChat",
+          "event": "message",
+          "fields": {
+            "channelId": "ch-member",
+            "id": "m-member"
+          }
+        },
+        {
+          "call": "markChat",
+          "channelId": "ch-another",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-another"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "authorId": "host",
+              "channelId": "ch-another",
+              "content": "still another panel",
+              "id": "m-active"
+            },
+            "type": "chat.message"
+          }
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "authorId": "host",
+              "channelId": "ch-member",
+              "content": "still this panel",
+              "id": "m-filtered"
+            },
+            "type": "chat.message"
+          }
+        },
+        {
+          "do": "expectChat",
+          "event": "message",
+          "fields": {
+            "channelId": "ch-member",
+            "id": "m-filtered"
+          }
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectEvent",
+          "event": "connectionLost"
+        },
+        {
+          "call": "markChat",
+          "channelId": "ch-another",
+          "do": "call"
+        },
+        {
+          "call": "sendChat",
+          "content": "still here",
+          "do": "call"
+        },
+        {
+          "do": "advance",
+          "seconds": 5
+        },
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "second",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "second"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "bind": "resume",
+          "do": "expectSent",
+          "fields": {
+            "payload.participationId": "p-guest",
+            "payload.previousConnectionId": "conn-1",
+            "payload.resumeToken": {
+              "ref": "token"
+            }
+          },
+          "type": "session.resume"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "participationId": "p-guest"
+            },
+            "requestId": {
+              "ref": "resume"
+            },
+            "success": true,
+            "type": "session.resume"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "resumed"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-another"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "bind": "member-send",
+          "capture": {
+            "member-message": "payload.clientMessageId"
+          },
+          "do": "expectSent",
+          "fields": {
+            "payload.channelId": "ch-member",
+            "payload.content": "still here"
+          },
+          "type": "chat.send"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "message": {
+                "authorId": "guest",
+                "channelId": "ch-member",
+                "clientMessageId": {
+                  "ref": "member-message"
+                },
+                "content": "still here",
+                "id": "m-sent"
+              },
+              "moderationState": "allowed"
+            },
+            "requestId": {
+              "ref": "member-send"
+            },
+            "success": true,
+            "type": "chat.send"
+          }
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectEvent",
+          "event": "connectionLost"
+        },
+        {
+          "call": "sendChat",
+          "content": "reopened",
+          "do": "call"
+        },
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "third",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-3",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "third"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "bind": "resume-again",
+          "do": "expectSent",
+          "fields": {
+            "payload.participationId": "p-guest",
+            "payload.previousConnectionId": "conn-2",
+            "payload.resumeToken": {
+              "ref": "token"
+            }
+          },
+          "type": "session.resume"
+        },
+        {
+          "call": "openChat",
+          "channelId": "ch-member",
+          "do": "call"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-3",
+              "participationId": "p-guest"
+            },
+            "requestId": {
+              "ref": "resume-again"
+            },
+            "success": true,
+            "type": "session.resume"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "resumed"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-member"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload.channelId": "ch-member",
+            "payload.content": "reopened"
+          },
+          "type": "chat.send"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "A member chat stays filtered to its channel while resume restores whichever channel the game has open",
+      "waivers": {},
+      "why": "A member-chat filter keeps its own traffic when another channel is open. Reopening that panel while a send is still held, including after the next socket has authenticated and before session.resume succeeds, waits with the mark. Neither is written until the participation has resumed."
+    },
+    {
+      "id": "chat-declared-during-admission-is-delivered-after-entry",
+      "requirements": [
+        "SDK-P2P-17"
+      ],
+      "steps": [
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-1",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "capture": {
+            "token": "resumeToken"
+          },
+          "do": "expectRest",
+          "method": "POST",
+          "path": "/games/100427/sessions/s-1/members"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "chatChannelId": "ch-first",
+              "kind": "member",
+              "memberUserIds": [
+                "guest",
+                "host"
+              ],
+              "sessionId": "s-1"
+            },
+            "type": "session.chat.declared"
+          }
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "body": {
+            "chatChannelId": "ch-9f2c",
+            "hostUserId": "host",
+            "participationId": "p-guest",
+            "relayPolicy": "auto",
+            "sessionId": "s-1",
+            "state": "open"
+          },
+          "do": "serveRest",
+          "status": 201
+        },
+        {
+          "bind": "ice",
+          "do": "expectSent",
+          "type": "p2p.ice.servers"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "chatChannelId": "ch-other",
+              "kind": "member",
+              "memberUserIds": [
+                "guest",
+                "other"
+              ],
+              "sessionId": "s-other"
+            },
+            "type": "session.chat.declared"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "chatChannelId": "ch-second",
+              "kind": "member",
+              "memberUserIds": [
+                "guest",
+                "host"
+              ],
+              "sessionId": "s-1"
+            },
+            "type": "session.chat.declared"
+          }
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "afterAdmission": true,
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "chatChannelId": "ch-new",
+              "kind": "member",
+              "memberUserIds": [
+                "guest",
+                "host"
+              ],
+              "sessionId": "s-1"
+            },
+            "type": "session.chat.declared"
+          }
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "expiresAt": null,
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.example.test:3478"
+                  ]
+                }
+              ],
+              "refreshAfter": null,
+              "relayPolicy": "auto"
+            },
+            "requestId": {
+              "ref": "ice"
+            },
+            "success": true,
+            "type": "p2p.ice.servers"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "admitted",
+          "fields": {
+            "chatChannelId": "ch-9f2c",
+            "hosting": false
+          }
+        },
+        {
+          "do": "expectChat",
+          "event": "declared",
+          "fields": {
+            "channelId": "ch-first",
+            "sessionId": "s-1",
+            "state": "in_session"
+          }
+        },
+        {
+          "do": "expectChat",
+          "event": "declared",
+          "fields": {
+            "channelId": "ch-second",
+            "sessionId": "s-1",
+            "state": "in_session"
+          }
+        },
+        {
+          "do": "expectChat",
+          "event": "declared",
+          "fields": {
+            "channelId": "ch-new",
+            "sessionId": "s-1",
+            "state": "in_session"
+          }
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "Declarations that arrive during admission are delivered in order after entry",
+      "waivers": {},
+      "why": "A host can declare a chat as soon as the game admits a guest, before the guest can build a chat filter."
+    },
+    {
       "id": "session-chat-sends-made-across-a-drop-go-out-after-the-resume",
       "requirements": [
         "SDK-P2P-16"
@@ -7209,15 +7837,759 @@
       "title": "Messages and typing sent through session chat go to the admission's channel",
       "waivers": {},
       "why": "The server accepts a session-channel send only on that channel; a send the game addresses elsewhere would be refused or reach the wrong audience."
+    },
+    {
+      "id": "session-chat-after-a-rejoin-holds-sends-until-the-new-resume",
+      "requirements": [
+        "SDK-P2P-16"
+      ],
+      "steps": [
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-1",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "do": "expectRest",
+          "method": "POST",
+          "path": "/games/100427/sessions/s-1/members"
+        },
+        {
+          "body": {
+            "chatChannelId": "ch-9f2c",
+            "hostUserId": "host",
+            "participationId": "p-guest",
+            "relayPolicy": "auto",
+            "sessionId": "s-1",
+            "state": "open"
+          },
+          "do": "serveRest",
+          "status": 201
+        },
+        {
+          "bind": "ice",
+          "do": "expectSent",
+          "type": "p2p.ice.servers"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "expiresAt": null,
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.example.test:3478"
+                  ]
+                }
+              ],
+              "refreshAfter": null,
+              "relayPolicy": "auto"
+            },
+            "requestId": {
+              "ref": "ice"
+            },
+            "success": true,
+            "type": "p2p.ice.servers"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "admitted",
+          "fields": {
+            "chatChannelId": "ch-9f2c",
+            "hosting": false
+          }
+        },
+        {
+          "call": "openChat",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-9f2c"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "call": "leave",
+          "do": "call"
+        },
+        {
+          "do": "expectEvent",
+          "event": "ended",
+          "fields": {
+            "reason": "left"
+          }
+        },
+        {
+          "do": "expectRest",
+          "method": "DELETE",
+          "path": "/games/100427/sessions/s-1/members/me"
+        },
+        {
+          "do": "serveRest",
+          "status": 204
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "capture": {
+            "token": "resumeToken"
+          },
+          "do": "expectRest",
+          "method": "POST",
+          "path": "/games/100427/sessions/s-1/members"
+        },
+        {
+          "body": {
+            "chatChannelId": "ch-9f2c",
+            "hostUserId": "host",
+            "participationId": "p-guest-2",
+            "relayPolicy": "auto",
+            "sessionId": "s-1",
+            "state": "open"
+          },
+          "do": "serveRest",
+          "status": 201
+        },
+        {
+          "bind": "ice-again",
+          "do": "expectSent",
+          "type": "p2p.ice.servers"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "expiresAt": null,
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.example.test:3478"
+                  ]
+                }
+              ],
+              "refreshAfter": null,
+              "relayPolicy": "auto"
+            },
+            "requestId": {
+              "ref": "ice-again"
+            },
+            "success": true,
+            "type": "p2p.ice.servers"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "admitted",
+          "fields": {
+            "chatChannelId": "ch-9f2c",
+            "hosting": false
+          }
+        },
+        {
+          "call": "openChat",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-9f2c"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectEvent",
+          "event": "connectionLost"
+        },
+        {
+          "call": "sendChat",
+          "content": "back",
+          "do": "call"
+        },
+        {
+          "do": "advance",
+          "seconds": 5
+        },
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "second",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "second"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "bind": "resume",
+          "do": "expectSent",
+          "fields": {
+            "payload.participationId": "p-guest-2",
+            "payload.previousConnectionId": "conn-1",
+            "payload.resumeToken": {
+              "ref": "token"
+            }
+          },
+          "type": "session.resume"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "participationId": "p-guest-2"
+            },
+            "requestId": {
+              "ref": "resume"
+            },
+            "success": true,
+            "type": "session.resume"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "resumed"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-9f2c"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload.channelId": "ch-9f2c",
+            "payload.content": "back"
+          },
+          "type": "chat.send"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "After leaving and rejoining, a send during the new participation's drop waits until that participation resumes",
+      "waivers": {},
+      "why": "A filter kept from the admission that ended treats that admission as over and writes chat.send on the replacement socket as soon as it authenticates. The server refuses that with not_channel_member, and the refusal is final, so the message is lost."
+    },
+    {
+      "id": "two-open-chats-mark-the-selected-channel-once-on-resume",
+      "requirements": [
+        "SDK-P2P-16",
+        "SDK-P2P-17"
+      ],
+      "steps": [
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-1",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "capture": {
+            "token": "resumeToken"
+          },
+          "do": "expectRest",
+          "method": "POST",
+          "path": "/games/100427/sessions/s-1/members"
+        },
+        {
+          "body": {
+            "chatChannelId": "ch-9f2c",
+            "hostUserId": "host",
+            "participationId": "p-guest",
+            "relayPolicy": "auto",
+            "sessionId": "s-1",
+            "state": "open"
+          },
+          "do": "serveRest",
+          "status": 201
+        },
+        {
+          "bind": "ice",
+          "do": "expectSent",
+          "type": "p2p.ice.servers"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "expiresAt": null,
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.example.test:3478"
+                  ]
+                }
+              ],
+              "refreshAfter": null,
+              "relayPolicy": "auto"
+            },
+            "requestId": {
+              "ref": "ice"
+            },
+            "success": true,
+            "type": "p2p.ice.servers"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "admitted",
+          "fields": {
+            "chatChannelId": "ch-9f2c",
+            "hosting": false
+          }
+        },
+        {
+          "call": "openChat",
+          "channelId": "ch-a",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-a"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "call": "openChat",
+          "channelId": "ch-b",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-b"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectEvent",
+          "event": "connectionLost"
+        },
+        {
+          "do": "advance",
+          "seconds": 5
+        },
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "second",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "second"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "bind": "resume",
+          "do": "expectSent",
+          "fields": {
+            "payload.participationId": "p-guest",
+            "payload.previousConnectionId": "conn-1",
+            "payload.resumeToken": {
+              "ref": "token"
+            }
+          },
+          "type": "session.resume"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "participationId": "p-guest"
+            },
+            "requestId": {
+              "ref": "resume"
+            },
+            "success": true,
+            "type": "session.resume"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "resumed"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-b"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "Two open session chats mark the selected channel once when the participation resumes",
+      "waivers": {},
+      "why": "Each filter retries its own held sends. The server keeps one open channel per socket, so a second chat.channel.active for that same channel is a frame the game did not ask for."
+    },
+    {
+      "id": "session-chat-attached-after-resume-marks-the-open-channel",
+      "requirements": [
+        "SDK-P2P-16"
+      ],
+      "steps": [
+        {
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "handshake",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-1",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "handshake"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "call": "join",
+          "do": "call",
+          "sessionId": "s-1"
+        },
+        {
+          "capture": {
+            "token": "resumeToken"
+          },
+          "do": "expectRest",
+          "method": "POST",
+          "path": "/games/100427/sessions/s-1/members"
+        },
+        {
+          "body": {
+            "chatChannelId": "ch-9f2c",
+            "hostUserId": "host",
+            "participationId": "p-guest",
+            "relayPolicy": "auto",
+            "sessionId": "s-1",
+            "state": "open"
+          },
+          "do": "serveRest",
+          "status": 201
+        },
+        {
+          "bind": "ice",
+          "do": "expectSent",
+          "type": "p2p.ice.servers"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "expiresAt": null,
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.example.test:3478"
+                  ]
+                }
+              ],
+              "refreshAfter": null,
+              "relayPolicy": "auto"
+            },
+            "requestId": {
+              "ref": "ice"
+            },
+            "success": true,
+            "type": "p2p.ice.servers"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "admitted",
+          "fields": {
+            "chatChannelId": "ch-9f2c",
+            "hosting": false
+          }
+        },
+        {
+          "call": "openChat",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-9f2c"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "code": 1006,
+          "do": "close",
+          "reason": ""
+        },
+        {
+          "do": "expectEvent",
+          "event": "connectionLost"
+        },
+        {
+          "do": "advance",
+          "seconds": 5
+        },
+        {
+          "chat": false,
+          "do": "attach"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "bind": "second",
+          "do": "expectSent",
+          "type": "auth"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "contract": {
+                "capabilities": [],
+                "descriptionDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "subprotocol": "haiven.gaming.v0",
+                "surface": "gaming",
+                "surfaceMajor": 1,
+                "surfaceRevision": "0.0.0-preview"
+              }
+            },
+            "requestId": {
+              "ref": "second"
+            },
+            "success": true,
+            "type": "auth.success"
+          }
+        },
+        {
+          "bind": "resume",
+          "do": "expectSent",
+          "fields": {
+            "payload.participationId": "p-guest",
+            "payload.previousConnectionId": "conn-1",
+            "payload.resumeToken": {
+              "ref": "token"
+            }
+          },
+          "type": "session.resume"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "do": "serve",
+          "frame": {
+            "payload": {
+              "connectionId": "conn-2",
+              "participationId": "p-guest"
+            },
+            "requestId": {
+              "ref": "resume"
+            },
+            "success": true,
+            "type": "session.resume"
+          }
+        },
+        {
+          "do": "expectEvent",
+          "event": "resumed"
+        },
+        {
+          "do": "expectQuiet"
+        },
+        {
+          "call": "attachChat",
+          "do": "call"
+        },
+        {
+          "do": "expectSent",
+          "fields": {
+            "payload": "ch-9f2c"
+          },
+          "type": "chat.channel.active"
+        },
+        {
+          "do": "expectQuiet"
+        }
+      ],
+      "title": "Attaching chat after the participation resumes marks the open channel on that socket",
+      "waivers": {},
+      "why": "The controller can resume on the replacement socket before the game attaches chat to it. The mark written on the old socket is not current for the new one. Leaving it marked written makes the later attach skip chat.channel.active, so typing notifications never return."
     }
   ],
   "steps": {
     "advance": "The controller's clock moves forward by `seconds`.",
-    "attach": "A new game socket is attached to the controller as its current socket. It is not open yet.",
-    "call": "The game calls the controller: `create` with `maxMembers`, `join` with `sessionId` and an optional `joinCode` (on a socket still authenticating, both wait for auth.success, up to 30 seconds), `leave`, `listen` or `connect` to start the peer controller (with `deferDescription` to hold description operations), `peerOpen`, which is the peer transport reporting the data channels to `userId` open, `openChat` to open session chat on the current socket for the current admission, which marks its channel open with `chat.channel.active`, or `sendChat` with `content` and `sendTyping` to send through that session chat. A create or join ends later with an `admitted` or `refused` event.",
+    "attach": "A new game socket is attached to the controller as its current socket, and an existing chat attaches to it too unless `chat` is false. It is not open yet.",
+    "call": "The game calls the controller: `create` with `maxMembers`, `join` with `sessionId` and an optional `joinCode` (on a socket still authenticating, both wait for auth.success, up to 30 seconds), `leave`, `listen` or `connect` to start the peer controller (with `deferDescription` to hold description operations), `peerOpen`, which is the peer transport reporting the data channels to `userId` open, `openChat` to open session chat on the current socket for the current admission or an explicit `channelId`, which marks that channel open with `chat.channel.active`. Opening a channel again keeps that chat and its send gate, so a panel switch does not write a send held for resume. Leaving disposes those filters, so the next admission's `openChat` binds a new one. Several open filters each retry their own held sends on resume, and the selected channel is marked once. `attachChat` attaches that chat to the current socket after the controller has already resumed on it. `markChat` marks another channel open, and `sendChat` with `content` and `sendTyping` send through that session chat. A create or join ends later with an `admitted` or `refused` event.",
     "close": "The server closes the current socket with the WebSocket close `code` and `reason`.",
     "dispose": "The game disposes the current socket's session without closing the socket, so the session raises no close.",
-    "expectChat": "The next event session chat handed the game is `event`: message, updated, deleted or typing, with `fields` read from its payload when given.",
+    "expectChat": "The next event session chat handed the game is `event`: message, updated, deleted, typing or declared, with `fields` read from its payload when given.",
     "expectEvent": "The controller has reported `event` since the previous expectEvent, with `fields` when given: admitted (sessionId, participationId, hostUserId, hosting, icePolicy, chatChannelId), refused (error), ended (reason, code), memberLeft (userId, reason), peerDropped (userId), abandoned (to, seq), signalRefused (to, error), iceOptions (policy, servers), connectionLost, or resumed.",
     "expectQuiet": "Every frame the SDK wrote, every REST request it made, every signal handed to the peer transport and every event session chat handed the game has been consumed by an expect step.",
     "expectRest": "The next REST request the SDK made has `method` and `path`. `fields` and `capture` read its JSON body as expectSent reads a frame.",
@@ -7226,7 +8598,7 @@
     "expectState": "The controller is in `state`: idle, admitting, in_session or resuming.",
     "expectTransport": "The fake transport for userId has the requested fields: remoteSdp, candidates handed to ICE, and disposed.",
     "open": "The current socket becomes writable and the SDK starts its session.",
-    "serve": "The scripted server delivers `frame` on the current socket. Every object {\"ref\": alias} inside it is replaced by the value bound to that alias, and every {\"secondsFromNow\": n} by the ISO 8601 UTC time n seconds after the runner's wall clock.",
+    "serve": "The scripted server delivers `frame` on the current socket. With `afterAdmission: true`, it waits until the controller enters the session and delivers the frame before the next controller tick. Every object {\"ref\": alias} inside the frame is replaced by the value bound to that alias, and every {\"secondsFromNow\": n} by the ISO 8601 UTC time n seconds after the runner's wall clock.",
     "serveRest": "The REST API answers the oldest unanswered request with `status` and the JSON `body`, or, when `lost` is true, the connection closes before any reply.",
     "signal": "The peer transport hands the signaling a signal for `to`: `kind` offer or answer with `sdp`, or candidate with `candidate`. An `sdp` given as `sdpRepeat` and `times` is that text repeated.",
     "transport": "The fake transport for userId opens both DTLS-verified channels (`open`), refuses DTLS (`fingerprintMismatch`), or finishes a deferred description (`completeDescription`). A disposed transport ignores open. Real fingerprint verification is a Unity transport test."

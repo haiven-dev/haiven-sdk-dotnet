@@ -31,6 +31,15 @@ endpoints.
 Do not commit access tokens, passwords, private endpoints, or local
 credentials.
 
+## After your pull request merges
+
+A maintainer squash-merges an approved pull request into one commit. You stay
+its author, and anyone else who wrote a commit in it is credited as a
+co-author. This repository is published from Haiven's source, so the
+maintainer then carries your change into that source with the same authorship;
+otherwise the next publish would undo it. Your merged pull request is then
+listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
 ## Checks
 
 `global.json` pins the .NET SDK and sets `rollForward` to `disable`. From

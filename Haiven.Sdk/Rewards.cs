@@ -569,9 +569,9 @@ namespace Haiven.Sdk
 
         /// <summary>
         /// A game server's grant of one reward to a player
-        /// (<c>POST /integrations/rewards/claims</c>), recorded as
+        /// (<c>POST /environments/rewards/claims</c>), recorded as
         /// <c>server_confirmed</c>. <paramref name="serverApi"/>'s transport must
-        /// send the integration key, which never ships in a game client. Keep
+        /// send the environment key, which never ships in a game client. Keep
         /// <paramref name="claimId"/> across your own retries.
         /// </summary>
         public static Task<RewardClaimOutcome> GrantAsync(
@@ -586,13 +586,13 @@ namespace Haiven.Sdk
             if (string.IsNullOrEmpty(rewardRef)) throw new ArgumentException("A reward ref is required.", nameof(rewardRef));
             if (string.IsNullOrEmpty(claimId)) throw new ArgumentException("A claim id is required.", nameof(claimId));
             var request = new ServerClaimRewardRequest { ClaimId = claimId, RewardRef = rewardRef, UserId = userId };
-            return SendAsync(() => serverApi.PostIntegrationsRewardsClaimsAsync(request, cancellationToken), cancellationToken);
+            return SendAsync(() => serverApi.PostEnvironmentsRewardsClaimsAsync(request, cancellationToken), cancellationToken);
         }
 
         /// <summary>
         /// A game server's confirmation of a claim the player's client made
-        /// (<c>POST /integrations/rewards/claims/{claim_id}/confirm</c>), with the
-        /// integration key. Confirming twice returns the confirmed claim.
+        /// (<c>POST /environments/rewards/claims/{claim_id}/confirm</c>), with the
+        /// environment key. Confirming twice returns the confirmed claim.
         /// </summary>
         public static Task<RewardClaimOutcome> ConfirmAsync(
             RestApi serverApi,
@@ -601,7 +601,7 @@ namespace Haiven.Sdk
         {
             if (serverApi is null) throw new ArgumentNullException(nameof(serverApi));
             if (string.IsNullOrEmpty(claimId)) throw new ArgumentException("A claim id is required.", nameof(claimId));
-            return SendAsync(() => serverApi.PostIntegrationsRewardsClaimsClaimIdConfirmAsync(claimId, cancellationToken), cancellationToken);
+            return SendAsync(() => serverApi.PostEnvironmentsRewardsClaimsClaimIdConfirmAsync(claimId, cancellationToken), cancellationToken);
         }
 
         /// <summary>A UUIDv7 (RFC 9562): 48 bits of Unix milliseconds, the version, 74 random bits, the variant.</summary>

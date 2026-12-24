@@ -241,14 +241,14 @@ namespace Haiven.Sdk.Tests
 
             transport.Next(_ => Recorded("g-1", "server_confirmed"));
             var granted = await RewardClaims.GrantAsync(server, "u-1", "hat", "g-1");
-            check("a grant posts to /integrations/rewards/claims and is server-confirmed",
-                transport.Sent[0].Path == "/integrations/rewards/claims" && transport.Sent[0].Body!.Contains("\"userId\":\"u-1\"")
+            check("a grant posts to /environments/rewards/claims and is server-confirmed",
+                transport.Sent[0].Path == "/environments/rewards/claims" && transport.Sent[0].Body!.Contains("\"userId\":\"u-1\"")
                 && granted.Succeeded && granted.Confirmation == RewardConfirmation.ServerConfirmed);
 
             transport.Next(_ => Recorded("claim 1", "server_confirmed"));
             var confirmed = await RewardClaims.ConfirmAsync(server, "claim 1");
             check("a confirmation encodes the claim id into its path",
-                transport.Sent[1].Path == "/integrations/rewards/claims/claim%201/confirm" && confirmed.Succeeded);
+                transport.Sent[1].Path == "/environments/rewards/claims/claim%201/confirm" && confirmed.Succeeded);
 
             transport.Next(_ => throw new HaivenRestException(404, Refusal(404, "not_found")));
             var missing = await RewardClaims.ConfirmAsync(server, "other");
@@ -301,7 +301,10 @@ namespace Haiven.Sdk.Tests
                 try { await PlayerAccess.GetGameAsync(new RestApi(transport, null, environmentId)); }
                 catch (Exception error) { refused = error; }
                 check($"a game route refuses the environment id {environmentId ?? "null"} before sending",
-                    refused is InvalidOperationException && transport.Sent.Count == sentBefore);
+                    refused is HaivenSdkException failure
+                    && failure.Code.Value == "config_invalid_environment_id"
+                    && failure.Guidance.Id == "config.environment-id-invalid"
+                    && transport.Sent.Count == sentBefore);
             }
 
             var eligibility = new RewardEligibilityResponse

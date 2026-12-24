@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Haiven.Sdk;
+using Haiven.Sdk.Json;
 using Haiven.Wire;
 
 static class GuidanceTests
@@ -80,6 +81,38 @@ static class GuidanceTests
             catch (HaivenSdkException error)
             {
                 check("a config file without an integration id is refused", error.Code == SdkErrorCode.ConfigMissingIntegrationId);
+            }
+            var aliased = HaivenConfig.FromJson("{\"environment\":\"sandbox\",\"environment_id\":\"int_1\"}");
+            check("environment_id loads as the integration id",
+                aliased.EnvironmentId == "int_1" && aliased.IntegrationId == "int_1" && aliased.Environment == "sandbox");
+            var named = new HaivenConfig(environmentId: "int_1");
+            check("environmentId is the integration id",
+                named.EnvironmentId == "int_1" && named.IntegrationId == "int_1");
+            try
+            {
+                _ = new HaivenConfig("a", environmentId: "b");
+                check("disagreeing id properties are refused", false);
+            }
+            catch (HaivenSdkException error)
+            {
+                check("disagreeing id properties are refused", error.Code == SdkErrorCode.ConfigMissingIntegrationId);
+            }
+            var handoff = new HandoffOptions(
+                entryUri: new Uri("https://haiven.gg/connect/game"),
+                exchangeUri: new Uri("https://haiven.gg/v0/auth/handoff/exchange"),
+                redirectUri: new Uri("mygame://callback"),
+                environmentId: "int_1");
+            check("handoff accepts only a named environment id", handoff.EnvironmentId == "int_1" && handoff.IntegrationId == "int_1");
+            var matched = HaivenConfig.FromJson("{\"integration_id\":\"int_1\",\"environment_id\":\"int_1\"}");
+            check("matching id keys load", matched.IntegrationId == "int_1");
+            try
+            {
+                HaivenConfig.FromJson("{\"integration_id\":\"a\",\"environment_id\":\"b\"}");
+                check("disagreeing id keys are refused", false);
+            }
+            catch (HaivenJsonException)
+            {
+                check("disagreeing id keys are refused", true);
             }
         }
         finally

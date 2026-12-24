@@ -9,7 +9,7 @@
     <LangVersion>9.0</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.1.0-preview.2</Version><!-- x-release-please-version -->
+    <Version>0.1.0-preview.3</Version><!-- x-release-please-version -->
   </PropertyGroup>
 
   <ItemGroup>

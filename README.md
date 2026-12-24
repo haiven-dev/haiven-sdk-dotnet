@@ -11,18 +11,18 @@ ready-to-use binary.
 
 ### Install the binary
 
-Download `haiven-dotnet-0.1.0-preview.2.tar.gz`, the compiled NuGet packages, and its
+Download `haiven-dotnet-0.1.0-preview.3.tar.gz`, the compiled NuGet packages, and its
 checksum file, `SHA256SUMS.binaries`, from the
-[.NET SDK release](https://github.com/haiven-dev/haiven-sdk-dotnet/releases/tag/v0.1.0-preview.2).
+[.NET SDK release](https://github.com/haiven-dev/haiven-sdk-dotnet/releases/tag/v0.1.0-preview.3).
 From your project folder, verify and extract the archive, then install the core package
 from the extracted folder as a local NuGet feed:
 
 ```sh
-curl -fsSLO https://github.com/haiven-dev/haiven-sdk-dotnet/releases/download/v0.1.0-preview.2/haiven-dotnet-0.1.0-preview.2.tar.gz
-curl -fsSLO https://github.com/haiven-dev/haiven-sdk-dotnet/releases/download/v0.1.0-preview.2/SHA256SUMS.binaries
+curl -fsSLO https://github.com/haiven-dev/haiven-sdk-dotnet/releases/download/v0.1.0-preview.3/haiven-dotnet-0.1.0-preview.3.tar.gz
+curl -fsSLO https://github.com/haiven-dev/haiven-sdk-dotnet/releases/download/v0.1.0-preview.3/SHA256SUMS.binaries
 sha256sum --ignore-missing -c SHA256SUMS.binaries
-tar -xzf haiven-dotnet-0.1.0-preview.2.tar.gz
-dotnet add package Haiven.Sdk --version 0.1.0-preview.2 --source ./haiven-dotnet-portable
+tar -xzf haiven-dotnet-0.1.0-preview.3.tar.gz
+dotnet add package Haiven.Sdk --version 0.1.0-preview.3 --source ./haiven-dotnet-portable
 ```
 
 On macOS, verify with `shasum -a 256 --ignore-missing -c SHA256SUMS.binaries`.
@@ -35,9 +35,17 @@ To build against source, clone the public release tag into your project
 folder and add a project reference.
 
 ```sh
-git clone --depth 1 --branch v0.1.0-preview.2 https://github.com/haiven-dev/haiven-sdk-dotnet.git
+git clone --depth 1 --branch v0.1.0-preview.3 https://github.com/haiven-dev/haiven-sdk-dotnet.git
 dotnet add reference ./haiven-sdk-dotnet/Haiven.Sdk/Haiven.Sdk.csproj
 ```
+
+<!-- generated:handcoding -->
+
+## Hand-code Haiven features
+
+**.NET:** [Set up and sign in](https://docs.haiven.gg/engines/dotnet) · [Chat](https://docs.haiven.gg/engines/dotnet/chat) · [Message of the Day](https://docs.haiven.gg/engines/dotnet/motd) · [Entitlements](https://docs.haiven.gg/engines/dotnet/entitlements) · [Realtime and sessions](https://docs.haiven.gg/engines/dotnet/realtime) · [Analytics and telemetry](https://docs.haiven.gg/engines/dotnet/analytics) · [Account linking and credentials](https://docs.haiven.gg/engines/dotnet/identity) · [Rewards](https://docs.haiven.gg/engines/dotnet/rewards) · [Player access](https://docs.haiven.gg/engines/dotnet/player-access)
+
+<!-- /generated:handcoding -->
 
 ## Quickstart
 
@@ -399,10 +407,12 @@ var sent = chat.Send(channelId, "gg");      // never throws on a network failure
     `OutgoingChanged`, so keep a held message in the outbox until then.
 - **Typing is best effort**, and is never resent.
 
-**Session chat.** A P2P session owns one moderated chat channel. The game
+**Session chat.** A P2P session has an automatic global chat by default. The game
 service returns its id as `chatChannelId` in the create and join replies, and
 the SDK keeps it on the admission as
 `HaivenSessionAdmission.ChatChannelId`. Host and guests get the same id.
+The host defines additional global chats with `DeclareGlobalChatAsync`; the roster lists
+them as `GlobalChats`.
 `SessionChatChannelFilter` (`Haiven.Sdk/SessionChat.cs`) is the session's view
 of a `HaivenChat`:
 
@@ -432,8 +442,9 @@ sessionChat.Dispose();                                // when the session ends
   users who have the channel open. It forgets the mark when the socket closes,
   and refuses it from a new socket until the participation has resumed there.
   Build the filter from the `HaivenP2PSession` (`new
-  SessionChatChannelFilter(chat, p2p)`) and it marks the channel again on
-  `Resumed`. Built from an admission, it cannot see the resume, so call
+  SessionChatChannelFilter(chat, p2p)`) and on `Resumed` it marks again the
+  channel that is open (`chat.ActiveChannelId`), or this one when none is.
+  Built from an admission, it cannot see the resume, so call
   `chat.SetActiveChannel(sessionChat.ChannelId)` from `p2p.Resumed` yourself.
   `SendTyping` reports `isTyping: true`.
 - **Built from the `HaivenP2PSession`, sends wait for a resume.** After a drop,
@@ -463,6 +474,63 @@ sessionChat.Dispose();                                // when the session ends
   (`HaivenSessionChatChannelFilter`) have the same filter built from the
   admission's channel id. They have no P2P session controller, so none of them
   holds sends for a resume. Roblox does not have it yet.
+
+**Global chats.** The host defines one with
+`DeclareGlobalChatAsync(key)`. The key is 1 to 32 characters, starting with
+a letter or digit, then letters, digits, `_` or `-`, and it is unique in the
+session (`resource_already_exists` the second time; `forbidden` for anyone
+who is not the host). Every current participant is in it, and so is anyone
+who joins later. The 201 body carries `kind` `global` and the key. Each
+current member receives `session.chat.declared`, which carries kind and the
+key; match `ChatChannelId` on the roster's `GlobalChats` as well.
+A rejoin restores every global chat. Open one with the same filter as a
+member chat, from the returned `ChatChannelId` or from `GlobalChats`.
+
+**Member chats.** Beside the global chats, any member can declare a
+member chat that only the players it lists read: a team, two players, or a
+small group. List 2 to 16 current members, each once, with the caller among
+them; the list never changes, so a different group is a new chat. A signed-out
+player cannot be listed, and is refused exactly like someone who is not in the
+session (`resource_not_found`). A child can be listed whatever its parent
+allows, but reads and sends in a member chat only with the parent's
+direct-message permission. A global chat keeps the session's visibility rule.
+
+```csharp
+var memberChats = new System.Collections.Generic.Dictionary<string, SessionChatChannelFilter>();
+void Open(string chatChannelId)                                 // once per chat
+{
+    if (memberChats.ContainsKey(chatChannelId)) return;
+    var memberChat = new SessionChatChannelFilter(chat, p2p, chatChannelId);
+    memberChat.MessageReceived += message => ui.Append(message);
+    memberChats.Add(chatChannelId, memberChat);
+}
+p2p.ChatDeclared += declared => Open(declared.ChatChannelId);   // every listed member, the declarer too
+p2p.Ended += (reason, code) =>
+{
+    foreach (var memberChat in memberChats.Values) memberChat.Dispose();
+    memberChats.Clear();
+};
+string[] teamUserIds = { "my-user-id", "teammate-user-id" };     // this player among them
+Open((await p2p.DeclareChatAsync(teamUserIds)).ChatChannelId!);
+```
+- **`HaivenP2PSession.ChatDeclared`** fires for `session.chat.declared` on
+  this session, on the declarer's socket too, so open each chat once by its
+  id. One that arrives while the player is still entering the session is
+  raised from the first `Tick` after it has entered, so subscribe before or
+  right after `CreateAsync` or `JoinAsync`. An event sent while the socket
+  was down is not replayed: `HaivenSessionsClient.RosterAsync` lists the
+  member chats the player is still in as `MemberChats`, and the game-defined
+  global chats as `GlobalChats`, so read it once the
+  session is entered, after `Resumed`, or when a game restarts, to catch
+  up. A global chat's declaration carries kind and its key.
+- **A member chat filter is built from the `HaivenP2PSession`,** so its sends
+  wait for a resume like the session chat's. Building it marks the member chat
+  open, and typing then arrives only on that chat; call
+  `chat.SetActiveChannel` to switch back. After a resume, a filter built
+  from the `HaivenP2PSession` marks again whichever channel is open, or the
+  session's own chat when none is.
+- **Leaving the session leaves every chat of it.** A player who rejoins is back
+  in every global chat, including the automatic one, and not in the member chats.
 
 Not here yet:
 - **Catch-up after a reconnect** (`afterMessageId`) and the author's late

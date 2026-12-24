@@ -61,6 +61,7 @@ namespace Haiven.Wire
 		public static readonly MessageType SessionMemberLeft = new("session.member.left");
 		public static readonly MessageType SessionUpdated = new("session.updated");
 		public static readonly MessageType SessionClosed = new("session.closed");
+		public static readonly MessageType SessionChatDeclared = new("session.chat.declared");
 		public static readonly MessageType P2pSignal = new("p2p.signal");
 		public static readonly MessageType P2pSignalReceived = new("p2p.signal.received");
 		public static readonly MessageType P2pSignalAck = new("p2p.signal.ack");
@@ -116,6 +117,7 @@ namespace Haiven.Wire
 			"session.member.left",
 			"session.updated",
 			"session.closed",
+			"session.chat.declared",
 			"p2p.signal",
 			"p2p.signal.received",
 			"p2p.signal.ack",

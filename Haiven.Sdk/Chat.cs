@@ -84,9 +84,12 @@ namespace Haiven.Sdk
         private readonly Dictionary<string, List<Func<HaivenSessionCore, bool>>> gates =
             new Dictionary<string, List<Func<HaivenSessionCore, bool>>>();
         private HaivenSessionCore? session;
-        // The channel marked open with chat.channel.active, and whether that mark was written.
+        // The channel marked open with chat.channel.active, whether that mark was written,
+        // and which session wrote it. A new socket must write it again; a second filter
+        // restoring the same channel on that socket must not.
         private string? activeChannelId;
         private bool activeChannelWritten;
+        private HaivenSessionCore? activeChannelSession;
 
         public HaivenChat(Func<string>? newClientMessageId = null)
         {
@@ -161,9 +164,9 @@ namespace Haiven.Sdk
         /// when no session is attached. The server delivers <c>chat.typing</c> only
         /// to the users who have a channel open. It keeps the mark per socket, and
         /// on a session channel it refuses the mark from a socket the participation
-        /// has not resumed on, so mark the channel again after
-        /// <see cref="HaivenP2PSession.Resumed"/>. A <see cref="SessionChatChannelFilter"/>
-        /// built from the <see cref="HaivenP2PSession"/> does that. One channel is
+        /// has not resumed on. A <see cref="SessionChatChannelFilter"/> built from
+        /// the <see cref="HaivenP2PSession"/> holds the mark while the participation
+        /// resumes and then restores whichever channel is open. One channel is
         /// open at a time; marking another replaces it.
         /// </summary>
         /// <exception cref="ArgumentException"><paramref name="channelId"/> is empty.</exception>
@@ -173,6 +176,30 @@ namespace Haiven.Sdk
             activeChannelId = channelId;
             activeChannelWritten = false;
             WriteActiveChannel();
+        }
+
+        /// <summary>
+        /// Writes <paramref name="channelId"/> once on <paramref name="resumed"/>.
+        /// Each filter restores the selected channel after a resume; only the
+        /// first write on that socket is sent. The server forgot the mark with
+        /// the previous socket. When chat is still attached there, the mark
+        /// stays pending: writing it on the old socket would not restore
+        /// typing, and leaving it marked written would make
+        /// <see cref="Attach"/> on the resumed socket skip it.
+        /// </summary>
+        internal void RestoreActiveChannel(string channelId, HaivenSessionCore? resumed)
+        {
+            if (resumed != null && activeChannelId == channelId && activeChannelWritten
+                && ReferenceEquals(activeChannelSession, resumed))
+                return;
+            if (resumed == null || !ReferenceEquals(session, resumed))
+            {
+                activeChannelId = channelId;
+                activeChannelWritten = false;
+                activeChannelSession = null;
+                return;
+            }
+            SetActiveChannel(channelId);
         }
 
         /// <summary>
@@ -209,6 +236,22 @@ namespace Haiven.Sdk
         internal void Ungate(string channelId, Func<HaivenSessionCore, bool> mayWrite)
         {
             if (gates.TryGetValue(channelId, out var onChannel) && onChannel.Remove(mayWrite) && onChannel.Count == 0) gates.Remove(channelId);
+            RetryUnfilteredActiveChannel();
+        }
+
+        // The open channel may belong to a separate chat that was waiting for
+        // the shared socket. Do not retry an ended session's filtered channels.
+        // A mark written on an earlier socket does not cover this one. A refused
+        // resume ends the participation without RestoreActiveChannel, so a direct
+        // chat selected before the drop stays pending until this socket can write it.
+        internal void RetryUnfilteredActiveChannel()
+        {
+            if (activeChannelId == null || gates.ContainsKey(activeChannelId)) return;
+            var current = session is { State: not HaivenSessionState.Closed } ? session : null;
+            if (activeChannelWritten && current != null && ReferenceEquals(activeChannelSession, current)) return;
+            activeChannelWritten = false;
+            activeChannelSession = null;
+            WriteActiveChannel();
         }
 
         /// <summary>Writes the unconfirmed messages on <paramref name="channelId"/> now, when the session and the gate allow.</summary>
@@ -239,10 +282,14 @@ namespace Haiven.Sdk
 
         private void WriteActiveChannel()
         {
-            if (activeChannelId != null && session is { State: not HaivenSessionState.Closed })
+            if (activeChannelId != null && session is { State: not HaivenSessionState.Closed } core)
             {
-                session.Send(WsTypes.ChatChannelActive, activeChannelId);
+                // The selected channel may have no filter of its own. The mark is
+                // socket-wide, so wait while any bound filter is holding this socket.
+                if (gates.Values.Any(onChannel => onChannel.Any(mayWrite => !mayWrite(core)))) return;
+                core.Send(WsTypes.ChatChannelActive, activeChannelId);
                 activeChannelWritten = true;
+                activeChannelSession = core;
             }
         }
 

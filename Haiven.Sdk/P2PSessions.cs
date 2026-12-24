@@ -74,7 +74,10 @@ namespace Haiven.Sdk
         /// <summary><c>auto</c> or <c>relay-only</c>.</summary>
         public string RelayPolicy { get; }
 
-        /// <summary>The moderated chat channel owned by this session.</summary>
+        /// <summary>
+        /// The session's default automatic global chat, which every member is in.
+        /// Read additional game-defined global chats from <see cref="Roster.GlobalChats"/>.
+        /// </summary>
         public string ChatChannelId { get; }
 
         /// <summary>The code a private or mixed-age session is joined with; null on a guest.</summary>
@@ -174,10 +177,62 @@ namespace Haiven.Sdk
                 joined.ChatChannelId ?? "", null, joined.JoinPayload, resumeToken, connectionId, hosting: false);
         }
 
-        /// <summary>The session as a member sees it, with its members.</summary>
+        /// <summary>
+        /// The session as a member sees it, with its members.
+        /// <see cref="Roster.ChatChannelId"/> is the default automatic global chat.
+        /// Additional game-defined global chats are in <see cref="Roster.GlobalChats"/>.
+        /// </summary>
         public async Task<Roster> RosterAsync(string sessionId, CancellationToken cancellationToken = default) =>
             await api.GetGamesSessionsSessionIdAsync(sessionId, cancellationToken).ConfigureAwait(false)
                 ?? throw Empty();
+
+        /// <summary>
+        /// Declares a member chat in the session: a chat only the listed players
+        /// read, beside the session's global chats. List 2 to 16 current, signed-in
+        /// members, each once, with this player among them; the list is fixed.
+        /// Every listed member's game socket receives <c>session.chat.declared</c>.
+        /// A listed player who is not a current member, or is signed out, is
+        /// refused with <c>resource_not_found</c>, the same answer for both.
+        /// </summary>
+        /// <returns>The new chat's channel id and its members in user id order.</returns>
+        public async Task<DeclareChatResponse> DeclareChatAsync(
+            string sessionId, IEnumerable<string> memberUserIds, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrEmpty(sessionId)) throw new ArgumentException("haiven: sessionId is required", nameof(sessionId));
+            if (memberUserIds is null) throw new ArgumentNullException(nameof(memberUserIds));
+            return await api.PostGamesSessionsSessionIdChatsAsync(sessionId, new DeclareChatRequest
+            {
+                MemberUserIds = memberUserIds.ToList(),
+            }, cancellationToken).ConfigureAwait(false) ?? throw Empty();
+        }
+
+        /// <summary>
+        /// Defines a global chat named <paramref name="key"/>. Only the host may
+        /// define one; anyone else is refused with <c>forbidden</c>. The key is
+        /// 1 to 32 characters, starting with a letter or digit, then letters,
+        /// digits, "_" or "-". The same key twice is <c>resource_already_exists</c>.
+        /// Every current participant is in it, and so is anyone who joins later.
+        /// A rejoin restores it. This is in addition to the default automatic global chat,
+        /// <see cref="HaivenSessionAdmission.ChatChannelId"/>.
+        /// </summary>
+        /// <remarks>
+        /// The 201 body carries <c>kind</c> <c>global</c> and the key. Each current
+        /// member receives <c>session.chat.declared</c>, which carries kind and
+        /// key. Match <c>chatChannelId</c> on the next
+        /// <see cref="Roster.GlobalChats"/>.
+        /// </remarks>
+        /// <returns>The new chat, its key, and every current participant.</returns>
+        public async Task<DeclareChatResponse> DeclareGlobalChatAsync(
+            string sessionId, string key, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrEmpty(sessionId)) throw new ArgumentException("haiven: sessionId is required", nameof(sessionId));
+            if (string.IsNullOrEmpty(key)) throw new ArgumentException("haiven: key is required", nameof(key));
+            return await api.PostGamesSessionsSessionIdChatsAsync(sessionId, new DeclareChatRequest
+            {
+                Kind = "global",
+                Key = key,
+            }, cancellationToken).ConfigureAwait(false) ?? throw Empty();
+        }
 
         /// <summary>Leaves the session; the host leaving closes it for everyone.</summary>
         public Task LeaveAsync(string sessionId, CancellationToken cancellationToken = default) =>
@@ -299,6 +354,9 @@ namespace Haiven.Sdk
         private readonly Func<double> clock;
         private HaivenSessionChannel? channel;
         private HaivenSessionAdmission? room;
+        // session.chat.declared events that arrived while this player was still
+        // entering, raised from the first Tick after it has entered.
+        private readonly List<Contracts.V0.SessionChatDeclared> heldDeclared = new List<Contracts.V0.SessionChatDeclared>();
         private double? lostAt;
         private double nextRoster;
         private double? refreshIceAt;
@@ -375,6 +433,21 @@ namespace Haiven.Sdk
         /// On the host their connection is already dropped through <see cref="Peers"/>.
         /// </summary>
         public event Action<string, string>? MemberLeft;
+
+        /// <summary>
+        /// A member of this session declared a chat this player is in, with
+        /// <see cref="DeclareChatAsync"/>, <see cref="DeclareGlobalChatAsync"/>,
+        /// or from another client. The event carries kind and the members, and
+        /// key when the chat is global. Match <c>ChatChannelId</c> on the next
+        /// <see cref="Roster.GlobalChats"/>. A declaration that arrives while this
+        /// player is still entering the session is raised from the first
+        /// <see cref="Tick"/> after it has entered, so a handler can always build a
+        /// <see cref="SessionChatChannelFilter"/> for its <c>ChatChannelId</c> to
+        /// read and send on it. <see cref="HaivenSessionsClient.RosterAsync"/> lists
+        /// the global chats and the member chats this player is still in, after a
+        /// resume for example.
+        /// </summary>
+        public event Action<Contracts.V0.SessionChatDeclared>? ChatDeclared;
 
         /// <summary>The game socket dropped while in a session; the controller resumes on the next one.</summary>
         public event Action? ConnectionLost;
@@ -457,6 +530,7 @@ namespace Haiven.Sdk
             catch
             {
                 if (State == HaivenP2PState.Admitting) State = HaivenP2PState.Idle;
+                if (room == null) heldDeclared.Clear();
                 throw;
             }
         }
@@ -483,8 +557,37 @@ namespace Haiven.Sdk
             catch
             {
                 if (State == HaivenP2PState.Admitting) State = HaivenP2PState.Idle;
+                if (room == null) heldDeclared.Clear();
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Declares a member chat in the current session for
+        /// <paramref name="memberUserIds"/>, this player among them; see
+        /// <see cref="HaivenSessionsClient.DeclareChatAsync"/> for the rules.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">This player is not in a session.</exception>
+        public Task<DeclareChatResponse> DeclareChatAsync(IEnumerable<string> memberUserIds, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            var current = room ?? throw new InvalidOperationException("haiven: the P2P session is not in a session");
+            return sessions.DeclareChatAsync(current.SessionId, memberUserIds, cancellationToken);
+        }
+
+        /// <summary>
+        /// Defines a global chat named <paramref name="key"/> in the current
+        /// session. Only the host may; see
+        /// <see cref="HaivenSessionsClient.DeclareGlobalChatAsync"/> for the rules.
+        /// This is in addition to the default automatic global chat on
+        /// <see cref="HaivenSessionAdmission.ChatChannelId"/>.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">This player is not in a session.</exception>
+        public Task<DeclareChatResponse> DeclareGlobalChatAsync(string key, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            var current = room ?? throw new InvalidOperationException("haiven: the P2P session is not in a session");
+            return sessions.DeclareGlobalChatAsync(current.SessionId, key, cancellationToken);
         }
 
         /// <summary>Leaves the session. The host leaving closes it for everyone.</summary>
@@ -521,6 +624,8 @@ namespace Haiven.Sdk
         public void Tick()
         {
             if (disposed) return;
+            // Held declarations go before newer frames, so they keep their order.
+            if (room != null && heldDeclared.Count > 0 && State != HaivenP2PState.Admitting) RaiseHeldChatDeclared();
             channel?.Pump();
             if (room == null) return;
             var now = clock();
@@ -665,6 +770,7 @@ namespace Haiven.Sdk
             catch
             {
                 if (State == HaivenP2PState.Admitting) State = HaivenP2PState.Idle;
+                if (room == null) heldDeclared.Clear();
                 throw;
             }
             finally
@@ -850,6 +956,7 @@ namespace Haiven.Sdk
                 // There is nothing to leave or to replay.
                 var ended = room != admission;
                 room = null;
+                heldDeclared.Clear();
                 IceOptions = null;
                 refreshIceAt = null;
                 // A socket lost or replaced while entering fails the call, and
@@ -900,6 +1007,22 @@ namespace Haiven.Sdk
             if (channel?.IsOpen != true) Signaling.SocketLost();
             State = HaivenP2PState.Resuming;
             ConnectionLost?.Invoke();
+        }
+
+        // Raised from Tick, not from inside the create or join, so a handler's
+        // exception or a handler that leaves cannot fail or outlive the entry,
+        // and a game that subscribes after the call returns still hears them.
+        // One at a time, so a handler that throws leaves the rest for the next
+        // Tick, and one that leaves the session drops them (End clears them).
+        private void RaiseHeldChatDeclared()
+        {
+            var entered = room;
+            while (!disposed && heldDeclared.Count > 0 && room == entered)
+            {
+                var declared = heldDeclared[0];
+                heldDeclared.RemoveAt(0);
+                if (declared.SessionId == entered!.SessionId) ChatDeclared?.Invoke(declared);
+            }
         }
 
         // session.closed, a session.member.left naming this participation, or
@@ -1127,21 +1250,33 @@ namespace Haiven.Sdk
 
         private void OnEvent(ServerFrame frame)
         {
-            if (room == null || frame.Payload == null) return;
+            if (frame.Payload == null) return;
+            // A declaration can arrive before the admission reply sets the room.
+            if (room == null && !(State == HaivenP2PState.Admitting && frame.Type == WsTypes.SessionChatDeclared)) return;
             try
             {
                 switch (frame.Type)
                 {
                     case WsTypes.SessionMemberJoined:
                         var joined = Json.V0.ContractsJson.ReadSessionMemberJoined(frame.Payload, "payload");
-                        if (joined.SessionId == room.SessionId) MemberJoined?.Invoke(joined.UserId);
+                        if (joined.SessionId == room!.SessionId) MemberJoined?.Invoke(joined.UserId);
                         break;
                     case WsTypes.SessionMemberLeft:
                         OnMemberLeft(Json.V0.ContractsJson.ReadSessionMemberLeft(frame.Payload, "payload"));
                         break;
+                    case WsTypes.SessionChatDeclared:
+                        var declared = Json.V0.ContractsJson.ReadSessionChatDeclared(frame.Payload, "payload");
+                        // A host may declare a chat as soon as a guest is
+                        // admitted, before the guest has entered: hold it until
+                        // a chat filter can be built on the session. If admission
+                        // completed during the pump, keep newer declarations
+                        // behind the ones waiting for the next Tick.
+                        if (State == HaivenP2PState.Admitting || heldDeclared.Count > 0) heldDeclared.Add(declared);
+                        else if (declared.SessionId == room!.SessionId) ChatDeclared?.Invoke(declared);
+                        break;
                     case WsTypes.SessionClosed:
                         var closed = Json.V0.ContractsJson.ReadSessionClosed(frame.Payload, "payload");
-                        if (closed.SessionId == room.SessionId) End(HaivenP2PEndReason.Closed, closed.Reason);
+                        if (closed.SessionId == room!.SessionId) End(HaivenP2PEndReason.Closed, closed.Reason);
                         break;
                 }
             }
@@ -1174,6 +1309,7 @@ namespace Haiven.Sdk
         {
             if (room == null) return;
             room = null;
+            heldDeclared.Clear();
             Signaling?.Stop();
             Signaling = null;
             IceOptions = null;

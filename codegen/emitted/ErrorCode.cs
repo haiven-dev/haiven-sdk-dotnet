@@ -176,6 +176,8 @@ namespace Haiven.Wire
 		public static readonly ErrorCode JurisdictionProhibited = new("jurisdiction_prohibited");
 		public static readonly ErrorCode OwnAgeVerificationRequired = new("own_age_verification_required");
 		public static readonly ErrorCode ChildLiteAccessAvailable = new("child_lite_access_available");
+		/// <summary>The player can turn this feature on themselves and has not.</summary>
+		public static readonly ErrorCode PlayerOptInRequired = new("player_opt_in_required");
 		public static readonly ErrorCode AgeGateNoPendingChallenge = new("age_gate_no_pending_challenge");
 		public static readonly ErrorCode AgeGateNoActiveSession = new("age_gate_no_active_session");
 		public static readonly ErrorCode AgeGateVendorRejected = new("age_gate_vendor_rejected");
@@ -221,6 +223,55 @@ namespace Haiven.Wire
 		public static readonly ErrorCode InsufficientGameItems = new("insufficient_game_items");
 		public static readonly ErrorCode IdempotencyConflict = new("idempotency_conflict");
 		public static readonly ErrorCode ItemNotConsumable = new("item_not_consumable");
+		public static readonly ErrorCode QuestSetChanged = new("quest_set_changed");
+		public static readonly ErrorCode BuildManifestInvalid = new("build_manifest_invalid");
+		public static readonly ErrorCode BuildUploadConflict = new("build_upload_conflict");
+		public static readonly ErrorCode BuildChunkReservationConflict = new("build_chunk_reservation_conflict");
+		public static readonly ErrorCode BuildStorageRecoveryInProgress = new("build_storage_recovery_in_progress");
+		/// <summary>The new chunks would take the game past its lifetime build storage limit.</summary>
+		public static readonly ErrorCode BuildStorageQuotaExceeded = new("build_storage_quota_exceeded");
+		/// <summary>The account is disabled until it is re-enabled.</summary>
+		public static readonly ErrorCode AccountDisabled = new("account_disabled");
+		/// <summary>The feature is switched off on this Haiven deployment.</summary>
+		public static readonly ErrorCode FeatureDisabled = new("feature_disabled");
+		/// <summary>The account still owns communities. Delete or transfer each one before disabling it.</summary>
+		public static readonly ErrorCode AccountOwnsCommunities = new("account_owns_communities");
+		/// <summary>A studio owns the community, so it cannot be transferred.</summary>
+		public static readonly ErrorCode CommunityOwnedByStudio = new("community_owned_by_studio");
+		/// <summary>The community cannot be transferred to its current owner.</summary>
+		public static readonly ErrorCode CommunityTransferSelfForbidden = new("community_transfer_self_forbidden");
+		/// <summary>The studio cannot be transferred to its current owner.</summary>
+		public static readonly ErrorCode StudioTransferSelfForbidden = new("studio_transfer_self_forbidden");
+		/// <summary>The studio is frozen while its owner's account winds down.</summary>
+		public static readonly ErrorCode StudioFrozen = new("studio_frozen");
+		/// <summary>A legal hold keeps the account, so it cannot be deleted.</summary>
+		public static readonly ErrorCode LegalHoldActive = new("legal_hold_active");
+		/// <summary>The legal hold has already been released.</summary>
+		public static readonly ErrorCode LegalHoldReleased = new("legal_hold_released");
+		/// <summary>The account is banned until the ban ends or is lifted.</summary>
+		public static readonly ErrorCode AccountBanned = new("account_banned");
+		/// <summary>The ban to lift is not the one in force on the account.</summary>
+		public static readonly ErrorCode AccountNotBanned = new("account_not_banned");
+		/// <summary>The account's deletion has started, so it can no longer be banned, unbanned or disabled.</summary>
+		public static readonly ErrorCode AccountDeletionStarted = new("account_deletion_started");
+		/// <summary>This ban has already been appealed.</summary>
+		public static readonly ErrorCode BanAlreadyAppealed = new("ban_already_appealed");
+		/// <summary>The ban can no longer be appealed, or its appeal answered.</summary>
+		public static readonly ErrorCode BanAppealClosed = new("ban_appeal_closed");
+		/// <summary>The ban has no appeal waiting for an answer.</summary>
+		public static readonly ErrorCode BanAppealNotPending = new("ban_appeal_not_pending");
+		/// <summary>The ban is no longer the latest on the account. Read the ban again before appealing.</summary>
+		public static readonly ErrorCode BanChanged = new("ban_changed");
+		/// <summary>The account's last data export is still being built.</summary>
+		public static readonly ErrorCode DataExportPending = new("data_export_pending");
+		/// <summary>The account requested a data export less than a day ago.</summary>
+		public static readonly ErrorCode DataExportTooSoon = new("data_export_too_soon");
+		/// <summary>The data export is still being built, failed or has expired.</summary>
+		public static readonly ErrorCode DataExportNotReady = new("data_export_not_ready");
+		/// <summary>Data exports are not available on this Haiven deployment.</summary>
+		public static readonly ErrorCode DataExportUnavailable = new("data_export_unavailable");
+		/// <summary>The request waited too long for other work to finish. Nothing was changed, so retry shortly.</summary>
+		public static readonly ErrorCode TemporarilyUnavailable = new("temporarily_unavailable");
 
 		private static readonly HashSet<string> Registered = new()
 		{
@@ -385,6 +436,7 @@ namespace Haiven.Wire
 			"jurisdiction_prohibited",
 			"own_age_verification_required",
 			"child_lite_access_available",
+			"player_opt_in_required",
 			"age_gate_no_pending_challenge",
 			"age_gate_no_active_session",
 			"age_gate_vendor_rejected",
@@ -430,6 +482,33 @@ namespace Haiven.Wire
 			"insufficient_game_items",
 			"idempotency_conflict",
 			"item_not_consumable",
+			"quest_set_changed",
+			"build_manifest_invalid",
+			"build_upload_conflict",
+			"build_chunk_reservation_conflict",
+			"build_storage_recovery_in_progress",
+			"build_storage_quota_exceeded",
+			"account_disabled",
+			"feature_disabled",
+			"account_owns_communities",
+			"community_owned_by_studio",
+			"community_transfer_self_forbidden",
+			"studio_transfer_self_forbidden",
+			"studio_frozen",
+			"legal_hold_active",
+			"legal_hold_released",
+			"account_banned",
+			"account_not_banned",
+			"account_deletion_started",
+			"ban_already_appealed",
+			"ban_appeal_closed",
+			"ban_appeal_not_pending",
+			"ban_changed",
+			"data_export_pending",
+			"data_export_too_soon",
+			"data_export_not_ready",
+			"data_export_unavailable",
+			"temporarily_unavailable",
 		};
 
 		public ErrorCode(string value) => Value = value;

@@ -40,6 +40,14 @@ namespace Haiven.Sdk.Tests
             Loop.Run(() => ASessionChatSendDuringASameSocketReauthGoesOutAfterAuthSuccess(check));
             Loop.Run(() => ASessionChatFilterNeedsTheSessionEntered(check));
             Loop.Run(() => DisposingOneSessionChatFilterKeepsAnothersHold(check));
+            Loop.Run(() => AnUnfilteredChatMarkWritesWhenTheResumeHoldEnds(check, disposeFilter: true));
+            Loop.Run(() => AnUnfilteredChatMarkWritesWhenTheResumeHoldEnds(check, disposeFilter: false));
+            Loop.Run(() => ADirectChatSelectedBeforeDisconnectIsMarkedAfterARefusedResume(check));
+            Loop.Run(() => AMemberChatIsDeclaredAnnouncedAndHeldThroughADrop(check));
+            Loop.Run(() => AMemberChatWithoutAdmissionChannelResendsAfterResume(check));
+            Loop.Run(() => AGlobalChatIsDeclaredByKeyAndReadFromTheRoster(check));
+            Loop.Run(() => AChatDeclaredWhileEnteringIsRaisedOnceEntered(check));
+            Loop.Run(() => ADeclarationDuringTheAdmissionPumpStaysBehindHeldDeclarations(check));
             Loop.Run(() => ASocketLostDuringARecoveredResumeLeavesTheControllerIdle(check));
             Loop.Run(() => ASocketLostDuringTheIceFetchLeavesTheParticipation(check));
             Loop.Run(() => ASessionThatEndsWhileEnteringFailsTheCall(check));
@@ -874,6 +882,297 @@ namespace Haiven.Sdk.Tests
             var sent = sessionChat.Send("after the join");
             await server.Settle(guest.Tick);
             check("and works once the session is entered", sent.State == OutgoingChatState.Accepted);
+        }
+
+        // A member chat is a second session chat that only its declared
+        // members read. Declaring goes through REST, every member hears
+        // session.chat.declared, and its filter holds sends through a drop like
+        // the session's own chat. The open mark stays on the member chat across
+        // the resume, though the session chat's filter resumes too.
+        private static async Task AMemberChatIsDeclaredAnnouncedAndHeldThroughADrop(Action<string, bool> check)
+        {
+            var server = new GameServer();
+            var (host, _) = await server.Controller("host");
+            var (guest, first) = await server.Controller("guest");
+            await server.Drive(host.CreateAsync(new HaivenSessionCreateOptions(4)), host, guest);
+            await server.Drive(guest.JoinAsync(GameServer.SessionId), host, guest);
+            var declaredAtGuest = new List<string>();
+            guest.ChatDeclared += declared => declaredAtGuest.Add(declared.ChatChannelId + ":" + string.Join(",", declared.MemberUserIds));
+
+            var declared = await host.DeclareChatAsync(new[] { "host", "guest" });
+            var declareBody = HaivenJson.Parse(server.Rest.Bodies["POST /games/100427/sessions/s-1/chats"]);
+            check("declaring a member chat posts the listed members to the session's chats, and admits no one",
+                declareBody.TryGetProperty("memberUserIds", out var listed) && listed.Kind == HaivenJsonKind.Array
+                && listed.EnumerateArray().Select(item => item.GetString()).SequenceEqual(new[] { "host", "guest" })
+                && server.Rest.Admissions.Count == 2);
+            check("and returns the new chat", declared.ChatChannelId == "chat-m-1" && declared.MemberUserIds!.SequenceEqual(new[] { "guest", "host" }));
+
+            server.Event("guest", "session.chat.declared", "{\"sessionId\":\"s-other\",\"chatChannelId\":\"chat-x\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"x\"]}");
+            server.Event("guest", "session.chat.declared", $"{{\"sessionId\":\"{GameServer.SessionId}\",\"chatChannelId\":\"chat-m-1\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"host\"]}}");
+            await server.Settle(host.Tick, guest.Tick);
+            check("a member hears session.chat.declared for its own session only",
+                declaredAtGuest.SequenceEqual(new[] { "chat-m-1:guest,host" }));
+
+            var emptyRefused = false;
+            try
+            {
+                using var empty = new SessionChatChannelFilter(new HaivenChat(), guest, "");
+            }
+            catch (ArgumentException)
+            {
+                emptyRefused = true;
+            }
+            check("a member chat filter needs the chat's channel id", emptyRefused);
+
+            var chat = new HaivenChat();
+            chat.Attach(first.Session);
+            using var sessionChat = new SessionChatChannelFilter(chat, guest);
+            using var memberChat = new SessionChatChannelFilter(chat, guest, "chat-m-1");
+            check("the member chat filter uses the member chat and marks it open",
+                memberChat.ChannelId == "chat-m-1" && chat.ActiveChannelId == "chat-m-1");
+            var before = memberChat.Send("before the drop");
+            await server.Settle(host.Tick, guest.Tick);
+            check("a member chat send is accepted on the bound socket", before.State == OutgoingChatState.Accepted);
+
+            first.Socket.Drop();
+            var second = server.Connect("guest");
+            chat.Attach(second.Session);
+            var during = memberChat.Send("during the drop");
+            check("the member chat holds its sends until the resume",
+                during.State == OutgoingChatState.Unconfirmed
+                && !server.ChatSends.Any(sent => sent.ConnectionId == second.ConnectionId));
+            guest.Attach(second.Session);
+            await server.Settle(host.Tick, guest.Tick);
+            check("and they are accepted after the resume", during.State == OutgoingChatState.Accepted);
+            check("the member chat is still the open channel after the resume", chat.ActiveChannelId == "chat-m-1");
+            check("and only the member chat is marked open on the new socket, once",
+                server.ActiveMarks.Where(mark => mark.ConnectionId == second.ConnectionId).Select(mark => mark.ChannelId)
+                    .SequenceEqual(new[] { "chat-m-1" }));
+
+            // A channel the game opened by hand stays open through the next resume too.
+            chat.SetActiveChannel("chat-x");
+            second.Socket.Drop();
+            var third = server.Connect("guest");
+            chat.Attach(third.Session);
+            guest.Attach(third.Session);
+            await server.Settle(host.Tick, guest.Tick);
+            check("a channel opened by hand is the one marked open after a resume, once",
+                guest.State == HaivenP2PState.InSession
+                && server.ActiveMarks.Where(mark => mark.ConnectionId == third.ConnectionId).Select(mark => mark.ChannelId)
+                    .SequenceEqual(new[] { "chat-x" }));
+
+            // The controller can finish session.resume before the game moves chat
+            // onto that socket. The old mark must not count, or the later attach skips it.
+            third.Socket.Drop();
+            var fourth = server.Connect("guest");
+            guest.Attach(fourth.Session);
+            await server.Settle(host.Tick, guest.Tick);
+            check("a resume before chat attaches writes no mark on the new socket",
+                guest.State == HaivenP2PState.InSession
+                && !server.ActiveMarks.Any(mark => mark.ConnectionId == fourth.ConnectionId));
+            chat.Attach(fourth.Session);
+            await server.Settle(host.Tick, guest.Tick);
+            check("attaching chat after that resume marks the open channel on the new socket",
+                server.ActiveMarks.Where(mark => mark.ConnectionId == fourth.ConnectionId).Select(mark => mark.ChannelId)
+                    .SequenceEqual(new[] { "chat-x" }));
+
+            // The member-chat filter can outlive the automatic-chat filter.
+            // A closed panel still falls back to the admission's chat on resume.
+            sessionChat.Dispose();
+            chat.ClearActiveChannel("chat-x");
+            fourth.Socket.Drop();
+            var fifth = server.Connect("guest");
+            chat.Attach(fifth.Session);
+            check("a cleared member-chat filter does not mark a channel before resume",
+                !server.ActiveMarks.Any(mark => mark.ConnectionId == fifth.ConnectionId));
+            guest.Attach(fifth.Session);
+            await server.Settle(host.Tick, guest.Tick);
+            check("the remaining member-chat filter restores the admission's channel on resume, once",
+                guest.State == HaivenP2PState.InSession
+                && chat.ActiveChannelId == guest.Room?.ChatChannelId
+                && server.ActiveMarks.Where(mark => mark.ConnectionId == fifth.ConnectionId).Select(mark => mark.ChannelId)
+                    .SequenceEqual(new[] { guest.Room?.ChatChannelId }));
+        }
+
+        private static async Task AMemberChatWithoutAdmissionChannelResendsAfterResume(Action<string, bool> check)
+        {
+            var server = new GameServer();
+            server.Rest.OmitAdmissionChat = true;
+            var (guest, first) = await server.Controller("guest");
+            await server.Drive(guest.JoinAsync(GameServer.SessionId), guest);
+            var chat = new HaivenChat();
+            chat.Attach(first.Session);
+            using var memberChat = new SessionChatChannelFilter(chat, guest, "chat-m-1");
+            chat.ClearActiveChannel(memberChat.ChannelId);
+
+            first.Socket.Drop();
+            var second = server.Connect("guest");
+            chat.Attach(second.Session);
+            var held = memberChat.Send("held while the participation resumes");
+            guest.Attach(second.Session);
+            await server.Settle(guest.Tick);
+            check("a member chat resends after a resume without an admission chat channel",
+                guest.State == HaivenP2PState.InSession
+                && held.State == OutgoingChatState.Accepted
+                && chat.ActiveChannelId == null
+                && !server.ActiveMarks.Any(mark => mark.ConnectionId == second.ConnectionId));
+        }
+
+        // The host names a global chat. The 201 body, the declaration event and
+        // the roster carry the key. chatChannelId on the admission stays the
+        // automatic chat.
+        private static async Task AGlobalChatIsDeclaredByKeyAndReadFromTheRoster(Action<string, bool> check)
+        {
+            var server = new GameServer();
+            var (host, _) = await server.Controller("host");
+            await server.Drive(host.CreateAsync(new HaivenSessionCreateOptions(4)), host);
+            var emptyRefused = false;
+            try
+            {
+                await host.DeclareGlobalChatAsync("");
+            }
+            catch (ArgumentException)
+            {
+                emptyRefused = true;
+            }
+            check("a global chat needs a key", emptyRefused);
+
+            var declared = await host.DeclareGlobalChatAsync("team");
+            var declareBody = HaivenJson.Parse(server.Rest.Bodies["POST /games/100427/sessions/s-1/chats"]);
+            check("declaring a global chat posts kind and key and no member list",
+                Text(declareBody, "kind") == "global" && Text(declareBody, "key") == "team"
+                && !declareBody.TryGetProperty("memberUserIds", out _));
+            check("and returns the key with the new channel",
+                declared.Kind == "global" && declared.Key == "team" && declared.ChatChannelId == "chat-g-team"
+                && declared.MemberUserIds!.SequenceEqual(new[] { "guest", "host" }));
+            check("the admission keeps the automatic chat", host.Room!.ChatChannelId == "chat-s-1");
+
+            var heard = new List<string>();
+            host.ChatDeclared += announced => heard.Add(announced.ChatChannelId + ":" + announced.Kind + ":" + announced.Key);
+            server.Event("host", "session.chat.declared", $"{{\"sessionId\":\"{GameServer.SessionId}\",\"chatChannelId\":\"chat-g-team\",\"kind\":\"global\",\"key\":\"team\",\"memberUserIds\":[\"guest\",\"host\"]}}");
+            await server.Settle(host.Tick);
+            check("the declaration event carries kind and the key", heard.SequenceEqual(new[] { "chat-g-team:global:team" }));
+
+            server.Rest.GlobalChats = "[{\"chatChannelId\":\"chat-g-team\",\"key\":\"team\"}]";
+            var roster = await new HaivenSessionsClient(server.Rest, "100427-k3f9x2m7q4wd").RosterAsync(GameServer.SessionId);
+            check("the roster lists the game-defined global chat by key",
+                roster.ChatChannelId == "chat-s-1"
+                && roster.GlobalChats!.Count == 1
+                && roster.GlobalChats[0].Key == "team"
+                && roster.GlobalChats[0].ChatChannelId == "chat-g-team");
+        }
+
+        // A host can declare a team chat the moment a guest is admitted, before
+        // the guest has entered the session and can build a chat filter on it.
+        // The controller holds the declaration and raises it once entered.
+        private static async Task AChatDeclaredWhileEnteringIsRaisedOnceEntered(Action<string, bool> check)
+        {
+            var server = new GameServer();
+            var (host, _) = await server.Controller("host");
+            var (guest, first) = await server.Controller("guest");
+            await server.Drive(host.CreateAsync(new HaivenSessionCreateOptions(4)), host, guest);
+            var chat = new HaivenChat();
+            chat.Attach(first.Session);
+            var raised = new List<string>();
+            var built = new List<SessionChatChannelFilter>();
+            guest.ChatDeclared += declared =>
+            {
+                raised.Add(declared.ChatChannelId + ":" + guest.State);
+                built.Add(new SessionChatChannelFilter(chat, guest, declared.ChatChannelId));
+            };
+            var join = guest.JoinAsync(GameServer.SessionId);
+            check("the guest is admitted and still entering", guest.State == HaivenP2PState.Admitting && guest.Room != null);
+            first.Socket.Deliver("{\"type\":\"session.chat.declared\",\"payload\":{\"sessionId\":\"s-other\",\"chatChannelId\":\"chat-x\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"x\"]}}");
+            first.Socket.Deliver($"{{\"type\":\"session.chat.declared\",\"payload\":{{\"sessionId\":\"{GameServer.SessionId}\",\"chatChannelId\":\"chat-m-1\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"host\"]}}}}");
+            guest.Tick();
+            check("a chat declared while the guest enters is not raised yet", raised.Count == 0);
+            await server.Drive(join, host, guest);
+            await server.Settle(host.Tick, guest.Tick);
+            check("it is raised from a Tick once the guest has entered, another session's is not, and its filter can be built",
+                raised.SequenceEqual(new[] { "chat-m-1:InSession" }) && built.Count == 1 && built[0].ChannelId == "chat-m-1");
+            foreach (var filter in built) filter.Dispose();
+        }
+
+        private static async Task ADeclarationDuringTheAdmissionPumpStaysBehindHeldDeclarations(Action<string, bool> check)
+        {
+            var server = new GameServer { HoldIce = true };
+            var (guest, _) = await server.Controller("guest");
+            var seen = new List<string>();
+            guest.ChatDeclared += declaration => seen.Add(declaration.ChatChannelId);
+            var join = guest.JoinAsync(GameServer.SessionId);
+            const string firstDeclaration = "{\"sessionId\":\"" + GameServer.SessionId + "\",\"chatChannelId\":\"first\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"host\"]}";
+            const string nextDeclaration = "{\"sessionId\":\"" + GameServer.SessionId + "\",\"chatChannelId\":\"next\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"host\"]}";
+            server.Event("guest", "session.chat.declared", firstDeclaration);
+            await server.Settle(guest.Tick);
+            check("the first declaration is held with ICE pending", server.HeldIce == 1 && seen.Count == 0);
+
+            // A member event gives the fixture an exact point inside Pump to
+            // finish admission before the same pump sees the newer declaration.
+            guest.MemberJoined += _ =>
+            {
+                server.ReleaseIce();
+                server.DeliverPending();
+                Loop.Finish(join);
+            };
+            server.Event("guest", "session.member.joined", "{\"sessionId\":\"" + GameServer.SessionId + "\",\"userId\":\"other\",\"participationId\":\"p-other\"}");
+            server.Event("guest", "session.chat.declared", nextDeclaration);
+            server.DeliverPending();
+            guest.Tick();
+            check("a newer declaration waits behind the hold when admission completes inside the pump",
+                guest.State == HaivenP2PState.InSession && seen.Count == 0);
+            guest.Tick();
+            check("both declarations arrive in order on the next tick", seen.SequenceEqual(new[] { "first", "next" }));
+        }
+
+        private static async Task AnUnfilteredChatMarkWritesWhenTheResumeHoldEnds(Action<string, bool> check, bool disposeFilter)
+        {
+            var server = new GameServer { HoldResume = disposeFilter, RefuseResume = !disposeFilter };
+            var (guest, first) = await server.Controller("guest");
+            await server.Drive(guest.JoinAsync(GameServer.SessionId), guest);
+            using var chat = new HaivenChat();
+            chat.Attach(first.Session);
+            using var filter = new SessionChatChannelFilter(chat, guest);
+            first.Socket.Drop();
+            await server.Settle(guest.Tick);
+            chat.SetActiveChannel("direct-chat");
+            var second = server.Connect("guest");
+            await server.Settle();
+            chat.Attach(second.Session);
+            check("the replacement socket holds the selected mark before resume",
+                !server.ActiveMarks.Any(mark => mark.ConnectionId == second.ConnectionId));
+
+            guest.Attach(second.Session);
+            await server.Settle(guest.Tick);
+            if (disposeFilter) filter.Dispose();
+            check("the selected unfiltered channel is marked when its resume hold ends",
+                server.ActiveMarks.Where(mark => mark.ConnectionId == second.ConnectionId)
+                    .Select(mark => mark.ChannelId).SequenceEqual(new[] { "direct-chat" }));
+        }
+
+        // The mark was written on the first socket. A refused resume must not
+        // treat that write as current on the replacement socket.
+        private static async Task ADirectChatSelectedBeforeDisconnectIsMarkedAfterARefusedResume(Action<string, bool> check)
+        {
+            var server = new GameServer { RefuseResume = true };
+            var (guest, first) = await server.Controller("guest");
+            await server.Drive(guest.JoinAsync(GameServer.SessionId), guest);
+            using var chat = new HaivenChat();
+            chat.Attach(first.Session);
+            using var filter = new SessionChatChannelFilter(chat, guest);
+            chat.SetActiveChannel("direct-chat");
+            check("the first socket received the direct-chat mark",
+                server.ActiveMarks.Where(mark => mark.ConnectionId == first.ConnectionId)
+                    .Select(mark => mark.ChannelId).SequenceEqual(new[] { "chat-s-1", "direct-chat" }));
+            first.Socket.Drop();
+            await server.Settle(guest.Tick);
+            var second = server.Connect("guest");
+            await server.Settle();
+            chat.Attach(second.Session);
+            guest.Attach(second.Session);
+            await server.Settle(guest.Tick);
+            check("a refused resume marks the direct chat that was selected before the drop",
+                server.ActiveMarks.Where(mark => mark.ConnectionId == second.ConnectionId)
+                    .Select(mark => mark.ChannelId).SequenceEqual(new[] { "direct-chat" }));
         }
 
         // A HUD and a chat panel can each build a filter on the same session. Each
@@ -1873,6 +2172,9 @@ namespace Haiven.Sdk.Tests
             /// <summary>The type of every request frame the server received, in order.</summary>
             public List<string> Requests { get; } = new List<string>();
 
+            /// <summary>Every chat.channel.active mark: the socket and the channel, in order.</summary>
+            public List<(string ConnectionId, string ChannelId)> ActiveMarks { get; } = new List<(string, string)>();
+
             public Player Connect(string userId)
             {
                 var player = new Player(this, userId, "conn-" + userId + "-" + ++connections);
@@ -1908,13 +2210,18 @@ namespace Haiven.Sdk.Tests
                 for (var round = 0; round < 40; round++)
                 {
                     if (round >= 30) await Task.Delay(2);
-                    while (outbox.Count > 0)
-                    {
-                        var (to, frame) = outbox.Dequeue();
-                        to.Socket.Deliver(frame);
-                    }
+                    DeliverPending();
                     foreach (var tick in ticks) tick();
                     await Task.Yield();
+                }
+            }
+
+            public void DeliverPending()
+            {
+                while (outbox.Count > 0)
+                {
+                    var (to, frame) = outbox.Dequeue();
+                    to.Socket.Deliver(frame);
                 }
             }
 
@@ -2011,10 +2318,16 @@ namespace Haiven.Sdk.Tests
                         Bind(Text(payload!, "participationId"), from.ConnectionId);
                         Reply(from, type, requestId, $"{{\"participationId\":\"{Text(payload!, "participationId")}\",\"connectionId\":\"{from.ConnectionId}\"}}");
                         break;
+                    case "chat.channel.active":
+                        // The payload is the channel id itself.
+                        ActiveMarks.Add((from.ConnectionId, payload!.GetString()));
+                        Refuse(from, type, requestId, "unknown_type");
+                        break;
                     case "chat.send":
                         // The session channel's members are the participations, on the socket each is bound to.
                         var clientMessageId = Text(payload!, "clientMessageId");
-                        var member = Text(payload!, "channelId") == "chat-s-1" && bound.ContainsValue(from.ConnectionId);
+                        var channelId = Text(payload!, "channelId");
+                        var member = (channelId == "chat-s-1" || channelId == "chat-m-1") && bound.ContainsValue(from.ConnectionId);
                         ChatSends.Add((from.ConnectionId, clientMessageId, member));
                         if (!member)
                         {
@@ -2022,7 +2335,7 @@ namespace Haiven.Sdk.Tests
                             break;
                         }
                         Reply(from, type, requestId,
-                            $"{{\"message\":{{\"id\":\"m-{ChatSends.Count}\",\"channelId\":\"chat-s-1\",\"clientMessageId\":\"{clientMessageId}\"}},\"moderationState\":\"allowed\"}}");
+                            $"{{\"message\":{{\"id\":\"m-{ChatSends.Count}\",\"channelId\":\"{channelId}\",\"clientMessageId\":\"{clientMessageId}\"}},\"moderationState\":\"allowed\"}}");
                         break;
                     default:
                         Refuse(from, type, requestId, "unknown_type");
@@ -2081,6 +2394,11 @@ namespace Haiven.Sdk.Tests
 
             public bool RosterUnauthorized { get; set; }
 
+            public bool OmitAdmissionChat { get; set; }
+
+            /// <summary>The roster's game-defined global chats, as JSON.</summary>
+            public string GlobalChats { get; set; } = "[]";
+
             /// <summary>The next admission reaches the server, which records it, and its reply is lost.</summary>
             public bool LoseNextReply { get; set; }
 
@@ -2098,7 +2416,7 @@ namespace Haiven.Sdk.Tests
                 var call = request.Method + " " + path;
                 calls.Add(call);
                 if (request.Body != null) Bodies[call] = request.Body;
-                if (request.Method == "POST" && request.Body != null)
+                if (request.Method == "POST" && request.Body != null && !path.EndsWith("/chats"))
                 {
                     Admissions.Add(Text(HaivenJson.Parse(request.Body), "admissionId"));
                     server.Bind(path.EndsWith("/members") ? "p-guest" : "p-host", Text(HaivenJson.Parse(request.Body), "connectionId"));
@@ -2122,20 +2440,39 @@ namespace Haiven.Sdk.Tests
                     "GET /games/100427/sessions/s-1" when RosterGone =>
                         throw new HaivenRestException(404, "{\"code\":\"session_not_found\"}"),
                     "GET /games/100427/sessions/s-1" =>
-                        "{\"sessionId\":\"s-1\",\"hostUserId\":\"host\",\"members\":["
+                        "{\"sessionId\":\"s-1\",\"hostUserId\":\"host\",\"chatChannelId\":\"chat-s-1\",\"globalChats\":" + GlobalChats + ",\"members\":["
                         + string.Join(",", Members.Select(m => $"{{\"userId\":\"{m}\",\"isHost\":{(m == "host" ? "true" : "false")}}}")) + "]}",
                     "DELETE /games/100427/sessions/s-1/members/me" => null,
+                    "POST /games/100427/sessions/s-1/chats" => ChatDeclaredBody(request.Body),
                     _ => throw new HaivenRestException(404, "{\"code\":\"not_found\"}"),
                 };
+                if (OmitAdmissionChat && call == "POST /games/100427/sessions/s-1/members")
+                    body = body!.Replace("\"chatChannelId\":\"chat-s-1\",", "", StringComparison.Ordinal);
                 return Task.FromResult(body);
             }
 
             public Uri Url(string path) => new Uri("https://api.example.test/v0" + path);
+
+            private static string ChatDeclaredBody(string? body)
+            {
+                if (body != null && Text(HaivenJson.Parse(body), "kind") == "global")
+                {
+                    var key = Text(HaivenJson.Parse(body), "key");
+                    return "{\"chatChannelId\":\"chat-g-" + key + "\",\"kind\":\"global\",\"key\":\"" + key + "\",\"memberUserIds\":[\"guest\",\"host\"]}";
+                }
+                return "{\"chatChannelId\":\"chat-m-1\",\"kind\":\"member\",\"memberUserIds\":[\"guest\",\"host\"]}";
+            }
         }
 
         /// <summary>A single-threaded loop, as a game's main thread is: every continuation runs on it.</summary>
         internal static class Loop
         {
+            public static void Finish(Task task)
+            {
+                ((LoopContext)SynchronizationContext.Current!).RunUntil(task);
+                task.GetAwaiter().GetResult();
+            }
+
             public static void Run(Func<Task> body)
             {
                 var previous = SynchronizationContext.Current;
@@ -2144,8 +2481,7 @@ namespace Haiven.Sdk.Tests
                 try
                 {
                     var task = body();
-                    context.RunUntil(task);
-                    task.GetAwaiter().GetResult();
+                    Finish(task);
                 }
                 finally
                 {

@@ -131,32 +131,240 @@ static class JsonCodecTests
             codec.Parse(HaivenJson.Serialize(BuiltInJsonCodec.Instance.Parse("""{"a":[1,{"b":"c"}]}"""))).ToJson().Replace(" ", "") == """{"a":[1,{"b":"c"}]}""");
 
         // --- Generated contract codecs ------------------------------------------
-        void CheckSnapshotWireId<T>(string json)
+        void CheckSnapshotWireId<T>(string json) where T : class
         {
             var contract = typeof(T);
             var snapshot = HaivenJsonRead.Known(contract, codec.Parse(json), "snapshot", codec);
             var encoded = codec.Parse(HaivenJson.Serialize(snapshot, codec));
             Check($"{contract.Name} writes the exact 64-bit game ID",
                 encoded.TryGetProperty("gameId", out var id) && id.GetNumberText() == "9007199254740993");
+            Check($"{contract.Name} keeps appId absent on legacy snapshots",
+                contract.GetProperty("AppId")!.GetValue(snapshot) is null && !encoded.TryGetProperty("appId", out _));
             Check($"{contract.Name} keeps the game ID off its public type",
                 contract.GetProperty("GameId") is null && contract.GetField("GameId") is null);
             var missingId = json.Replace("\"gameId\":9007199254740993,", "", StringComparison.Ordinal);
             Check($"{contract.Name} requires the game ID on the wire",
                 Catch(() => HaivenJsonRead.Known(contract, codec.Parse(missingId), "snapshot", codec))
                     is HaivenJsonException error && error.Message.Contains(".gameId", StringComparison.Ordinal));
+
+            if (reflective)
+            {
+                SnapshotEnvelope<T>? DecodeNested(string input) => WsApi.Decode<SnapshotEnvelope<T>>(
+                    ServerFrame.Parse("{\"type\":\"game.state\",\"payload\":{\"snapshot\":" + input + "}}"));
+
+                var appIdOnly = json.Replace("\"gameId\":", "\"appId\":", StringComparison.Ordinal);
+                var both = json.Replace("\"gameId\":9007199254740993", "\"appId\":9007199254740993,\"gameId\":9007199254740993", StringComparison.Ordinal);
+                foreach (var input in new[] { json, appIdOnly, both })
+                {
+                    var nested = DecodeNested(input);
+                    var wire = codec.Parse(HaivenJson.Serialize(nested, codec));
+                    Check($"nested {contract.Name} preserves the exact wire ID",
+                        wire.TryGetProperty("snapshot", out var nestedSnapshot)
+                        && nestedSnapshot.TryGetProperty("gameId", out var nestedId)
+                        && nestedId.GetNumberText() == "9007199254740993"
+                        && (input == json
+                            ? !nestedSnapshot.TryGetProperty("appId", out _)
+                            : nestedSnapshot.TryGetProperty("appId", out var nestedAppId)
+                              && nestedAppId.GetNumberText() == "9007199254740993"));
+                }
+
+                var conflict = both.Replace("\"appId\":9007199254740993", "\"appId\":9007199254740994", StringComparison.Ordinal);
+                Check($"nested {contract.Name} rejects conflicting IDs",
+                    Catch(() => DecodeNested(conflict)) is Exception conflictError
+                    && Mentions(conflictError, ".appId: must match gameId"));
+                var nullAppId = appIdOnly.Replace("\"appId\":9007199254740993", "\"appId\":null", StringComparison.Ordinal);
+                Check($"nested {contract.Name} rejects a null appId",
+                    Catch(() => DecodeNested(nullAppId)) is Exception nullError
+                    && Mentions(nullError, ".appId"));
+                Check($"nested {contract.Name} requires an ID",
+                    Catch(() => DecodeNested(missingId)) is Exception missingError
+                    && Mentions(missingError, ".gameId"));
+
+                var legacy = missingId.Replace("legacy-environment", "100427-k3f9x2m7q4wd", StringComparison.Ordinal)
+                    .Replace("\"validTo\":null,", "", StringComparison.Ordinal);
+                var legacyNested = DecodeNested(legacy);
+                var legacyWire = codec.Parse(HaivenJson.Serialize(legacyNested, codec));
+                Check($"nested {contract.Name} recovers the previous payload's omitted ID",
+                    legacyWire.TryGetProperty("snapshot", out var legacySnapshot)
+                    && legacySnapshot.TryGetProperty("gameId", out var legacyGameId)
+                    && legacyGameId.GetNumberText() == "100427"
+                    && !legacySnapshot.TryGetProperty("appId", out _));
+                if (contract == typeof(OfflineEntitlementsSnapshot))
+                {
+                    foreach (var (spelling, input) in new[]
+                    {
+                        ("omitted ID", legacy),
+                        ("gameId", json.Replace("\"validTo\":null,", "", StringComparison.Ordinal)),
+                        ("appId", appIdOnly.Replace("\"validTo\":null,", "", StringComparison.Ordinal)),
+                    })
+                    {
+                        Check($"nested legacy entitlements with {spelling} restore a permanent expiry and keep a dated expiry",
+                            DecodeNested(input)?.Snapshot is OfflineEntitlementsSnapshot entitlements
+                            && entitlements.Entitlements.Length == 2
+                            && entitlements.Entitlements[0].ValidTo == null
+                            && entitlements.Entitlements[1].ValidTo == "2027-12-06T00:00:00Z");
+                    }
+                    var missingExpiry = json.Replace("\"validTo\":null,", "", StringComparison.Ordinal);
+                    Check("root entitlements still require a wire expiry",
+                        Catch(() => System.Text.Json.JsonSerializer.Deserialize(missingExpiry, contract, SystemTextJsonCodec.FallbackOptions))
+                            is Exception expiryError && Mentions(expiryError, ".validTo"));
+                    var conflictingLegacy = conflict.Replace("\"validTo\":null,", "", StringComparison.Ordinal);
+                    Check("nested legacy entitlements with a missing expiry still reject conflicting IDs",
+                        Catch(() => DecodeNested(conflictingLegacy)) is Exception legacyConflict
+                            && Mentions(legacyConflict, ".appId: must match gameId"));
+                }
+                var rootWithoutId = missingId.Replace("legacy-environment", "100427-k3f9x2m7q4wd", StringComparison.Ordinal);
+                Check($"root {contract.Name} with fallback options still requires a wire ID",
+                    Catch(() => System.Text.Json.JsonSerializer.Deserialize(rootWithoutId, contract, SystemTextJsonCodec.FallbackOptions))
+                        is Exception rootError && Mentions(rootError, ".gameId"));
+                Check($"direct {contract.Name} still requires a wire ID even with a valid Environment ID",
+                    Catch(() => HaivenJsonRead.Known(contract, codec.Parse(rootWithoutId), "snapshot", codec))
+                        is HaivenJsonException directError && Mentions(directError, ".gameId"));
+                var nullGameId = rootWithoutId.Replace("\"integrationId\":", "\"gameId\":null,\"integrationId\":", StringComparison.Ordinal);
+                Check($"nested {contract.Name} refuses an explicit null wire ID",
+                    Catch(() => DecodeNested(nullGameId)) is Exception nullGameError
+                    && Mentions(nullGameError, ".gameId"));
+            }
         }
 
         CheckSnapshotWireId<OfflineEntitlementsSnapshot>(
-            """{"iss":"haiven","aud":"game","sub":"u1","gameId":9007199254740993,"integrationId":"legacy-environment","credentialId":"c1","iat":1,"refreshAfterSeconds":60,"domain":"entitlements","schemaVersion":0,"revision":"a","offlineUse":"read_only","asOf":"2026-12-06T00:00:00Z","entitlements":[]}""");
+            """{"iss":"haiven","aud":"game","sub":"u1","gameId":9007199254740993,"integrationId":"legacy-environment","credentialId":"c1","iat":1,"refreshAfterSeconds":60,"domain":"entitlements","schemaVersion":0,"revision":"a","offlineUse":"read_only","asOf":"2026-12-06T00:00:00Z","entitlements":[{"code":"permanent","kind":"item","source":"reward","state":"active","validTo":null,"validFrom":"2026-12-06T00:00:00Z"},{"code":"timed","kind":"item","source":"reward","state":"active","validTo":"2027-12-06T00:00:00Z","validFrom":"2026-12-06T00:00:00Z"}]}""");
         CheckSnapshotWireId<OfflineInventorySnapshot>(
             """{"iss":"haiven","aud":"game","sub":"u1","gameId":9007199254740993,"integrationId":"legacy-environment","credentialId":"c1","iat":1,"refreshAfterSeconds":60,"domain":"inventory","schemaVersion":0,"revision":"a","offlineUse":"read_only","consumableUseUntil":120,"items":[]}""");
 
-        void CheckNewSnapshotWireId<T>(T snapshot, Action<string?> setIntegrationId) where T : class
+        void CheckSnapshotAppId<T>(string json)
+        {
+            var contract = typeof(T);
+            var snapshot = HaivenJsonRead.Known(contract, codec.Parse(json), "snapshot", codec);
+            var appId = (long?)contract.GetProperty("AppId")!.GetValue(snapshot);
+            Check($"{contract.Name} reads an app ID past 32 bits", appId == 2147483648L);
+            var encoded = codec.Parse(HaivenJson.Serialize(snapshot, codec));
+            Check($"{contract.Name} writes that app ID and its game ID alias in full",
+                encoded.TryGetProperty("appId", out var writtenApp) && writtenApp.GetNumberText() == "2147483648"
+                && encoded.TryGetProperty("gameId", out var writtenGame) && writtenGame.GetNumberText() == "2147483648");
+            var conflictingId = json.Replace("\"appId\":2147483648", "\"appId\":2147483649", StringComparison.Ordinal);
+            Check($"{contract.Name} rejects conflicting App IDs on the wire",
+                Catch(() => HaivenJsonRead.Known(contract, codec.Parse(conflictingId), "snapshot", codec))
+                    is HaivenJsonException conflict && conflict.Message.Contains(".appId: must match gameId", StringComparison.Ordinal));
+            foreach (var invalidId in new[] { "null", "\"2147483648\"", "true", "2147483648.5", "9223372036854775808" })
+            {
+                var invalidJson = json.Replace("\"appId\":2147483648", $"\"appId\":{invalidId}", StringComparison.Ordinal);
+                Check($"{contract.Name} rejects a present non-integer appId ({invalidId})",
+                    Catch(() => HaivenJsonRead.Known(contract, codec.Parse(invalidJson), "snapshot", codec))
+                        is HaivenJsonException invalid && invalid.Message.Contains(".appId", StringComparison.Ordinal));
+            }
+            var appIdOnly = json.Replace("\"gameId\":2147483648,", "", StringComparison.Ordinal);
+            var fromAppIdOnly = HaivenJsonRead.Known(contract, codec.Parse(appIdOnly), "snapshot", codec);
+            var appIdOnlyEcho = codec.Parse(HaivenJson.Serialize(fromAppIdOnly, codec));
+            Check($"{contract.Name} reads appId alone and writes matching IDs",
+                (long?)contract.GetProperty("AppId")!.GetValue(fromAppIdOnly) == 2147483648L
+                && appIdOnlyEcho.TryGetProperty("appId", out var onlyApp) && onlyApp.GetNumberText() == "2147483648"
+                && appIdOnlyEcho.TryGetProperty("gameId", out var onlyGame) && onlyGame.GetNumberText() == "2147483648");
+            var nullGameId = json.Replace("\"gameId\":2147483648,", "\"gameId\":null,", StringComparison.Ordinal);
+            Check($"{contract.Name} rejects a null gameId even with appId present",
+                Catch(() => HaivenJsonRead.Known(contract, codec.Parse(nullGameId), "snapshot", codec))
+                    is HaivenJsonException nullGameIdError && nullGameIdError.Message.Contains(".gameId", StringComparison.Ordinal));
+
+            string WithAliases(string app, string game) => json
+                .Replace("\"appId\":2147483648", $"\"appId\":{app}", StringComparison.Ordinal)
+                .Replace("\"gameId\":2147483648", $"\"gameId\":{game}", StringComparison.Ordinal);
+            foreach (var (nonInteger, integer) in new[]
+            {
+                ("9007199254740993.5", "9007199254740994"),
+                ("100427.000000000001", "100427"),
+                ("1e-999", "0"),
+                ("1e-9999999999999999999999999", "0"),
+                ("-9223372036854775808.5", "-9223372036854775808"),
+                ("9.223372036854775808e18", "9223372036854775807"),
+                ("-9.223372036854775809e18", "-9223372036854775808"),
+            })
+            {
+                Check($"{contract.Name} rejects non-integer appId even when rounding agrees",
+                    Catch(() => HaivenJsonRead.Known(contract, codec.Parse(WithAliases(nonInteger, integer)), "snapshot", codec))
+                        is HaivenJsonException invalidApp && invalidApp.Message.Contains(".appId", StringComparison.Ordinal));
+                Check($"{contract.Name} rejects non-integer gameId even when rounding agrees",
+                    Catch(() => HaivenJsonRead.Known(contract, codec.Parse(WithAliases(integer, nonInteger)), "snapshot", codec))
+                        is HaivenJsonException invalidGame && invalidGame.Message.Contains(".gameId", StringComparison.Ordinal));
+            }
+            foreach (var malformed in new[] { "+1", "01", "1.", ".0", "1e", "1e+", "1e99999999999999999999999" })
+            {
+                Check($"{contract.Name} rejects a malformed or overflowing appId",
+                    Catch(() => HaivenJsonRead.Known(contract, codec.Parse(WithAliases(malformed, "1")), "snapshot", codec))
+                        is HaivenJsonException);
+                Check($"{contract.Name} rejects a malformed or overflowing gameId",
+                    Catch(() => HaivenJsonRead.Known(contract, codec.Parse(WithAliases("1", malformed)), "snapshot", codec))
+                        is HaivenJsonException);
+            }
+            foreach (var (form, integer) in new[]
+            {
+                ("100427.0", "100427"),
+                ("1e3", "1000"),
+                ("9007199254740993.0", "9007199254740993"),
+                ("9.007199254740993E+15", "9007199254740993"),
+                ("92233720368547758070e-1", "9223372036854775807"),
+                ("-9.223372036854775808e18", "-9223372036854775808"),
+                ("9007199254740993" + new string('0', 100) + "e-100", "9007199254740993"),
+                ("1000e-3", "1"),
+                ("0.001e3", "1"),
+                ("0.000e9999999999999999999999999", "0"),
+                ("-0.0e-9999999999999999999999999", "0"),
+            })
+            {
+                foreach (var swap in new[] { false, true })
+                {
+                    var integral = HaivenJsonRead.Known(contract,
+                        codec.Parse(WithAliases(swap ? integer : form, swap ? form : integer)), "snapshot", codec);
+                    var echo = codec.Parse(HaivenJson.Serialize(integral, codec));
+                    Check($"{contract.Name} round-trips mathematically integral decimal and exponent aliases",
+                        echo.TryGetProperty("appId", out var integralApp) && integralApp.GetNumberText() == integer
+                        && echo.TryGetProperty("gameId", out var integralGame) && integralGame.GetNumberText() == integer);
+                }
+                var legacyJson = json.Replace("\"appId\":2147483648,", "", StringComparison.Ordinal)
+                    .Replace("\"gameId\":2147483648", $"\"gameId\":{form}", StringComparison.Ordinal);
+                var legacy = HaivenJsonRead.Known(contract, codec.Parse(legacyJson), "snapshot", codec);
+                var legacyEcho = codec.Parse(HaivenJson.Serialize(legacy, codec));
+                Check($"{contract.Name} round-trips a legacy integral decimal or exponent gameId without appId",
+                    !legacyEcho.TryGetProperty("appId", out _)
+                    && legacyEcho.TryGetProperty("gameId", out var legacyGame) && legacyGame.GetNumberText() == integer);
+            }
+            Check($"{contract.Name} still rejects mismatched mathematically integral aliases",
+                Catch(() => HaivenJsonRead.Known(contract, codec.Parse(WithAliases("100427.0", "100428")), "snapshot", codec))
+                    is HaivenJsonException mismatch && mismatch.Message.Contains(".appId: must match gameId", StringComparison.Ordinal));
+            foreach (var boundary in new[] { "-9223372036854775808", "9223372036854775807" })
+            {
+                var bounded = HaivenJsonRead.Known(contract, codec.Parse(WithAliases(boundary, boundary)), "snapshot", codec);
+                var echo = codec.Parse(HaivenJson.Serialize(bounded, codec));
+                Check($"{contract.Name} round-trips matching signed 64-bit bounds",
+                    echo.TryGetProperty("appId", out var boundedApp) && boundedApp.GetNumberText() == boundary
+                    && echo.TryGetProperty("gameId", out var boundedGame) && boundedGame.GetNumberText() == boundary);
+            }
+            contract.GetProperty("AppId")!.SetValue(snapshot, 2147483649L);
+            Check($"{contract.Name} rejects an App ID that differs from the decoded wire ID",
+                Catch(() => HaivenJson.Serialize(snapshot, codec))
+                    is HaivenJsonException error && error.Message.Contains(".appId", StringComparison.Ordinal));
+        }
+
+        CheckSnapshotAppId<OfflineEntitlementsSnapshot>(
+            """{"iss":"haiven","aud":"game","sub":"u1","appId":2147483648,"gameId":2147483648,"integrationId":"legacy-environment","credentialId":"c1","iat":1,"refreshAfterSeconds":60,"domain":"entitlements","schemaVersion":0,"revision":"a","offlineUse":"read_only","asOf":"2026-12-06T00:00:00Z","entitlements":[]}""");
+        CheckSnapshotAppId<OfflineInventorySnapshot>(
+            """{"iss":"haiven","aud":"game","sub":"u1","appId":2147483648,"gameId":2147483648,"integrationId":"legacy-environment","credentialId":"c1","iat":1,"refreshAfterSeconds":60,"domain":"inventory","schemaVersion":0,"revision":"a","offlineUse":"read_only","consumableUseUntil":120,"items":[]}""");
+
+        void CheckNewSnapshotWireId<T>(T snapshot, Action<string?> setIntegrationId, Action<long?> setAppId) where T : class
         {
             setIntegrationId("100427-k3f9x2m7q4wd");
             var encoded = codec.Parse(HaivenJson.Serialize(snapshot, codec));
             Check($"{typeof(T).Name} derives the game ID for a new snapshot",
                 encoded.TryGetProperty("gameId", out var id) && id.GetNumberText() == "100427");
+            setAppId(100427L);
+            encoded = codec.Parse(HaivenJson.Serialize(snapshot, codec));
+            Check($"{typeof(T).Name} writes matching App ID aliases on a new snapshot",
+                encoded.TryGetProperty("appId", out var app) && app.GetNumberText() == "100427"
+                && encoded.TryGetProperty("gameId", out var game) && game.GetNumberText() == "100427");
+            setAppId(100428L);
+            Check($"{typeof(T).Name} rejects a new snapshot with conflicting App IDs",
+                Catch(() => HaivenJson.Serialize(snapshot, codec))
+                    is HaivenJsonException mismatch && mismatch.Message.Contains(".appId", StringComparison.Ordinal));
+            setAppId(null);
 
             foreach (var invalidId in new[] { null, "", "100427-k3f9x2m7q4wd\n" })
             {
@@ -168,9 +376,9 @@ static class JsonCodecTests
         }
 
         var newEntitlements = new OfflineEntitlementsSnapshot();
-        CheckNewSnapshotWireId(newEntitlements, value => newEntitlements.IntegrationId = value!);
+        CheckNewSnapshotWireId(newEntitlements, value => newEntitlements.IntegrationId = value!, value => newEntitlements.AppId = value);
         var newInventory = new OfflineInventorySnapshot();
-        CheckNewSnapshotWireId(newInventory, value => newInventory.IntegrationId = value!);
+        CheckNewSnapshotWireId(newInventory, value => newInventory.IntegrationId = value!, value => newInventory.AppId = value);
 
         var message = Haiven.Sdk.Json.V0.ContractsJson.ReadChatMessage(codec.Parse(
             """{"id":"m1","channelId":"c1","content":null,"author":{"id":"u1","username":"u","displayName":"U","profileImageUrl":"p","avatarFrame":""},"addedLater":{"x":1}}"""),
@@ -1193,6 +1401,11 @@ static class JsonCodecTests
     public sealed class SafetyEnvelope
     {
         public ContentSafetyInput? Input { get; set; }
+    }
+
+    public sealed class SnapshotEnvelope<T> where T : class
+    {
+        public T? Snapshot { get; set; }
     }
 
     private sealed class BoxedIntAsObjectConverter : JsonConverter<object>

@@ -79,11 +79,17 @@ namespace Haiven.Wire
 		public static readonly WsErrorCode JurisdictionProhibited = new("jurisdiction_prohibited");
 		public static readonly WsErrorCode OwnAgeVerificationRequired = new("own_age_verification_required");
 		public static readonly WsErrorCode ChildLiteAccessAvailable = new("child_lite_access_available");
+		/// <summary>The player can turn this feature on themselves and has not.</summary>
+		public static readonly WsErrorCode PlayerOptInRequired = new("player_opt_in_required");
 		public static readonly WsErrorCode ParentalConsentDenied = new("parental_consent_denied");
 		public static readonly WsErrorCode ClientClosedRequest = new("client_closed_request");
 		public static readonly WsErrorCode SessionNotFound = new("session_not_found");
 		public static readonly WsErrorCode PeerNotInSession = new("peer_not_in_session");
 		public static readonly WsErrorCode RelayUnavailable = new("relay_unavailable");
+		/// <summary>The account is disabled until it is re-enabled.</summary>
+		public static readonly WsErrorCode AccountDisabled = new("account_disabled");
+		/// <summary>The account is banned until the ban ends or is lifted.</summary>
+		public static readonly WsErrorCode AccountBanned = new("account_banned");
 
 		private static readonly HashSet<string> Registered = new()
 		{
@@ -151,11 +157,14 @@ namespace Haiven.Wire
 			"jurisdiction_prohibited",
 			"own_age_verification_required",
 			"child_lite_access_available",
+			"player_opt_in_required",
 			"parental_consent_denied",
 			"client_closed_request",
 			"session_not_found",
 			"peer_not_in_session",
 			"relay_unavailable",
+			"account_disabled",
+			"account_banned",
 		};
 
 		public WsErrorCode(string value) => Value = value;
